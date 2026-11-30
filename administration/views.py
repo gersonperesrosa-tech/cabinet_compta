@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 
 from cabinet_compta.acces import TAG_MESSAGE
+from cabinet_compta.suppression_utilisateur import motif_refus
 from .forms import UserAddForm, UserEditForm
 from dossiers.models import EmailLog
 
@@ -111,6 +112,12 @@ def user_delete(request, user_id):
     # Optionnel : empêcher un staff de supprimer un autre staff
     if user.is_staff and not request.user.is_superuser:
         messages.error(request, "Vous ne pouvez pas supprimer un utilisateur staff.", extra_tags=TAG_MESSAGE)
+        return redirect("admin_users_list")
+
+    # Un compte lié à des données se désactive, il ne se supprime pas.
+    motif = motif_refus(user)
+    if motif:
+        messages.error(request, motif, extra_tags=TAG_MESSAGE)
         return redirect("admin_users_list")
 
     user.delete()
