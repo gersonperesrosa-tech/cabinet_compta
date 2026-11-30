@@ -1,0 +1,145 @@
+# CLAUDE.md : Gestion Expertea
+
+Réponds toujours en français. Ce fichier donne le contexte du projet à chaque nouvelle conversation. Mets à jour le **Journal des décisions** (en bas) dès qu'une décision est prise.
+
+Une **refonte** est en cours (nettoyage du code puis nouveau thème). Plan et décisions : `docs/refonte.md`. Ce qui a été fait à chaque session : `docs/journal-de-bord.md`.
+
+**Langue** : interface, messages et documentation en français. Le code reste en français comme l'existant. **On ne renomme ni les modèles ni les champs.**
+
+## Le logiciel
+
+Gestion Expertea est le logiciel interne du cabinet d'expertise comptable **Expertea Provence**. C'est le premier logiciel de Gerson, construit avec plusieurs IA gratuites. Il est **en production depuis avril/mai 2026** et contient des données réelles qui ne doivent jamais être perdues.
+
+Modules : gestion des clients, suivi comptable, suivi fiscal (TVA, IS, CFE, CVAE, TVS, DES/DEB, dividendes, DP, URSSAF), suivi social (paie, facturation sociale), clôture et juridique, plus des outils internes (notes, kanban, todo, notifications e-mail, journal d'audit).
+
+Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py`) :
+- **Personnel du cabinet** (`is_staff` / superuser) : accès à tout le logiciel.
+- **Partenaires** (groupe Django « Partenaire ») : voient les clients qui ont de la paie et récupèrent les variables de paie (`paie/views_partenaire.py`, `base_partenaire.html`).
+- **Clients** (groupe « Client ») : clients avec salariés, ils transmettent leurs variables de paie (`paie/views_client.py`, `base_paie_client.html`).
+
+## Stack et structure
+
+- Python, **Django 6.0**, PostgreSQL (psycopg2), gunicorn, whitenoise, dj-database-url, python-dotenv, django-widget-tweaks. Front : templates Django + Bootstrap + JS natif.
+- Langue `fr`, fuseau `Europe/Paris`.
+- Apps :
+  - `cabinet_compta/` : settings, urls racine, context processors (rôle utilisateur, dernière année de clôture).
+  - `dossiers/` : le cœur, très gros (`views.py` ≈ 4 600 lignes, `models.py` ≈ 1 600). Clients, comptable, fiscal, notes, kanban, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
+  - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
+  - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
+  - `cloture/` : années de clôture et 7 modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, Juridique) + un tableau expérimental.
+  - `administration/` : utilisateurs, groupes, logs e-mail (`/admin-panel/`).
+- Templates globaux dans `templates/` (login, e-mails, reset de mot de passe).
+- Middlewares maison : `ClientArchiveMiddleware` (bloque l'accès aux clients archivés) et `AuditMiddleware`.
+
+## Déploiement
+
+- **Un `git push` sur `main` met en production.** Le workflow `.github/workflows/deploy.yml` se connecte en SSH au serveur du prestataire et lance `/var/www/deploy_cabinet_compta.sh` (script côté serveur, non visible dans le dépôt). Gerson n'a accès qu'au dépôt GitHub.
+- `render.yaml` est un reste de l'ancien hébergement Render. Il lançait `migrate` à chaque build. Il faut considérer que le script du serveur fait pareil : **toute migration poussée s'applique à la base de production**.
+- Variables d'environnement : `DATABASE_URL`, `SECRET_KEY`, `DEBUG`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (fichier `.env` en local, jamais commité).
+
+## Lancer en local
+
+- Sans `DATABASE_URL`, Django n'a **aucune base** et ne démarre pas.
+- Un fichier `db_local.sqlite3` existe, mais `DATABASE_URL=sqlite:///db_local.sqlite3` **échoue** car `settings.py` force `ssl_require=True` (option SSL refusée par SQLite). Les tests (`python manage.py test <app>`) ont le même problème.
+- Pour travailler en local, il faut soit une base PostgreSQL locale dans `.env`, soit rendre `ssl_require` conditionnel (ex. uniquement si l'URL est PostgreSQL). Ce changement de settings touche la prod : **en discuter avec Gerson avant**.
+- Ne jamais pointer `DATABASE_URL` locale vers la base de production.
+- **Sur le PC de Gerson**, `cabinet_compta/settings_local.py` (SQLite, non commité) règle le problème. Partout où ce fichier parle de `python manage.py test` ou `makemigrations`, utiliser :
+  - `venv\Scripts\python.exe manage.py test --settings=cabinet_compta.settings_local`
+  - `venv\Scripts\python.exe manage.py makemigrations --check --dry-run --settings=cabinet_compta.settings_local`
+
+## Règles impératives
+
+1. **Les données de production ne doivent jamais être perdues** (règle absolue n°1). Aucune suppression de données, aucun script qui modifie des lignes existantes sans accord explicite.
+   - **Toute migration est signalée en tête du résumé final** : nom du fichier et ce qu'elle fait.
+   - **Interdit sans l'accord explicite de Gerson, écrit dans la conversation** : `RemoveModel`, `RemoveField`, `DeleteModel`, renommage de champ, de modèle ou de table, changement de type ou de nullabilité sur un champ contenant des données, `RunPython` qui modifie ou supprime des données.
+   - **Le push déclenche `migrate` en production : une migration poussée est une migration exécutée.** Montrer le fichier de migration avant de continuer, et rappeler à Gerson de **sauvegarder la base de prod avant de pousser**.
+2. **Discuter avant de coder.** Gerson aime parler du sujet d'abord. Pour un changement non trivial, propose un plan (mode plan) et attends sa validation.
+3. **Accès** : le contrôle passe par `cabinet_compta/acces.py` (fermé par défaut). Toute nouvelle URL ouverte aux clients ou aux partenaires doit y être ajoutée, **avec un test**.
+4. **Git** : tu peux faire le commit. **Tu ne pousses jamais.**
+5. Les suppressions dans l'interface se font en **POST + CSRF + confirmation**, jamais via un lien GET.
+6. Pas de nouveau CSS global. Si besoin, un bloc `<style>` local au template avec des classes préfixées (ex. `fs-` pour la facturation sociale).
+7. **Éviter les modales et les éléments superposés** (voir z-index plus bas). Préférer un panneau qui s'ouvre sous la ligne, et l'attribut HTML `title` pour les infobulles.
+8. Ne travailler que sur l'app concernée par la demande, sauf accord.
+9. **`settings.py`** : aucune modification concernant les fichiers statiques, `ALLOWED_HOSTS` ou la base de données sans la proposer d'abord.
+
+## Problèmes connus (pour la refonte)
+
+- Code décousu, fait avec plusieurs IA : **beaucoup de doublons** et de code obsolète.
+- `dossiers/views.py` et `dossiers/models.py` sont énormes et mélangent tout.
+- **Doublons de modèles** : `ClotureAnnee` et `ClotureClient` existent dans `dossiers` (anciens, ne pas toucher sans décision) ET dans `cloture` (utilisés).
+- Doublons de templates TVA (`dossiers/templates/tva/` et `dossiers/templates/dossiers/tva/`), fichiers « old » encore présents (`ca3m - old.html`, `fiche_client old.html`, `base old.css`…), fichiers isolés à la racine (`check_columns.py`, `_init_py`).
+- Dossier `staticfiles/` commité alors que `STATIC_ROOT` pointe vers `static/` (ignoré par git).
+- **CSS énorme et conflictuel** (`base.css` ≈ 1 400 lignes, `dashboard.css`) : certaines pages s'affichent mal.
+- **z-index de 9999 à 99999 un peu partout** : les modales, dropdowns et tooltips se chevauchent ou passent dessous. D'où la règle 7.
+- **Anciens mots de passe en clair dans `AuditLog`** : jusqu'au 30/11/2026, le journal d'audit enregistrait les mots de passe saisis (connexion, changement, création de compte). Ils sont masqués depuis, mais les anciennes lignes restent en base. Nettoyage à décider avec Gerson (modification de données = accord explicite). Prévu en tête de la phase 1 ; la page « État des données » en donne le nombre.
+- **`Client.user` est toujours en `on_delete=CASCADE`** (comme notes, kanban, todo) : seul le blocage de `cabinet_compta/suppression_utilisateur.py` empêche la perte du dossier client quand on supprime un compte. Ne pas le retirer tant que les `on_delete` ne sont pas revus (migration à décider avec Gerson).
+- Beaucoup d'autres suppressions se font encore par simple lien (clients, salariés, notes, kanban, todo, retraits TVA/fiscal), et le client valide son mois par un lien GET.
+- `paie/client/mois_verrouille.html` n'existe pas : ouvrir les variables d'un mois déjà validé plante.
+- **Facturation sociale, coût standard à 0** : la migration `0002` (30/09/2026) a créé `cout_prestataire_standard_snapshot` avec la valeur 0 pour les lignes déjà existantes. En mode standard, `_appliquer_ligne_groupee` remplace le coût enregistré par ce snapshot : réenregistrer un ancien mois via la Saisie remet ces coûts à 0. L'écran de Saisie affiche un avertissement ⚠ sur ces lignes. Correction à décider avec Gerson (modification de données = accord explicite).
+
+## Façon de travailler de Gerson
+
+- Il code dans VS Code avec Claude Code.
+- Avancer **phase par phase** selon `docs/refonte.md`, avec un plan court proposé avant chaque phase.
+- Lancer les tests après chaque modification. `makemigrations --check` doit rester propre, sauf migration annoncée.
+- **Fin de chaque session** : mettre à jour `docs/journal-de-bord.md`, faire le commit (message clair en français), puis donner les commandes de push, **chacune sur une seule ligne**. Gerson fait le `git push`.
+- Résumés courts, en français, sans jargon inutile, qui finissent par les commandes git push.
+- Il teste lui-même dans le navigateur : donne-lui la liste de ce qu'il doit vérifier à la main.
+
+---
+
+## Journal des décisions
+
+Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-11-30 · Refonte phase 0 : état des données et sauvegarde
+- Page `/admin-panel/etat-donnees/` et export `expertea-sauvegarde-*.json.gz` : **superutilisateur uniquement**, vérifié dans la vue en plus du middleware. Export en POST, tracé dans `AuditLog`.
+- Dans le fichier exporté, les mots de passe du journal d'audit sont **masqués** ; la base n'est pas modifiée.
+- La page n'affiche que des nombres sur les mots de passe du journal, jamais de valeur ni de nom.
+- La liste des apps exportées est dans `administration/etat_donnees.py` (`APPS_DU_PROJET`) : toute nouvelle app avec des modèles doit y être ajoutée.
+
+### 2026-11-30 · Un utilisateur lié à des données ne se supprime pas
+- `cabinet_compta/suppression_utilisateur.py` : la suppression est refusée dès qu'une donnée est liée au compte (fiche client, notes, kanban, todo, notifications lues, ancienne clôture, journal d'audit, historique `/admin/`). Le message invite à **désactiver** le compte. Seuls les groupes et permissions ne bloquent pas.
+- Le journal d'audit bloque aussi, car la suppression ferait perdre « qui a fait quoi ». **Un compte déjà utilisé se désactive donc, il ne se supprime pas.**
+- Vaut pour la page Utilisateurs, la fiche et l'action groupée de `/admin/` (`administration/admin.py`), et partout ailleurs grâce à un signal `pre_delete` (`cabinet_compta/signals.py`). En action groupée, un seul compte lié bloque toute la sélection.
+- Les liens sont lus dans les modèles : un nouveau champ vers `User` est bloqué automatiquement, et un test demande de l'ajouter à `cabinet_compta/test_suppression_utilisateur.py`.
+- Aucun `on_delete` changé, aucune migration.
+
+### 2026-11-30 · Sécurité : tout est fermé par défaut
+- `cabinet_compta/acces.py` (`AccesMiddleware`) contrôle toutes les URL. **Une nouvelle URL est réservée au cabinet** (`is_staff` ou superuser) tant que son nom n'est pas ajouté dans une des listes en haut du fichier : publiques, connectés, clients, partenaires. Toute page ouverte à un client doit aussi filtrer par `client=request.user.client`.
+- Le middleware reste **après `MessageMiddleware` et avant `ClientArchiveMiddleware`**. `/admin/` garde son propre contrôle.
+- Sans droit : retour à son propre accueil avec un message. Compte sans rôle : déconnecté. Toute personne du cabinet doit donc avoir le statut staff.
+- Le groupe « Utilisateur » ne donne plus aucun accès particulier dans `paie/views_client.py`.
+- Inscription `/dossiers/register/` supprimée. Seuils, e-mails de notification, suppression et activation de comptes : POST uniquement.
+- Mots de passe et jeton CSRF masqués dans le journal d'audit.
+- Tests : `cabinet_compta/tests.py` parcourt toutes les URL. En local : `python manage.py test --settings=cabinet_compta.settings_local`.
+- Mise en production prévue en **un seul push** : `securite-acces` puis `separer-cloture-juridique`, à la demande de Gerson.
+
+### 2026-11-27 · Facturation sociale réservée au personnel du cabinet
+- Toute l'app exige un utilisateur connecté **et** `is_staff` ou `is_superuser` (décorateur `acces_cabinet`, `facturation_sociale/decorators.py`). Les groupes Client et Partenaire n'y ont pas accès.
+- Toute nouvelle vue de l'app doit porter ce décorateur (un test parcourt `urls.py`).
+
+### 2026-11-27 · Saisie unique en facturation sociale
+- Pages « Nouvelle prestation » et « Modifier » supprimées ; leurs URL redirigent vers la Saisie. Suppression individuelle d'une prestation retirée (elle se fait dans la Saisie).
+- **Client archivé** : Saisie accessible seulement s'il a déjà des prestations sur la période. Modification et suppression possibles, **aucune nouvelle ligne**.
+
+### 2026-11-27 · Refonte des écrans de facturation sociale
+- Une seule page de **Saisie** (« Prestations par client ») pour toutes les prestations d'un client sur un mois. Les pages « Nouvelle prestation » et « Modifier » redirigent vers elle (noms d'URL conservés, alias `saisie/`). Menu : Gestion · Saisie · Configurations.
+- La page **Gestion** devient la liste de travail du mois : Total / Déjà facturé / Reste à facturer, filtre « seulement les clients avec un reste », lecture seule.
+- Tarifs et coûts exceptionnels : affichés en texte avec une icône ⓘ et une infobulle via l'**attribut `title` natif** (pas de tooltip Bootstrap, pas de z-index).
+- Modification du tarif, du coût et suppression d'une ligne dans un **panneau sous la ligne** (une deuxième `<tr>`), **pas de modale**.
+- La **colonne Coût reste visible** dans le tableau de saisie.
+- Aucune migration, aucun changement de modèle. Logique serveur et noms des champs du formset inchangés.
+- Prompts : `prompts/refonte-facturation-sociale.md` (3 prompts à lancer dans l'ordre).
+
+### 2026-11-27 · Champ « déjà facturée » sur les prestations sociales
+- Ajout de `deja_facturee` (BooleanField, défaut False) sur `PrestationSociale`, migration `0003` qui ajoute seulement la colonne.
+- Une prestation déjà facturée hors facturation mensuelle n'entre pas dans le « à facturer », mais reste comptée dans le coût et la marge.
+
+### 2026-11-27 · Séparation de l'inscription Clôture et Juridique
+- Tous les clients en clôture n'ont pas de juridique. **Un client ne peut jamais avoir de juridique sans clôture.**
+- « Inscrit au juridique » = une fiche `ModuleJuridique` existe pour (clôture, client). **Aucun changement de base.**
+- Aucune suppression automatique : les clients déjà inscrits gardent leur fiche Juridique. **Gerson retire lui-même les clients N/A.**
+- Tout retrait (juridique seul, ou client entier) passe en POST avec confirmation. Le message signale si la fiche contient déjà des informations.
+- Menu : « Modules de clôture » devient « Inscriptions clôture / juridique ».
+- Prompt : `prompts/separer-cloture-juridique.md`.

@@ -3,12 +3,20 @@ from django.contrib.auth.models import User
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 
+from functools import wraps
+
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from cabinet_compta.acces import TAG_MESSAGE
 from cabinet_compta.suppression_utilisateur import motif_refus
+from .etat_donnees import bilan_mots_de_passe, etat_des_modeles, exporter_donnees
 from .forms import UserAddForm, UserEditForm
+from dossiers.audit import audit
 from dossiers.models import EmailLog
 
 
@@ -162,3 +170,40 @@ def group_edit(request, group_id):
 def access_denied(request):
     return render(request, "administration/access_denied.html")
 
+
+
+# ----------------------------------------------------
+#   ÉTAT DES DONNÉES ET SAUVEGARDE
+# ----------------------------------------------------
+
+def superutilisateur_requis(vue):
+    """403 pour tout compte connecté qui n'est pas superutilisateur."""
+    @wraps(vue)
+    def interne(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        return vue(request, *args, **kwargs)
+    return login_required(interne)
+
+
+@superutilisateur_requis
+def etat_donnees(request):
+    return render(request, "administration/etat_donnees.html", {
+        "modeles": etat_des_modeles(),
+        "mots_de_passe": bilan_mots_de_passe(),
+    })
+
+
+@superutilisateur_requis
+@require_POST
+@never_cache
+def etat_donnees_export(request):
+    contenu = exporter_donnees()
+    nom = f"expertea-sauvegarde-{timezone.localtime():%Y-%m-%d-%H%M}.json.gz"
+    audit(
+        None, request.user, "Export de la sauvegarde des données",
+        metadata={"fichier": nom}, app="administration",
+    )
+    reponse = HttpResponse(contenu, content_type="application/gzip")
+    reponse["Content-Disposition"] = f'attachment; filename="{nom}"'
+    return reponse

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="section">
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="m-0">État des données</h1>
+
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary">
+        ← Retour à l'administration
+    </a>
+</div>
+
+<div class="card p-4 mb-4">
+    <h4 class="mb-3">Sauvegarde</h4>
+
+    <div class="alert alert-warning">
+        Le fichier contient des <strong>données personnelles</strong> et les
+        <strong>empreintes des mots de passe</strong> des comptes.
+        Conservez-le en lieu sûr et ne le transmettez pas.
+        Les mots de passe saisis dans le journal d'audit sont masqués dans le fichier.
+    </div>
+
+    <form method="post" action="{% url 'etat_donnees_export' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Télécharger la sauvegarde</button>
+    </form>
+</div>
+
+<div class="card p-4 mb-4">
+    <h4 class="mb-3">Journal d'audit</h4>
+    <p class="mb-1">
+        Lignes contenant un mot de passe non masqué :
+        <strong>{{ mots_de_passe.lignes }}</strong>
+    </p>
+    <p class="mb-0">
+        Utilisateurs distincts concernés :
+        <strong>{{ mots_de_passe.utilisateurs }}</strong>
+    </p>
+</div>
+
+<table class="table table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Application</th>
+            <th>Modèle</th>
+            <th>Table</th>
+            <th class="text-end">Lignes</th>
+            <th>Ligne la plus récente</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for m in modeles %}
+        <tr>
+            <td>{{ m.app }}</td>
+            <td>{{ m.modele }}</td>
+            <td>{{ m.table }}</td>
+            <td class="text-end">{{ m.nombre }}</td>
+            <td>{{ m.derniere|date:"d/m/Y H:i"|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+</section>
+{% endblock %}
