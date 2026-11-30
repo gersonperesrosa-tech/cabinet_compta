@@ -726,13 +726,14 @@ class AccesTests(TestCase):
         user.groups.add(Group.objects.create(name=group))
         return user
 
-    def assert_denied(self, user):
+    def assert_denied(self, user, accueil):
+        # Le contrôle central (cabinet_compta/acces.py) renvoie chacun à son accueil.
         self.client.force_login(user)
         for url in self.urls():
             for method in (self.client.get, self.client.post):
                 with self.subTest(url=url, method=method.__name__):
                     self.assertRedirects(
-                        method(url), reverse("access_denied"),
+                        method(url), reverse(accueil),
                         fetch_redirect_response=False,
                     )
 
@@ -745,10 +746,10 @@ class AccesTests(TestCase):
                     self.assertTrue(response.url.startswith("/login/?next="))
 
     def test_client_group_is_denied(self):
-        self.assert_denied(self.user_in_group("Client"))
+        self.assert_denied(self.user_in_group("Client"), "paie:paie_client_dashboard")
 
     def test_partner_group_is_denied(self):
-        self.assert_denied(self.user_in_group("Partenaire"))
+        self.assert_denied(self.user_in_group("Partenaire"), "paie:partenaire_dashboard")
 
     def test_staff_and_superuser_are_accepted(self):
         users = (

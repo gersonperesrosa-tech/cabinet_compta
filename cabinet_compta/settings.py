@@ -47,6 +47,8 @@ MIDDLEWARE = [
 ]
 
 MIDDLEWARE += [
+    # Contrôle d'accès central : avant les autres middlewares maison.
+    'cabinet_compta.acces.AccesMiddleware',
     'dossiers.middleware.ClientArchiveMiddleware',
     'dossiers.middleware.AuditMiddleware',
 ]

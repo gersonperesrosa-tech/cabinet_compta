@@ -4,6 +4,9 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
+
+from cabinet_compta.acces import TAG_MESSAGE
 from .forms import UserAddForm, UserEditForm
 from dossiers.models import EmailLog
 
@@ -86,30 +89,32 @@ def user_edit(request, user_id):
         "user": user_obj
     })
 
+@require_POST
 @user_passes_test(admin_required)
 def user_toggle_active(request, user_id):
     user = get_object_or_404(User, id=user_id)
     user.is_active = not user.is_active
     user.save()
-    messages.success(request, "Statut du compte mis à jour.")
+    messages.success(request, "Statut du compte mis à jour.", extra_tags=TAG_MESSAGE)
     return redirect("admin_users_list")
 
+@require_POST
 @user_passes_test(admin_required)
 def user_delete(request, user_id):
     user = get_object_or_404(User, id=user_id)
 
     # Sécurité : empêcher la suppression du superuser
     if user.is_superuser:
-        messages.error(request, "Impossible de supprimer un superutilisateur.")
+        messages.error(request, "Impossible de supprimer un superutilisateur.", extra_tags=TAG_MESSAGE)
         return redirect("admin_users_list")
 
     # Optionnel : empêcher un staff de supprimer un autre staff
     if user.is_staff and not request.user.is_superuser:
-        messages.error(request, "Vous ne pouvez pas supprimer un utilisateur staff.")
+        messages.error(request, "Vous ne pouvez pas supprimer un utilisateur staff.", extra_tags=TAG_MESSAGE)
         return redirect("admin_users_list")
 
     user.delete()
-    messages.success(request, "Utilisateur supprimé avec succès.")
+    messages.success(request, "Utilisateur supprimé avec succès.", extra_tags=TAG_MESSAGE)
     return redirect("admin_users_list")
 
 
