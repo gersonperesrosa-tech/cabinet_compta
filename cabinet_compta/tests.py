@@ -550,3 +550,36 @@ class SuppressionsEnPostTests(BaseAcces):
         for action in self.actions[2:]:
             self.client.post(action)
         self.assert_rien_change()
+
+
+# ----------------------------------------------------
+#   JOURNAL D'AUDIT
+# ----------------------------------------------------
+
+class AuditMotsDePasseTests(BaseAcces):
+    def assert_masque(self, *secrets):
+        journal = str(list(AuditLog.objects.values_list("metadata", flat=True)))
+        self.assertIn("***", journal)
+        for secret in secrets:
+            self.assertNotIn(secret, journal)
+        return journal
+
+    def test_connexion(self):
+        self.client.post("/login/", {"username": "staff", "password": "Secret-Connexion"})
+        self.assertIn("staff", self.assert_masque("Secret-Connexion"))
+
+    def test_changement_de_mot_de_passe(self):
+        self.client.force_login(self.user_a)
+        self.client.post(reverse("change_password"), {
+            "old_password": "Ancien-Secret", "new_password1": "Nouveau-Secret",
+            "new_password2": "Nouveau-Secret", "csrfmiddlewaretoken": "Jeton-Secret",
+        })
+        self.assert_masque("Ancien-Secret", "Nouveau-Secret", "Jeton-Secret")
+
+    def test_creation_d_un_compte(self):
+        self.client.force_login(self.superuser)
+        self.client.post(reverse("admin_user_add"), {
+            "username": "nouveau", "password": "Secret-Creation", "group": self.groupe_client.pk,
+        })
+        self.assertTrue(User.objects.get(username="nouveau").check_password("Secret-Creation"))
+        self.assertIn("nouveau", self.assert_masque("Secret-Creation"))

@@ -93,6 +93,18 @@ from django.utils.deprecation import MiddlewareMixin
 from dossiers.models import AuditLog
 from django.urls import resolve
 
+# Champs jamais écrits en clair dans le journal d'audit
+CHAMPS_MASQUES = ("password", "mot_de_passe", "csrfmiddlewaretoken")
+
+
+def donnees_pour_audit(post):
+    """Les données du formulaire, mots de passe et jeton CSRF masqués."""
+    return {
+        champ: ["***"] if any(mot in champ.lower() for mot in CHAMPS_MASQUES) else valeurs
+        for champ, valeurs in post.lists()
+    }
+
+
 class AuditMiddleware(MiddlewareMixin):
 
     def process_view(self, request, view_func, view_args, view_kwargs):
@@ -122,7 +134,7 @@ class AuditMiddleware(MiddlewareMixin):
             metadata={
                 "path": request.path,
                 "method": request.method,
-                "POST": dict(request.POST),
+                "POST": donnees_pour_audit(request.POST),
             }
         )
 
