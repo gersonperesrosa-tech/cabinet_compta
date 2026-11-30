@@ -119,6 +119,8 @@
                     <a href="{% url 'juridique_detail' row.juridique.id %}">
                         {{ row.juridique.statut_general|badge|safe }}
                     </a>
+                {% else %}
+                    —
                 {% endif %}
             </td>
 

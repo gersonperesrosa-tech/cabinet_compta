@@ -8,6 +8,8 @@ urlpatterns = [
     path("<int:cloture_id>/", views.cloture_detail, name="cloture_detail"),
     path("<int:cloture_id>/clients/", views.cloture_add_clients, name="cloture_add_clients"),
     path("<int:cloture_id>/remove-client/<int:client_id>/", views.cloture_remove_client, name="cloture_remove_client"),
+    path("<int:cloture_id>/add-juridique/<int:client_id>/", views.cloture_add_juridique, name="cloture_add_juridique"),
+    path("<int:cloture_id>/remove-juridique/<int:client_id>/", views.cloture_remove_juridique, name="cloture_remove_juridique"),
 
     # Sous-module : révision
     path("revision/<int:module_id>/", views.revision_detail, name="revision_detail"),

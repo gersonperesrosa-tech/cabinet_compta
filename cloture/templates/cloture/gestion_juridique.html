@@ -23,6 +23,10 @@
         <input id="searchInput" type="text" class="form-control" 
                style="width: 250px;" placeholder="Rechercher un client...">
 
+        <!-- Masquer les terminés : la case cachée est lue par _table_filters_js.html -->
+        <input id="hideCompleted" type="checkbox" autocomplete="off" hidden>
+        <button id="toggle-completed" type="button" class="btn btn-outline-secondary text-nowrap">Masquer les terminés</button>
+
         <!-- Sélecteur d'année -->
         <form method="GET" class="m-0">
             <select name="annee" class="form-select" onchange="this.form.submit()">
@@ -109,7 +113,16 @@
     </tbody>
 </table>
 
-{% include "cloture/_table_filters_js.html" with table_id="juridiqueTable" %}
+{% include "cloture/_table_filters_js.html" with table_id="juridiqueTable" completed_column=7 %}
+
+<script>
+document.getElementById("toggle-completed").addEventListener("click", function () {
+    const hideCompleted = document.getElementById("hideCompleted");
+    hideCompleted.checked = !hideCompleted.checked;
+    this.textContent = hideCompleted.checked ? "Afficher les terminés" : "Masquer les terminés";
+    hideCompleted.dispatchEvent(new Event("change"));
+});
+</script>
 
 <!-- Tri dynamique sur toutes les colonnes -->
 <script>

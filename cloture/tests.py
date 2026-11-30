@@ -5,7 +5,18 @@ from django.test import Client as DjangoClient, TestCase
 from django.urls import reverse
 
 from dossiers.models import Client
-from .models import ClotureAnnee, ClotureExperimentaleCellule, ClotureExperimentaleLigne
+from .models import (
+    ClotureAnnee,
+    ClotureExperimentaleCellule,
+    ClotureExperimentaleLigne,
+    ModuleCA12,
+    ModuleDeclarations,
+    ModuleISCI,
+    ModuleJuridique,
+    ModuleMission,
+    ModulePlaquettesLiasse,
+    ModuleRevision,
+)
 from .views import _experimental_status
 
 
@@ -159,3 +170,129 @@ class TableauExperimentalClotureTests(TestCase):
         self.assertEqual(_experimental_status(["none"] * 17), "non_commence")
         self.assertEqual(_experimental_status(["gray", "dark_green"] * 8 + ["gray"]), "termine")
         self.assertEqual(_experimental_status(["none", "gray"] + ["dark_green"] * 15), "en_cours")
+
+
+class InscriptionClotureJuridiqueTests(TestCase):
+    MODULES_CLOTURE = (
+        ModuleRevision,
+        ModulePlaquettesLiasse,
+        ModuleCA12,
+        ModuleISCI,
+        ModuleDeclarations,
+        ModuleMission,
+    )
+
+    def setUp(self):
+        self.user = User.objects.create_user("cabinet", password="secret", is_staff=True)
+        self.client.force_login(self.user)
+        self.cloture = ClotureAnnee.objects.create(annee=2026)
+        self.alpha = Client.objects.create(numero=10, nom="Alpha", forme_juridique="SARL")
+        self.beta = Client.objects.create(numero=20, nom="Beta", forme_juridique="SAS")
+        self.add_url = reverse("cloture_add_clients", args=[self.cloture.id])
+        self.detail_url = reverse("cloture_detail", args=[self.cloture.id])
+
+    def _url(self, name, client=None):
+        return reverse(name, args=[self.cloture.id, (client or self.alpha).id])
+
+    def _inscrire(self, juridique=False):
+        data = {"cloture": [self.alpha.id]}
+        if juridique:
+            data["juridique"] = [self.alpha.id]
+        return self.client.post(self.add_url, data)
+
+    def _ids_modules_cloture(self):
+        return [
+            list(modele.objects.filter(cloture=self.cloture, client=self.alpha).values_list("id", flat=True))
+            for modele in self.MODULES_CLOTURE
+        ]
+
+    def _juridique(self, client=None):
+        return ModuleJuridique.objects.filter(cloture=self.cloture, client=client or self.alpha)
+
+    def test_ajout_sans_juridique(self):
+        self.assertRedirects(self._inscrire(), self.detail_url)
+        self.assertIn(self.alpha, self.cloture.clients.all())
+        self.assertEqual([len(ids) for ids in self._ids_modules_cloture()], [1] * 6)
+        self.assertFalse(self._juridique().exists())
+
+    def test_ajout_avec_juridique(self):
+        self._inscrire(juridique=True)
+        self.assertEqual([len(ids) for ids in self._ids_modules_cloture()], [1] * 6)
+        self.assertEqual(self._juridique().count(), 1)
+
+    def test_juridique_ignore_sans_cloture(self):
+        self.client.post(self.add_url, {"juridique": [self.alpha.id]})
+        self.assertNotIn(self.alpha, self.cloture.clients.all())
+        self.assertFalse(self._juridique().exists())
+        self.assertFalse(ModuleRevision.objects.exists())
+
+    def test_page_ajout_ne_propose_pas_les_clients_inscrits(self):
+        self._inscrire()
+        response = self.client.get(self.add_url)
+        self.assertEqual(list(response.context["clients"]), [self.beta])
+
+        # Un envoi forcé pour un client déjà inscrit n'ajoute rien
+        self._inscrire(juridique=True)
+        self.assertFalse(self._juridique().exists())
+
+    def test_ajout_puis_retrait_du_juridique_sans_toucher_aux_autres_modules(self):
+        self._inscrire()
+        avant = self._ids_modules_cloture()
+
+        self.assertRedirects(self.client.post(self._url("cloture_add_juridique")), self.detail_url)
+        self.client.post(self._url("cloture_add_juridique"))
+        self.assertEqual(self._juridique().count(), 1)
+
+        self.assertRedirects(self.client.post(self._url("cloture_remove_juridique")), self.detail_url)
+        self.assertFalse(self._juridique().exists())
+        self.assertEqual(self._ids_modules_cloture(), avant)
+        self.assertIn(self.alpha, self.cloture.clients.all())
+
+    def test_juridique_refuse_pour_un_client_hors_cloture(self):
+        response = self.client.post(self._url("cloture_add_juridique", self.beta))
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(self._juridique(self.beta).exists())
+
+    def test_retraits_et_ajout_refuses_en_get(self):
+        self._inscrire(juridique=True)
+        for name in ("cloture_remove_juridique", "cloture_remove_client", "cloture_add_juridique"):
+            self.assertEqual(self.client.get(self._url(name)).status_code, 405, name)
+        self.assertEqual(self._juridique().count(), 1)
+        self.assertIn(self.alpha, self.cloture.clients.all())
+        self.assertEqual([len(ids) for ids in self._ids_modules_cloture()], [1] * 6)
+
+    def test_retraits_refuses_sans_jeton_csrf(self):
+        self._inscrire(juridique=True)
+        navigateur = DjangoClient(enforce_csrf_checks=True)
+        navigateur.force_login(self.user)
+        for name in ("cloture_remove_juridique", "cloture_remove_client"):
+            self.assertEqual(navigateur.post(self._url(name)).status_code, 403, name)
+        self.assertEqual(self._juridique().count(), 1)
+
+    def test_retrait_du_client_supprime_toutes_ses_fiches(self):
+        self._inscrire(juridique=True)
+        self.client.post(self._url("cloture_remove_client"))
+        self.assertNotIn(self.alpha, self.cloture.clients.all())
+        self.assertEqual(self._ids_modules_cloture(), [[]] * 6)
+        self.assertFalse(self._juridique().exists())
+
+    def test_confirmation_signale_une_fiche_renseignee(self):
+        self._inscrire(juridique=True)
+        alerte = "la fiche juridique contient déjà des informations"
+        self.assertNotContains(self.client.get(self.detail_url), alerte)
+
+        self._juridique().update(juridique_fait="Fait le 12/03")
+        self.assertContains(self.client.get(self.detail_url), alerte)
+
+        self._juridique().update(juridique_fait="", statut_envoi_greffe="en_cours")
+        self.assertContains(self.client.get(self.detail_url), alerte)
+
+    def test_vue_globale_sans_juridique(self):
+        self._inscrire()
+        for modele in (ModuleRevision, ModuleDeclarations, ModuleMission):
+            modele.objects.update(statut_general="termine")
+        response = self.client.get(reverse("gestion_globale_cloture"), {"annee": 2026})
+        ligne = response.context["data"][0]
+        self.assertIsNone(ligne["juridique"])
+        self.assertEqual(ligne["statut_global"], "termine")
+        self.assertContains(response, "—")

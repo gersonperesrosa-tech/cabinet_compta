@@ -22,6 +22,41 @@ from .models import (
 )
 
 
+# Modules créés pour tout client inscrit en clôture (le juridique est à part)
+MODULES_CLOTURE = (
+    ModuleRevision,
+    ModulePlaquettesLiasse,
+    ModuleCA12,
+    ModuleISCI,
+    ModuleDeclarations,
+    ModuleMission,
+)
+
+CHAMPS_JURIDIQUE_TEXTE = (
+    "juridique_fait",
+    "juridique_envoi_client",
+    "retour_client",
+    "envoi_greffe",
+    "validation_greffe",
+)
+CHAMPS_JURIDIQUE_STATUT = (
+    "statut_juridique_fait",
+    "statut_juridique_envoi_client",
+    "statut_retour_client",
+    "statut_envoi_greffe",
+    "statut_validation_greffe",
+    "statut_general",
+)
+
+
+def _juridique_contient_infos(module):
+    """Vrai si un champ texte est rempli ou un statut a été modifié."""
+    return (
+        any(getattr(module, champ) for champ in CHAMPS_JURIDIQUE_TEXTE)
+        or any(getattr(module, champ) != "non_commence" for champ in CHAMPS_JURIDIQUE_STATUT)
+    )
+
+
 EXPERIMENTAL_COLUMNS = (
     ("pre_revision", "Pré-révision"),
     ("relance_pieces", "Relance de pièces"),
@@ -113,12 +148,17 @@ def cloture_create(request):
 def cloture_detail(request, cloture_id):
     cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
 
+    juridiques = {}
+    for module in ModuleJuridique.objects.filter(cloture=cloture):
+        juridiques.setdefault(module.client_id, []).append(module)
+
     clients_data = []
     for client in cloture.clients.order_by("nom"):
+        modules = juridiques.get(client.id, [])
         clients_data.append({
             "client": client,
-            "revision": ModuleRevision.objects.filter(cloture=cloture, client=client).first(),
-            "plaquettes_liasse": ModulePlaquettesLiasse.objects.filter(cloture=cloture, client=client).first(),
+            "juridique": bool(modules),
+            "juridique_renseigne": any(_juridique_contient_infos(m) for m in modules),
         })
 
     return render(request, "cloture/detail.html", {
@@ -128,66 +168,44 @@ def cloture_detail(request, cloture_id):
 
 
 # ----------------------------------------------------
-#   Ajout de clients + création automatique des modules
+#   Ajout de clients + création des modules
 # ----------------------------------------------------
 
 @login_required
 def cloture_add_clients(request, cloture_id):
     cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
-    clients = Client.objects.filter(archive=False).order_by("nom")
+    # Les clients déjà inscrits à cette année ne sont pas proposés
+    clients = Client.objects.filter(archive=False) \
+        .exclude(id__in=cloture.clients.values("id")) \
+        .order_by("nom")
 
     if request.method == "POST":
-        selected_ids = request.POST.getlist("clients")
+        ids_cloture = set(request.POST.getlist("cloture"))
+        ids_juridique = set(request.POST.getlist("juridique"))
 
-        for client_id in selected_ids:
-            client = Client.objects.get(id=client_id)
+        with transaction.atomic():
+            for client in clients:
+                # Pas de juridique sans clôture : seule la case Clôture inscrit
+                if str(client.id) not in ids_cloture:
+                    continue
 
-            # Ajout du client à l'année
-            cloture.clients.add(client)
+                # Ajout du client à l'année
+                cloture.clients.add(client)
 
-            # Création automatique des sous-modules
-            ModuleRevision.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
+                # Création automatique des sous-modules de clôture
+                for modele in MODULES_CLOTURE:
+                    modele.objects.get_or_create(
+                        cloture=cloture,
+                        client=client,
+                        defaults={"statut_general": "non_commence"}
+                    )
 
-            ModulePlaquettesLiasse.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
-
-            ModuleCA12.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
-
-            ModuleISCI.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
-
-            ModuleDeclarations.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
-
-            ModuleMission.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
-
-            ModuleJuridique.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-                defaults={"statut_general": "non_commence"}
-            )
-
+                if str(client.id) in ids_juridique:
+                    ModuleJuridique.objects.get_or_create(
+                        cloture=cloture,
+                        client=client,
+                        defaults={"statut_general": "non_commence"}
+                    )
 
         return redirect("cloture_detail", cloture_id=cloture.id)
 
@@ -198,23 +216,51 @@ def cloture_add_clients(request, cloture_id):
 
 
 # ----------------------------------------------------
+#   Inscription / retrait du juridique
+# ----------------------------------------------------
+
+@login_required
+@require_POST
+def cloture_add_juridique(request, cloture_id, client_id):
+    cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
+    # 404 si le client n'est pas inscrit en clôture cette année
+    client = get_object_or_404(cloture.clients, id=client_id)
+
+    ModuleJuridique.objects.get_or_create(
+        cloture=cloture,
+        client=client,
+        defaults={"statut_general": "non_commence"}
+    )
+
+    return redirect("cloture_detail", cloture_id=cloture.id)
+
+
+@login_required
+@require_POST
+def cloture_remove_juridique(request, cloture_id, client_id):
+    cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
+    client = get_object_or_404(Client, id=client_id)
+
+    ModuleJuridique.objects.filter(cloture=cloture, client=client).delete()
+
+    return redirect("cloture_detail", cloture_id=cloture.id)
+
+
+# ----------------------------------------------------
 #   Suppression d'un client + modules associés
 # ----------------------------------------------------
 
 @login_required
+@require_POST
 def cloture_remove_client(request, cloture_id, client_id):
     cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
     client = get_object_or_404(Client, id=client_id)
 
-    cloture.clients.remove(client)
+    with transaction.atomic():
+        cloture.clients.remove(client)
 
-    ModuleRevision.objects.filter(cloture=cloture, client=client).delete()
-    ModulePlaquettesLiasse.objects.filter(cloture=cloture, client=client).delete()
-    ModuleCA12.objects.filter(cloture=cloture, client=client).delete()
-    ModuleISCI.objects.filter(cloture=cloture, client=client).delete()
-    ModuleDeclarations.objects.filter(cloture=cloture, client=client).delete()
-    ModuleMission.objects.filter(cloture=cloture, client=client).delete()
-    ModuleJuridique.objects.filter(cloture=cloture, client=client).delete()
+        for modele in (*MODULES_CLOTURE, ModuleJuridique):
+            modele.objects.filter(cloture=cloture, client=client).delete()
 
     return redirect("cloture_detail", cloture_id=cloture.id)
 

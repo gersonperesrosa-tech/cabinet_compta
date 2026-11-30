@@ -15,6 +15,7 @@
         <tr>
             <th>N°</th>
             <th>Client</th>
+            <th>Juridique</th>
             <th>Actions</th>
         </tr>
     </thead>
@@ -31,22 +32,54 @@
             <td>{{ item.client.nom }}</td>
 
 
+            <!-- Juridique -->
+            <td>
+                <div class="d-flex align-items-center gap-2">
+                    {% if item.juridique %}
+                        <span class="badge bg-success">Oui</span>
+                        <form method="POST" class="m-0 js-confirm"
+                              action="{% url 'cloture_remove_juridique' cloture.id item.client.id %}"
+                              data-confirm="Retirer le juridique de {{ item.client.nom }} pour {{ cloture.annee }} ?{% if item.juridique_renseigne %} ATTENTION : la fiche juridique contient déjà des informations, elles seront définitivement supprimées.{% endif %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Retirer le juridique</button>
+                        </form>
+                    {% else %}
+                        <span class="badge bg-secondary">Non</span>
+                        <form method="POST" class="m-0"
+                              action="{% url 'cloture_add_juridique' cloture.id item.client.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Ajouter le juridique</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </td>
+
             <!-- Bouton retirer -->
             <td>
-                <a href="{% url 'cloture_remove_client' cloture.id item.client.id %}"
-                   class="btn btn-sm btn-outline-danger">
-                    Retirer
-                </a>
+                <form method="POST" class="m-0 js-confirm"
+                      action="{% url 'cloture_remove_client' cloture.id item.client.id %}"
+                      data-confirm="Retirer {{ item.client.nom }} ? Cela supprime toutes les fiches de clôture et juridique de ce client pour {{ cloture.annee }}.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
+                </form>
             </td>
         </tr>
         {% empty %}
         <tr>
-            <td colspan="3" class="text-center text-muted py-4">
+            <td colspan="4" class="text-center text-muted py-4">
                 Aucun client associé à cette année.
             </td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
+
+<script>
+document.querySelectorAll("form.js-confirm").forEach(form => {
+    form.addEventListener("submit", event => {
+        if (!confirm(form.dataset.confirm)) event.preventDefault();
+    });
+});
+</script>
 
 {% endblock %}
