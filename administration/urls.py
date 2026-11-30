@@ -12,6 +12,8 @@ urlpatterns = [
     path("access-denied/", views.access_denied, name="access_denied"),
     path("dashboard/", views.admin_dashboard, name="admin_dashboard"),
     path("emails/", views.email_logs_list, name="email_logs_list"),
+    path("etat-donnees/", views.etat_donnees, name="etat_donnees"),
+    path("etat-donnees/export/", views.etat_donnees_export, name="etat_donnees_export"),
 
     
 ]
