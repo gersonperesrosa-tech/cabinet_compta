@@ -17,6 +17,8 @@
     </div>
 </div>
 
+{% include "acces_messages.html" %}
+
 <table class="table table-hover align-middle">
     <thead class="table-light">
         <tr>
@@ -93,13 +95,17 @@
             <!-- Actions -->
             <td>
                 <a href="{% url 'admin_user_edit' u.id %}" class="btn btn-sm btn-outline-primary">Modifier</a>
-                <a href="{% url 'admin_user_toggle' u.id %}" class="btn btn-sm btn-outline-warning">Activer/Désactiver</a>
+                <form method="post" action="{% url 'admin_user_toggle' u.id %}" class="d-inline"
+                      onsubmit="return confirm('{% if u.is_active %}Désactiver{% else %}Activer{% endif %} ce compte ?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-warning">Activer/Désactiver</button>
+                </form>
 
-                <a href="{% url 'admin_user_delete' u.id %}" 
-                   class="btn btn-sm btn-outline-danger"
-                   onclick="return confirm('Supprimer cet utilisateur ?');">
-                   Supprimer
-                </a>
+                <form method="post" action="{% url 'admin_user_delete' u.id %}" class="d-inline"
+                      onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                </form>
             </td>
 
         </tr>

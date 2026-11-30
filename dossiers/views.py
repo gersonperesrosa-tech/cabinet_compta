@@ -3225,37 +3225,18 @@ def dp_gestion(request):
 # ----------------------------------------------------
 
 from django.contrib.auth.views import LoginView
-from django.views.generic import CreateView
-from django.contrib.auth.forms import UserCreationForm
 from django.urls import reverse_lazy
 from django.contrib.auth import logout
 from django.shortcuts import redirect
+
+from cabinet_compta.acces import accueil, est_client, est_partenaire
 
 class CustomLoginView(LoginView):
     template_name = "auth/login.html"
 
     def get_success_url(self):
-        user = self.request.user
-
-        # Staff + Admin
-        if user.is_staff or user.is_superuser:
-            return reverse_lazy("user_space")
-
-        # Client
-        if user.groups.filter(name__iexact="client").exists():
-            return reverse_lazy("paie:paie_client_dashboard")
-
-        # Partenaire
-        if user.groups.filter(name__iexact="partenaire").exists():
-            return reverse_lazy("paie:partenaire_dashboard")
-       
-        # Fallback
-        return reverse_lazy("user_space")
-
-class RegisterView(CreateView):
-    form_class = UserCreationForm
-    template_name = "auth/register.html"
-    success_url = reverse_lazy("login")
+        # Un compte sans rôle est renvoyé vers la connexion par AccesMiddleware.
+        return reverse_lazy(accueil(self.request.user) or "user_space")
 
 
 def logout_view(request):
@@ -3279,11 +3260,11 @@ class CustomPasswordChangeView(PasswordChangeView):
             return ["users/change_password_cabinet.html"]
 
         # Partenaire
-        if user.groups.filter(name="partenaire").exists():
+        if est_partenaire(user):
             return ["users/change_password_partenaire.html"]
 
         # Client
-        if user.groups.filter(name="client").exists():
+        if est_client(user):
             return ["users/change_password_client.html"]
 
         # fallback
@@ -3300,10 +3281,10 @@ class CustomPasswordChangeDoneView(PasswordChangeDoneView):
         if user.is_staff or user.is_superuser:
             return ["users/change_password_done_cabinet.html"]
 
-        if user.groups.filter(name="partenaire").exists():
+        if est_partenaire(user):
             return ["users/change_password_done_partenaire.html"]
 
-        if user.groups.filter(name="client").exists():
+        if est_client(user):
             return ["users/change_password_done_client.html"]
 
         return ["users/change_password_done_cabinet.html"]
@@ -3326,7 +3307,7 @@ def mon_profil(request):
     # Sélection du bon template selon le groupe
     if user.is_staff or user.is_superuser:
         template = "users/profil_cabinet.html"
-    elif user.groups.filter(name="partenaire").exists():
+    elif est_partenaire(user):
         template = "users/profil_partenaire.html"
     else:
         template = "users/profil_client.html"
@@ -4451,6 +4432,7 @@ def notification_email_settings(request):
     })
 
 
+@require_POST
 def notification_email_delete(request, email_id):
     email = get_object_or_404(NotificationEmail, id=email_id)
     email.delete()
@@ -4620,6 +4602,7 @@ def seuils_edit(request, pk):
 
     return render(request, "dossiers/seuils_form.html", {"form": form})
 
+@require_POST
 def seuils_delete(request, pk):
     seuil = get_object_or_404(SeuilFiscal, pk=pk)
     seuil.delete()

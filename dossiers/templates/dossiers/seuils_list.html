@@ -35,11 +35,11 @@
                 </a>
 
                 <!-- Bouton Supprimer -->
-                <a href="{% url 'seuils_delete' s.id %}"
-                   class="btn btn-sm btn-outline-danger"
-                   onclick="return confirm('Supprimer ce seuil fiscal ?');">
-                    Supprimer
-                </a>
+                <form method="post" action="{% url 'seuils_delete' s.id %}" class="d-inline"
+                      onsubmit="return confirm('Supprimer ce seuil fiscal ?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                </form>
 
             </td>
         </tr>

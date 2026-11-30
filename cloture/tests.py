@@ -11,7 +11,7 @@ from .views import _experimental_status
 
 class TableauExperimentalClotureTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("cabinet", password="secret")
+        self.user = User.objects.create_user("cabinet", password="secret", is_staff=True)
         self.client.force_login(self.user)
         self.cloture = ClotureAnnee.objects.create(annee=2026)
         self.included_client = Client.objects.create(numero=10, nom="Alpha", forme_juridique="SARL")

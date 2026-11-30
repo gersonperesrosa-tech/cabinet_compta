@@ -41,9 +41,8 @@ from .views import (
     subtask_toggle,
     subtask_delete,
 
-    # LOGIN / REGISTER
+    # LOGIN
     CustomLoginView,
-    RegisterView,
 
     # CLOTURE
     cloture_annees,
@@ -55,11 +54,10 @@ from .views import (
 urlpatterns = [
 
     # ============================
-    # LOGIN / LOGOUT / REGISTER
+    # LOGIN / LOGOUT
     # ============================
     path("login/", CustomLoginView.as_view(), name="login"),
     path("logout/", views.logout_view, name="logout"),
-    path("register/", RegisterView.as_view(), name="register"),
     path("mon-profil/", views.mon_profil, name="mon_profil"),
     path("test-email/", views.test_email, name="test_email"),
 

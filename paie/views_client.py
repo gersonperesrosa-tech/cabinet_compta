@@ -1,3 +1,5 @@
+from functools import wraps
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from paie.models import PaieMois, Salarie, VariablePaie
@@ -5,9 +7,49 @@ from dossiers.models import NotificationPaie
 from paie.forms import VariablePaieForm
 from dossiers.notifications import envoyer_notifications_paie
 from dossiers.audit import audit
+from cabinet_compta.acces import est_cabinet, message_acces
+
+
+# ----------------------------------------------------
+#   CLOISONNEMENT : un client ne voit que ses données
+# ----------------------------------------------------
+
+def _sans_fiche_client(request):
+    """Réponse pour un compte qui n'est lié à aucune fiche client."""
+    if est_cabinet(request.user):
+        message_acces(request, "Cette page est propre à chaque client : votre compte n'est lié à aucun client.")
+        return redirect("paie:cabinet_clients_paie")
+    message_acces(request, "Votre compte n'est lié à aucun client. Contactez le cabinet.")
+    return redirect("mon_profil")
+
+
+def fiche_client_requise(view):
+    """La page a besoin de la fiche client de l'utilisateur, même pour le cabinet."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if getattr(request.user, "client", None) is None:
+            return _sans_fiche_client(request)
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+def fiche_client_requise_sauf_cabinet(view):
+    """La page a besoin de la fiche client de l'utilisateur, sauf pour le cabinet."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not est_cabinet(request.user) and getattr(request.user, "client", None) is None:
+            return _sans_fiche_client(request)
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+def _filtre_client(request):
+    """Le cabinet voit tous les clients, un client ne voit que les siens."""
+    return {} if est_cabinet(request.user) else {"client": request.user.client}
 
 
 @login_required
+@fiche_client_requise
 def paie_client_dashboard(request):
     client = request.user.client
 
@@ -76,9 +118,10 @@ def paie_client_dashboard(request):
 
 
 @login_required
+@fiche_client_requise_sauf_cabinet
 def liste_salaries(request):
 
-    if request.user.groups.filter(name="Utilisateur").exists():
+    if est_cabinet(request.user):
         salaries = Salarie.objects.all().order_by("nom")
 
         # ⭐ AUDIT
@@ -107,8 +150,9 @@ def liste_salaries(request):
 
 
 @login_required
+@fiche_client_requise_sauf_cabinet
 def client_fiche_salarie(request, salarie_id):
-    salarie = get_object_or_404(Salarie, id=salarie_id)
+    salarie = get_object_or_404(Salarie, id=salarie_id, **_filtre_client(request))
 
     # ⭐ AUDIT
     audit(
@@ -124,8 +168,9 @@ def client_fiche_salarie(request, salarie_id):
 
 
 @login_required
+@fiche_client_requise_sauf_cabinet
 def client_salarie_remunerations(request, salarie_id):
-    salarie = get_object_or_404(Salarie, id=salarie_id)
+    salarie = get_object_or_404(Salarie, id=salarie_id, **_filtre_client(request))
 
     variables = VariablePaie.objects.filter(
         salarie=salarie
@@ -158,10 +203,11 @@ import calendar
 from dossiers.audit import audit
 
 @login_required
+@fiche_client_requise_sauf_cabinet
 def variables_salarie(request, mois_id, salarie_id):
 
     # ADMIN → accès total
-    if request.user.groups.filter(name="Utilisateur").exists():
+    if est_cabinet(request.user):
         mois = get_object_or_404(PaieMois, id=mois_id)
         salarie = get_object_or_404(Salarie, id=salarie_id)
     else:
@@ -241,10 +287,11 @@ from django.utils import timezone
 from dossiers.audit import audit
 
 @login_required
+@fiche_client_requise_sauf_cabinet
 def valider_mois(request, mois_id):
 
     # ADMIN → accès total
-    if request.user.groups.filter(name="Utilisateur").exists():
+    if est_cabinet(request.user):
         mois = get_object_or_404(PaieMois, id=mois_id)
         mois.client_valide = True
         mois.date_validation_client = timezone.now()
@@ -298,6 +345,7 @@ def valider_mois(request, mois_id):
 from dossiers.audit import audit
 
 @login_required
+@fiche_client_requise
 def creer_mois_suivant(request):
     client = request.user.client
 
@@ -339,9 +387,10 @@ import calendar
 from dossiers.audit import audit
 
 @login_required
+@fiche_client_requise_sauf_cabinet
 def mois_detail(request, mois_id):
 
-    if request.user.groups.filter(name="Utilisateur").exists():
+    if est_cabinet(request.user):
         mois = get_object_or_404(PaieMois, id=mois_id)
         client = mois.client
     else:
@@ -381,6 +430,7 @@ def mois_detail(request, mois_id):
 from dossiers.audit import audit
 
 @login_required
+@fiche_client_requise
 def client_liste_mois(request):
     client = request.user.client
     mois_list = PaieMois.objects.filter(client=client).order_by('-annee', '-mois')
