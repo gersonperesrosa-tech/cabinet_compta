@@ -330,18 +330,6 @@ def tva_ca3m(request):
     })
 
 @login_required
-def tva_ca3t(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
-@login_required
-def tva_ca12(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
-@login_required
-def tva_franchise(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
-@login_required
 def tva_exo(request):
     return render(request, "dossiers/tva_placeholder.html")
 
@@ -2387,22 +2375,6 @@ def urssaf_mensuel_gestion(request, annee_id):
     })
 
 from decimal import Decimal
-
-def clean_amount(value):
-    if not value:
-        return None
-
-    # Nettoyage des espaces, insécables, €, etc.
-    v = value.replace("€", "").replace(" ", "").replace("\xa0", "").strip()
-
-    if v in ["", "-", "None"]:
-        return None
-
-    try:
-        return Decimal(v.replace(",", "."))
-    except:
-        return None
-
 
 @login_required
 def urssaf_mensuel_saisie(request, cm_id):
