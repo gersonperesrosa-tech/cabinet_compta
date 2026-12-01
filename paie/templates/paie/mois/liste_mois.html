@@ -163,7 +163,7 @@
         <form method="post" action="{% url 'paie:devalider_mois' m.id %}" class="d-inline m-0 ms-2"
               onsubmit="return confirm('Dévalider ce mois ? Le client pourra modifier les variables.');">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-danger">Dévalider</button>
+            <button type="submit" class="btn btn-sm btn-outline-danger text-black">Dévalider</button>
         </form>
     {% endif %}
 
@@ -171,7 +171,7 @@
         <form method="post" action="{% url 'paie:forcer_validation_mois' m.id %}" class="d-inline m-0 ms-2"
               onsubmit="return confirm('Forcer la validation BS + DSN pour ce mois à la place du partenaire ?');">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-warning">Forcer validation</button>
+            <button type="submit" class="btn btn-sm btn-outline-warning text-black">Forcer validation</button>
         </form>
     {% endif %}
 
@@ -179,7 +179,7 @@
     <form method="post" action="{% url 'paie:valider_pour_client' m.id %}" class="d-inline m-0 ms-2"
           onsubmit="return confirm('Valider ce mois pour le client ? Cela enverra les notifications comme si le client avait validé.');">
         {% csrf_token %}
-        <button type="submit" class="btn btn-sm btn-outline-success">Valider pour le client</button>
+        <button type="submit" class="btn btn-sm btn-outline-success text-black">Valider pour le client</button>
     </form>
 {% endif %}
 
@@ -188,7 +188,7 @@
         <form method="post" action="{% url 'paie:relancer_mois_client' m.id %}" class="d-inline m-0 ms-2"
               onsubmit="return confirm('Envoyer une relance au client pour ce mois ?');">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-info">Relancer</button>
+            <button type="submit" class="btn btn-sm btn-outline-info text-black">Relancer</button>
         </form>
     {% endif %}
 

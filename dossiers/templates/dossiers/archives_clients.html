@@ -45,7 +45,7 @@
                         <form method="post" action="{% url 'restaurer_client' client.id %}" class="d-inline m-0"
                               onsubmit="return confirm('Restaurer ce client ?');">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-success text-white">Restaurer</button>
+                            <button type="submit" class="btn btn-sm btn-success">Restaurer</button>
                         </form>
                     </td>
                 </tr>

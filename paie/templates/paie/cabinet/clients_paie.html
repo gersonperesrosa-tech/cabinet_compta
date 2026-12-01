@@ -78,7 +78,7 @@
             {% else %}
                 <form method="post" action="{% url 'paie:cabinet_creer_mois_paie' c.id %}" class="m-0">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-outline-primary">+ Créer mois de paie</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary text-black">+ Créer mois de paie</button>
                 </form>
             {% endif %}
 
