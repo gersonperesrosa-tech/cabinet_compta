@@ -1,0 +1,40 @@
+{% extends "base_paie_client.html" %}
+
+{% block content %}
+<section class="section">
+
+<div class="container mt-5">
+
+    <div class="card shadow-sm p-4">
+
+        <h2 class="mb-3 text-danger">
+            Ce mois est verrouillé
+        </h2>
+
+        <p class="mb-4">
+            Le mois de paie <strong>{{ mois.mois }}/{{ mois.annee }}</strong> a déjà été validé :
+            les variables ne peuvent plus être modifiées.
+        </p>
+
+        {% if request.method == "POST" %}
+        <p class="alert alert-warning">
+            Les informations que vous venez d'envoyer <strong>n'ont pas été enregistrées</strong>.
+        </p>
+        {% endif %}
+
+        <p class="text-muted">
+            Pour une correction, contactez le cabinet.
+        </p>
+
+        <div class="mt-4">
+            <a href="{% url 'paie:client_mois_detail' mois.id %}" class="btn btn-secondary">
+                ← Retour au mois de paie
+            </a>
+        </div>
+
+    </div>
+
+</div>
+
+</section>
+{% endblock %}

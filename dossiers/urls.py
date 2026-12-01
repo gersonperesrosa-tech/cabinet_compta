@@ -161,7 +161,6 @@ urlpatterns = [
 
     # TVA
     path("tva/historique/<int:client_id>/", views.historique_tva, name="historique_tva"),
-    path("tva/ca3t/creer-annee-suivante/<int:annee>/", views.tva_ca3t_creer_annee_suivante, name="tva_ca3t_creer_annee_suivante"),
 
 
     # ============================
@@ -204,25 +203,6 @@ urlpatterns = [
     # TVA – Déclarations
     # ============================
 
-    # CA3 mensuelle – Popup AJAX
-    path('tva/ca3m/formulaire/<int:client_id>/', 
-         views.tva_ca3m_formulaire, 
-         name='tva_ca3m_formulaire'),
-
-    path('tva/ca3m/save/<int:client_id>/', 
-         views.tva_ca3m_save, 
-         name='tva_ca3m_save'),
-
-    path('tva/ca3m/creer-annee-suivante/<int:annee>/', 
-    	 views.tva_ca3m_creer_annee_suivante, 
-	 name='tva_ca3m_creer_annee_suivante'),
-
-
-    # TVA CA12
-    path("tva/ca12/popup/<int:client_id>/<int:annee>/", views.tva_ca12_popup, name="tva_ca12_popup"),
-    path("tva/ca12/save/<int:client_id>/<int:annee>/", views.tva_ca12_save, name="tva_ca12_save"),
-    path("tva/ca12/creer-annee-suivante/<int:annee>/", views.tva_ca12_creer_annee_suivante, name="tva_ca12_creer_annee_suivante"),
-
     # Franchise
     path("tva/franchise/", views.tva_franchise, name="tva_franchise"),
 
@@ -238,15 +218,6 @@ urlpatterns = [
     path('tva/set-statut/', 
          views.tva_set_statut, 
          name='tva_set_statut'),
-
-    # CA3 trimestrielle – Popup AJAX
-    path('tva/ca3t/formulaire/<int:client_id>/<int:annee>/',
-    views.tva_ca3t_formulaire,
-    name='tva_ca3t_popup'),
-
-    path('tva/ca3t/save/<int:client_id>/<int:annee>/',
-    views.tva_ca3t_save,
-    name='tva_ca3t_save'),
 
     # ============================
     # IS

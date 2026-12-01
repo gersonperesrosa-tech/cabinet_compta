@@ -7,7 +7,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse
 
-from .models import Client, SuiviComptable, TVA, IS
+from .models import Client, SuiviComptable, TVA, IS, HistoriqueTVA
 from .forms import ClientForm, SuiviComptableForm, TVAForm, ISForm, ClotureClientForm
 from .models import TVAAnnee, TVAModule, TVAClientAnnee, TVADeclaration, CVAEDeclaration, TVSDeclaration, TVSVehicule, DESDEBDeclaration, DividendesDeclaration, DPDeclaration, NoteTag, NoteCategorie, ClientNote, ClotureAnnee, ClotureClient, NotificationPaie, NotificationPaieLu
 from dossiers.audit import audit
@@ -404,110 +404,7 @@ def historique_tva(request, client_id):
         "tableau": tableau,
     })
 
-from django.contrib.auth.decorators import login_required
-
-@login_required
-def tva_ca3m_formulaire(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-
-    # 1) On récupère l'année envoyée dans l'URL (?annee=2025)
-    annee = request.GET.get("annee")
-    if annee is None:
-        annee = datetime.now().year
-    else:
-        annee = int(annee)
-
-    # 2) On récupère ou crée la TVA pour cette année
-    tva = TVA.objects.filter(client=client, annee=annee).first()
-    if not tva:
-        tva = TVA.objects.create(client=client, annee=annee)
-
-    # 3) On envoie aussi l'année au template
-    return render(request, "dossiers/tva/ca3m_formulaire.html", {
-        "client": client,
-        "tva": tva,
-        "annee": annee,
-    })
-
-from decimal import Decimal, InvalidOperation
-
-@login_required
-def tva_ca3m_save(request, client_id):
-    if request.method != "POST":
-        return JsonResponse({"status": "error", "message": "Méthode non autorisée"})
-
-    client = get_object_or_404(Client, id=client_id)
-
-    # 1) Récupérer l'année envoyée dans l'URL
-    annee = request.GET.get("annee")
-    if annee is None:
-        annee = datetime.now().year
-    else:
-        annee = int(annee)
-
-    # 2) Récupérer ou créer la TVA pour cette année
-    tva = TVA.objects.filter(client=client, annee=annee).first()
-    if not tva:
-        tva = TVA.objects.create(client=client, annee=annee)
-
-    # 🔥 Fonction manquante → on la remet ici
-    def to_decimal(value):
-        if value in ["", None]:
-            return Decimal("0")
-        try:
-            value = value.replace(",", ".")
-            return Decimal(value)
-        except (InvalidOperation, AttributeError):
-            return Decimal("0")
-
-    # -----------------------------
-    # MONTANTS MENSUELS
-    # -----------------------------
-    tva.tva_janvier = to_decimal(request.POST.get("tva_janvier"))
-    tva.tva_fevrier = to_decimal(request.POST.get("tva_fevrier"))
-    tva.tva_mars = to_decimal(request.POST.get("tva_mars"))
-    tva.tva_avril = to_decimal(request.POST.get("tva_avril"))
-    tva.tva_mai = to_decimal(request.POST.get("tva_mai"))
-    tva.tva_juin = to_decimal(request.POST.get("tva_juin"))
-    tva.tva_juillet = to_decimal(request.POST.get("tva_juillet"))
-    tva.tva_aout = to_decimal(request.POST.get("tva_aout"))
-    tva.tva_septembre = to_decimal(request.POST.get("tva_septembre"))
-    tva.tva_octobre = to_decimal(request.POST.get("tva_octobre"))
-    tva.tva_novembre = to_decimal(request.POST.get("tva_novembre"))
-    tva.tva_decembre = to_decimal(request.POST.get("tva_decembre"))
-
-    # -----------------------------
-    # STATUTS MENSUELS
-    # -----------------------------
-    tva.statut_janvier = request.POST.get("statut_janvier")
-    tva.statut_fevrier = request.POST.get("statut_fevrier")
-    tva.statut_mars = request.POST.get("statut_mars")
-    tva.statut_avril = request.POST.get("statut_avril")
-    tva.statut_mai = request.POST.get("statut_mai")
-    tva.statut_juin = request.POST.get("statut_juin")
-    tva.statut_juillet = request.POST.get("statut_juillet")
-    tva.statut_aout = request.POST.get("statut_aout")
-    tva.statut_septembre = request.POST.get("statut_septembre")
-    tva.statut_octobre = request.POST.get("statut_octobre")
-    tva.statut_novembre = request.POST.get("statut_novembre")
-    tva.statut_decembre = request.POST.get("statut_decembre")
-
-    # Sauvegarde finale
-    tva.save()
-
-    return JsonResponse({"status": "success"})
-
-# ----------------------------------------------------
-#   TVA MENSUELLE (CA3M) : SAUVEGARDE AJAX
-# ----------------------------------------------------
-
-from django.contrib.auth.decorators import login_required
-
-# ----------------------------------------------------
-#   CA3 TRIMESTRIELLE
-# ----------------------------------------------------
-
-from django.contrib.auth.decorators import login_required
+from decimal import Decimal
 
 # ----------------------------------------------------
 #   FICHE CLIENT (version mise à jour avec module_paie)
@@ -879,122 +776,6 @@ def suivi_comptable(request, client_id, annee):
 
 
 # ----------------------------------------------------
-#   TVA CA3M CREATION D ANNEE SUIVANTE
-# ----------------------------------------------------
-
-from django.contrib.auth.decorators import login_required
-
-@login_required
-def tva_ca3m_creer_annee_suivante(request, annee):
-    nouvelle_annee = annee + 1
-
-    # On récupère tous les clients CA3M
-    clients = Client.objects.filter(
-        archive=False,
-        module_tva=True,
-        regime_tva="CA3M"
-    )
-
-    # On crée la TVA pour la nouvelle année si elle n'existe pas
-    for client in clients:
-        existe = TVA.objects.filter(client=client, annee=nouvelle_annee).exists()
-        if not existe:
-            TVA.objects.create(client=client, annee=nouvelle_annee)
-
-    # On redirige vers la page CA3M avec la nouvelle année sélectionnée
-    return redirect(f"/tva/ca3m/?annee={nouvelle_annee}")
-
-# ----------------------------------------------------
-#   TVA CA3T CREATION D ANNEE SUIVANTE
-# ----------------------------------------------------
-
-@login_required
-def tva_ca3t_creer_annee_suivante(request, annee):
-    nouvelle_annee = annee + 1
-    return redirect(f"/tva/ca3t/?annee={nouvelle_annee}")
-
-
-# ----------------------------------------------------
-#   TVA CA12
-# ----------------------------------------------------
-
-from django.contrib.auth.decorators import login_required
-from .models import TVA_CA12
-
-from django.contrib.auth.decorators import login_required
-
-@login_required
-def clean_decimal(value):
-    if not value:
-        return None
-    return Decimal(value.replace(",", "."))
-
-from .models import HistoriqueTVA
-
-@login_required
-def tva_ca12_save(request, client_id, annee):
-    client = get_object_or_404(Client, id=client_id)
-    tva, _ = TVA_CA12.objects.get_or_create(client=client, annee=annee)
-
-    # Montants CA12
-    tva.montant_n_1 = clean_decimal(request.POST.get("montant_n_1"))
-    tva.s1_07 = clean_decimal(request.POST.get("s1_07"))
-    tva.s2_12 = clean_decimal(request.POST.get("s2_12"))
-
-    # Statuts CA12
-    tva.statut_s1_07 = clean_status(request.POST.get("statut_s1_07"))
-    tva.statut_s2_12 = clean_status(request.POST.get("statut_s2_12"))
-
-    # Commentaire TVA > 1000 €
-    tva.commentaire_tva_sup_1000 = request.POST.get("commentaire_tva_sup_1000")
-
-    tva.save()
-
-    # 🔥 Mise à jour automatique de l'historique TVA (CA12)
-    HistoriqueTVA.objects.update_or_create(
-        client=client,
-        annee=annee,
-        defaults={
-            "regime_tva": client.regime_tva,
-
-            # Champs CA12 dédiés
-            "ca12_montant_n_1": tva.montant_n_1,
-            "ca12_s1_07": tva.s1_07,
-            "ca12_s2_12": tva.s2_12,
-
-            "ca12_statut_s1_07": tva.statut_s1_07,
-            "ca12_statut_s2_12": tva.statut_s2_12,
-        }
-    )
-
-    # Redirection HTMX propre
-    response = HttpResponse()
-    response['HX-Redirect'] = f"/tva/ca12/?annee={annee}"
-    return response
-
-@login_required
-def tva_ca12_popup(request, client_id, annee):
-    client = get_object_or_404(Client, id=client_id)
-    tva, _ = TVA_CA12.objects.get_or_create(client=client, annee=annee)
-
-    return render(request, "dossiers/tva/ca12_popup.html", {
-        "client": client,
-        "annee": annee,
-        "tva": tva,
-    })
-
-@login_required
-def clean_status(value):
-    if not value:
-        return None
-    return value.strip().upper()
-
-@login_required
-def tva_ca12_creer_annee_suivante(request, annee):
-    nouvelle_annee = annee + 1
-    return redirect(f"/tva/ca12/?annee={nouvelle_annee}")
-
-# ----------------------------------------------------
 #   FRANCHISE TVA
 # ----------------------------------------------------
 
@@ -1299,56 +1080,9 @@ def tva_saisie_ca3t(request, tva_client_annee_id):
 
 from django.contrib.auth.decorators import login_required
 
-@login_required
-def tva_ca3t_formulaire(request, client_id, annee):
-    client = get_object_or_404(Client, id=client_id)
-    tca = get_object_or_404(TVAClientAnnee, client=client, annee__id=annee)
-
-    declaration, created = TVADeclaration.objects.get_or_create(
-        tva_client_annee=tca
-    )
-
-    return render(request, "dossiers/tva/ca3t_popup.html", {
-        "client": client,
-        "tca": tca,
-        "declaration": declaration,
-        "annee": annee,
-    })
 
 from django.contrib.auth.decorators import login_required
 
-@login_required
-def tva_ca3t_save(request, client_id, annee):
-    client = get_object_or_404(Client, id=client_id)
-    tca = get_object_or_404(TVAClientAnnee, client=client, annee__id=annee)
-
-    declaration, created = TVADeclaration.objects.get_or_create(
-        tva_client_annee=tca
-    )
-
-    def clean_decimal(value):
-        if not value:
-            return None
-        value = value.replace(",", ".")
-        try:
-            return Decimal(value)
-        except:
-            return None
-
-    # Montants
-    declaration.ca3t_t1 = clean_decimal(request.POST.get("montant_t1"))
-    declaration.ca3t_t2 = clean_decimal(request.POST.get("montant_t2"))
-    declaration.ca3t_t3 = clean_decimal(request.POST.get("montant_t3"))
-    declaration.ca3t_t4 = clean_decimal(request.POST.get("montant_t4"))
-
-    # Statuts (corrigés)
-    declaration.statut_t1 = clean_statut(request.POST.get("statut_t1"))
-    declaration.statut_t2 = clean_statut(request.POST.get("statut_t2"))
-    declaration.statut_t3 = clean_statut(request.POST.get("statut_t3"))
-    declaration.statut_t4 = clean_statut(request.POST.get("statut_t4"))
-
-    declaration.save()
-    return HttpResponse("OK")
 
 @login_required
 def tva_saisie_ca12(request, tva_client_annee_id):
