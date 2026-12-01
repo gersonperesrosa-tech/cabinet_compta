@@ -66,7 +66,6 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'dossiers.context_processors.last_fiscal_year',
-                'dossiers.context_processors.cloture_context',
                 'cabinet_compta.context_processors.user_role',
                 'cabinet_compta.context_processors.latest_cloture_year',
             ],

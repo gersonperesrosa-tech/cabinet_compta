@@ -1,8 +1,10 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TransactionTestCase
+from django.contrib.auth.models import User
+from django.test import TestCase, TransactionTestCase
+from django.urls import reverse
 
-from dossiers.models import AuditLog
+from dossiers.models import AuditLog, Client, TVAAnnee, TVAClientAnnee, TVAModule
 
 AVANT = ("dossiers", "0026_tvadeclaration_responsable_declaration")
 APRES = ("dossiers", "0027_masquer_mots_de_passe_audit")
@@ -78,3 +80,50 @@ class MasquageAncienJournalTests(TransactionTestCase):
         migrer(APRES)
         migrer(AVANT)
         self.assertEqual(lire(ligne)["metadata"], {"POST": {"password": ["***"]}})
+
+
+class FicheClientTests(TestCase):
+    """La fiche client, la liste et le hub après le retrait des anciens modules."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user("staff", password="x", is_staff=True)
+        cls.fiche = Client.objects.create(nom="Alpha", forme_juridique="SARL")
+        cls.annee = TVAAnnee.objects.create(annee=2026)
+        module = TVAModule.objects.create(annee=cls.annee, type="CA3T")
+        TVAClientAnnee.objects.create(client=cls.fiche, annee=cls.annee, module=module)
+
+    def setUp(self):
+        self.client.force_login(self.staff)
+
+    def test_fiche_client(self):
+        reponse = self.client.get(reverse("fiche_client", args=[self.fiche.pk]))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Alpha")
+        historique = reverse("tva_historique_client", args=[self.fiche.pk, self.annee.pk])
+        self.assertContains(reponse, historique)
+        self.assertEqual(self.client.get(historique).status_code, 200)
+
+    def test_lien_vers_la_fiche_depuis_la_liste(self):
+        self.assertContains(
+            self.client.get(reverse("liste_clients")),
+            f'href="{reverse("fiche_client", args=[self.fiche.pk])}"')
+
+    def test_hub_et_recherche(self):
+        self.assertEqual(
+            self.client.get(reverse("client_hub", args=[self.fiche.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("client_search"), {"q": "Alpha"}, follow=True).status_code, 200)
+
+    def test_anciennes_pages_supprimees(self):
+        for chemin in (
+            f"/dossiers/client/{self.fiche.pk}/tva/2026/",
+            f"/dossiers/client/{self.fiche.pk}/is/2026/",
+            f"/dossiers/tva/historique/{self.fiche.pk}/",
+            f"/dossiers/tva/ca3t/save/{self.fiche.pk}/{self.annee.pk}/",
+            "/dossiers/tva/set-statut/",
+            "/dossiers/cloture/",
+        ):
+            with self.subTest(chemin=chemin):
+                self.assertEqual(self.client.get(chemin).status_code, 404)
+        # La clôture actuelle n'est pas touchée
+        self.assertEqual(reverse("cloture_home"), "/cloture/")

@@ -28,12 +28,6 @@ from .views import (
 
     # LOGIN
     CustomLoginView,
-
-    # CLOTURE
-    cloture_annees,
-    cloture_clients,
-    cloture_client_detail,
-    cloture_annee_create,
 )
 
 urlpatterns = [
@@ -159,10 +153,6 @@ urlpatterns = [
     path("clients/<int:client_id>/restaurer/", views.restaurer_client, name="restaurer_client"),
     path("client/<int:client_id>/", views.fiche_client, name="fiche_client"),
 
-    # TVA
-    path("tva/historique/<int:client_id>/", views.historique_tva, name="historique_tva"),
-
-
     # ============================
     # Suivi comptable
     # ============================
@@ -208,28 +198,6 @@ urlpatterns = [
 
     # Exonéré
     path("tva/exoneres/", views.tva_exoneres, name="tva_exoneres"),
-
-    # Ancienne route TVA (si encore utilisée quelque part)
-    path('client/<int:client_id>/tva/<int:annee>/', 
-         views.tva_view, 
-         name='tva'),
-
-    # Pastilles TVA (AJAX)
-    path('tva/set-statut/', 
-         views.tva_set_statut, 
-         name='tva_set_statut'),
-
-    # ============================
-    # IS
-    # ============================
-    path('client/<int:client_id>/is/<int:annee>/', 
-         views.is_view, 
-         name='is'),
-
-    path('client/<int:client_id>/is/<int:annee>/creer-suivante/', 
-         views.is_creer_annee_suivante, 
-         name='is_creer_annee_suivante'),
-
 
     # ============================
     # NOUVELLE STRUCTURE MODULES TVA
@@ -297,15 +265,6 @@ urlpatterns = [
 
     path("dp/saisie/<int:client_id>/", views.dp_saisie, name="dp_saisie"),
     path("dp/gestion/", views.dp_gestion, name="dp_gestion"),
-
-    # ============================
-    # MODULE CLOTURE
-    # ============================
-
-    path("cloture/", cloture_annees, name="cloture_annees"),
-    path("cloture/<int:annee_id>/", cloture_clients, name="cloture_clients"),
-    path("cloture/client/<int:cloture_id>/", cloture_client_detail, name="cloture_client_detail"),
-    path("cloture/annee/create/", cloture_annee_create, name="cloture_annee_create"),
 
     # ============================
     # MODULE NOTIFICATIONS DASHBOARD DE LA PAIE

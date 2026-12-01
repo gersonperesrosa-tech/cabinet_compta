@@ -173,9 +173,6 @@ section {
 }
 
 /* Empêche les colonnes et le layout de passer devant */
-.kanban-column,
-.kanban-card,
-.kanban-cards,
 .content,
 .main-content,
 .page-wrapper,
@@ -1189,7 +1186,7 @@ main {
 
 
 /* ============================
-   FIX MODAL COULEUR KANBAN
+   MODALES : EMPILEMENT
    ============================ */
 
 /* Le backdrop doit passer devant tout */
@@ -1230,55 +1227,6 @@ main {
 
 .dropdown-menu {
     z-index: 9999 !important;
-}
-
-
-.kanban-row {
-    overflow-x: auto;      /* scroll horizontal */
-    overflow-y: visible;   /* dropdowns peuvent sortir */
-}
-
-.kanban-column {
-    position: relative;
-    z-index: 1;
-}
-
-/* La colonne sous la souris passe au-dessus des autres */
-.kanban-column:hover {
-    z-index: 100;
-}
-
-.kanban-column .dropdown-menu.show {
-    z-index: 10000;
-}
-
-.kanban-column {
-    width: 300px;
-    min-width: 300px;
-    max-width: 300px;
-}
-
-.kanban-card .badge {
-    white-space: normal !important;
-}
-
-.kanban-card .badge {
-    display: inline-block;
-    margin: 2px 2px;
-    max-width: 100%;
-}
-
-.kanban-card .badge {
-    white-space: normal !important;   /* autorise le retour à la ligne */
-    display: inline-block;            /* permet le wrap */
-    max-width: 100%;                  /* empêche de dépasser */
-    margin: 2px 2px;                  /* joli espacement */
-}
-
-.kanban-card .mb-2 {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
 }
 
 

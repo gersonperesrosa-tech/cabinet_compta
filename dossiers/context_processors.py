@@ -1,6 +1,5 @@
 from dossiers.models import AnneeFiscale
 from datetime import date
-from .models import ClotureAnnee
 
 
 def last_fiscal_year(request):
@@ -20,8 +19,3 @@ def last_fiscal_year(request):
             return {"last_year": None}
 
 
-def cloture_context(request):
-    derniere_annee = ClotureAnnee.objects.order_by('-annee').first()
-    return {
-        "derniere_annee": derniere_annee
-    }
