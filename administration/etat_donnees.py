@@ -5,7 +5,8 @@ import json
 from io import StringIO
 
 from django.apps import apps
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
+from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.db.models import DateTimeField, Max
 
@@ -96,11 +97,49 @@ def bilan_mots_de_passe():
 
 
 # ----------------------------------------------------
+#   PERMISSIONS SUR DES MODÈLES SUPPRIMÉS
+# ----------------------------------------------------
+# Django garde les permissions d'un modèle supprimé. Elles n'existent pas dans
+# une base neuve : laissées dans le fichier, elles feraient échouer loaddata.
+
+def modele_existe(app_label, modele):
+    try:
+        apps.get_model(app_label, modele)
+    except LookupError:
+        return False
+    return True
+
+
+def nombre_permissions_orphelines():
+    """Attributions, aux utilisateurs et aux groupes, retirées du fichier exporté."""
+    orphelins = [t.pk for t in ContentType.objects.all()
+                 if not modele_existe(t.app_label, t.model)]
+    return sum(
+        liaison.objects.filter(permission__content_type__in=orphelins).count()
+        for liaison in (User.user_permissions.through, Group.permissions.through)
+    )
+
+
+def retirer_permissions_orphelines(objet):
+    """Modifie l'objet exporté seulement, jamais la base."""
+    champ = {"auth.user": "user_permissions", "auth.group": "permissions"}.get(objet["model"])
+    if champ:
+        objet["fields"][champ] = [
+            [codename, app_label, modele]
+            for codename, app_label, modele in objet["fields"][champ]
+            if modele_existe(app_label, modele)
+        ]
+
+
+# ----------------------------------------------------
 #   EXPORT DE SAUVEGARDE
 # ----------------------------------------------------
 
 def exporter_donnees():
-    """Le contenu du fichier .json.gz, mots de passe du journal d'audit masqués."""
+    """Le contenu du fichier .json.gz.
+
+    Mots de passe du journal d'audit masqués, permissions orphelines retirées.
+    """
     sortie = StringIO()
     call_command(
         "dumpdata",
@@ -117,4 +156,5 @@ def exporter_donnees():
         if objet["model"] == "dossiers.auditlog":
             champs = objet["fields"]
             champs["metadata"] = masquer_mots_de_passe(champs["metadata"])
+        retirer_permissions_orphelines(objet)
     return gzip.compress(json.dumps(objets).encode("utf-8"))

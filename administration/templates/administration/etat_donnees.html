@@ -39,6 +39,18 @@
     </p>
 </div>
 
+<div class="card p-4 mb-4">
+    <h4 class="mb-3">Permissions sur des modèles supprimés</h4>
+    <p class="mb-1">
+        Attributions à des utilisateurs ou à des groupes :
+        <strong>{{ permissions_orphelines }}</strong>
+    </p>
+    <p class="text-muted mb-0">
+        Elles ne donnent accès à rien. Elles sont retirées du fichier de sauvegarde
+        (pas de la base), car elles empêcheraient de le recharger.
+    </p>
+</div>
+
 <table class="table table-hover align-middle">
     <thead class="table-light">
         <tr>

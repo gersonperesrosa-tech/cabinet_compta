@@ -14,7 +14,12 @@ from django.views.decorators.http import require_POST
 
 from cabinet_compta.acces import TAG_MESSAGE
 from cabinet_compta.suppression_utilisateur import motif_refus
-from .etat_donnees import bilan_mots_de_passe, etat_des_modeles, exporter_donnees
+from .etat_donnees import (
+    bilan_mots_de_passe,
+    etat_des_modeles,
+    exporter_donnees,
+    nombre_permissions_orphelines,
+)
 from .forms import UserAddForm, UserEditForm
 from dossiers.audit import audit
 from dossiers.models import EmailLog
@@ -189,6 +194,7 @@ def etat_donnees(request):
     return render(request, "administration/etat_donnees.html", {
         "modeles": etat_des_modeles(),
         "mots_de_passe": bilan_mots_de_passe(),
+        "permissions_orphelines": nombre_permissions_orphelines(),
     })
 
 

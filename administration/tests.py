@@ -8,6 +8,7 @@ from datetime import date, time
 from decimal import Decimal
 
 from django.contrib.auth.models import Group, Permission, User
+from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.db import models
 from django.test import TestCase, TransactionTestCase
@@ -26,6 +27,13 @@ def ligne_ancienne(user=None, champ="password"):
         user=user, app="x", action="POST sur login",
         metadata={"POST": {champ: [SECRET], "username": ["quelquun"]}},
     )
+
+
+def permission_orpheline():
+    """Une permission sur un modèle qui n'existe plus."""
+    type_ = ContentType.objects.create(app_label="dossiers", model="modelesupprime")
+    return Permission.objects.create(
+        content_type=type_, codename="view_modelesupprime", name="x")
 
 
 def lire_export(reponse):
@@ -138,6 +146,31 @@ class PageEtExportTests(TestCase):
         self.assertNotContains(reponse, SECRET)
         self.assertNotContains(reponse, "compte_concerne")
 
+    def test_permissions_orphelines(self):
+        self.assertEqual(
+            self.client.get(reverse("etat_donnees")).context["permissions_orphelines"], 0)
+
+        valide, orpheline = Permission.objects.get(codename="view_client"), permission_orpheline()
+        groupe = Group.objects.create(name="Groupe")
+        groupe.permissions.add(valide, orpheline)
+        self.autre.user_permissions.add(valide, orpheline)
+
+        reponse = self.client.get(reverse("etat_donnees"))
+        self.assertEqual(reponse.context["permissions_orphelines"], 2)
+        self.assertContains(reponse, "<strong>2</strong>")
+
+        objets = lire_export(self.client.post(reverse("etat_donnees_export")))
+        exportees = {o["model"]: o["fields"] for o in objets
+                     if o["model"] == "auth.group"
+                     or (o["model"] == "auth.user" and o["fields"]["username"] == "compte_concerne")}
+        attendu = [["view_client", "dossiers", "client"]]
+        self.assertEqual(exportees["auth.group"]["permissions"], attendu)
+        self.assertEqual(exportees["auth.user"]["user_permissions"], attendu)
+
+        # La base n'est pas modifiée.
+        self.assertIn(orpheline, groupe.permissions.all())
+        self.assertIn(orpheline, self.autre.user_permissions.all())
+
     def test_export(self):
         ancienne = ligne_ancienne(self.autre)
         reponse = self.client.post(reverse("etat_donnees_export"))
@@ -222,6 +255,15 @@ def comptes():
     return {m._meta.label: m._default_manager.count() for m in tous}
 
 
+def recharger(reponse):
+    """loaddata du fichier renvoyé par la page d'export."""
+    with tempfile.TemporaryDirectory() as dossier:
+        chemin = os.path.join(dossier, "sauvegarde.json.gz")
+        with open(chemin, "wb") as fichier:
+            fichier.write(reponse.content)
+        call_command("loaddata", chemin, verbosity=0)
+
+
 class AllerRetourTests(TransactionTestCase):
     def test_loaddata_dans_une_base_vide(self):
         superuser = User.objects.create_superuser("super", password="secret-super")
@@ -251,11 +293,7 @@ class AllerRetourTests(TransactionTestCase):
         call_command("flush", interactive=False, verbosity=0)
         self.assertEqual(set(comptes().values()), {0})
 
-        with tempfile.TemporaryDirectory() as dossier:
-            chemin = os.path.join(dossier, "sauvegarde.json.gz")
-            with open(chemin, "wb") as fichier:
-                fichier.write(reponse.content)
-            call_command("loaddata", chemin, verbosity=0)
+        recharger(reponse)
 
         self.assertEqual(comptes(), attendus)
 
@@ -271,3 +309,27 @@ class AllerRetourTests(TransactionTestCase):
         self.assertEqual(journal.created_at.replace(microsecond=0),
                          ancienne.created_at.replace(microsecond=0))
         self.assertEqual(journal.metadata["POST"]["password"], ["***"])
+
+    def test_une_permission_orpheline_n_empeche_pas_le_rechargement(self):
+        superuser = User.objects.create_superuser("super", password="x")
+        valide, orpheline = Permission.objects.get(codename="view_client"), permission_orpheline()
+        groupe = Group.objects.create(name="Groupe")
+        for permissions in (groupe.permissions, superuser.user_permissions):
+            permissions.add(valide, orpheline)
+
+        self.client.force_login(superuser)
+        reponse = self.client.post(reverse("etat_donnees_export"))
+        self.assertEqual(reponse.status_code, 200)
+
+        # Comme dans une base neuve : plus aucun type de contenu orphelin.
+        call_command("flush", interactive=False, verbosity=0)
+        ContentType.objects.filter(model="modelesupprime").delete()
+        ContentType.objects.clear_cache()
+        self.assertFalse(Permission.objects.filter(codename="view_modelesupprime").exists())
+
+        recharger(reponse)
+
+        for permissions in (Group.objects.get(name="Groupe").permissions,
+                            User.objects.get(username="super").user_permissions):
+            self.assertEqual(
+                list(permissions.values_list("codename", flat=True)), ["view_client"])
