@@ -95,6 +95,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-01 · Refonte phase 1 : nettoyage sûr
+- Migration `dossiers/0027` : masque les mots de passe et jetons CSRF des anciennes lignes `AuditLog` (accord de Gerson). Irréversible.
+- Une migration `RunPython` garde sa propre copie figée du code ; le code applicatif a pour source `dossiers/audit_masquage.py`.
+- Kanban : pages supprimées, modèles et données conservés jusqu'à la phase 5.
+- Pages `/tva/ca3m/`, `/tva/ca3t/`, `/tva/ca12/` supprimées (elles plantaient en créant des lignes TVA).
+- `data/clients.csv` et `periodicite.csv` retirés du dépôt. **L'historique n'est pas réécrit** : jamais de `push --force` sur `main`.
+- « État des données » : lien dans le tableau de bord d'administration, plus dans le menu.
+
 ### 2026-11-30 · Refonte phase 0 : état des données et sauvegarde
 - Page `/admin-panel/etat-donnees/` et export `expertea-sauvegarde-*.json.gz` : **superutilisateur uniquement**, vérifié dans la vue en plus du middleware. Export en POST, tracé dans `AuditLog`.
 - Dans le fichier exporté, les mots de passe du journal d'audit sont **masqués** ; la base n'est pas modifiée.
