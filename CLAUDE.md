@@ -52,6 +52,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 1. **Les données de production ne doivent jamais être perdues** (règle absolue n°1). Aucune suppression de données, aucun script qui modifie des lignes existantes sans accord explicite.
    - **Toute migration est signalée en tête du résumé final** : nom du fichier et ce qu'elle fait.
    - **Interdit sans l'accord explicite de Gerson, écrit dans la conversation** : `RemoveModel`, `RemoveField`, `DeleteModel`, renommage de champ, de modèle ou de table, changement de type ou de nullabilité sur un champ contenant des données, `RunPython` qui modifie ou supprime des données.
+   - **Une migration RunPython n'importe jamais de code applicatif : elle contient sa propre copie figée de ce dont elle a besoin.**
    - **Le push déclenche `migrate` en production : une migration poussée est une migration exécutée.** Montrer le fichier de migration avant de continuer, et rappeler à Gerson de **sauvegarder la base de prod avant de pousser**.
 2. **Discuter avant de coder.** Gerson aime parler du sujet d'abord. Pour un changement non trivial, propose un plan (mode plan) et attends sa validation.
 3. **Accès** : le contrôle passe par `cabinet_compta/acces.py` (fermé par défaut). Toute nouvelle URL ouverte aux clients ou aux partenaires doit y être ajoutée, **avec un test**.
