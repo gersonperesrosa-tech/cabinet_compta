@@ -18,7 +18,7 @@ Ensuite :
 - imports morts ;
 - pages et menu du Kanban.
 
-### Phase 2a · Restes de la phase 1 et modèles vides (code fait le 01/12/2026, migration à pousser à part)
+### Phase 2a · Restes de la phase 1 et modèles vides (faite le 01/12/2026, en deux push : code, puis migration)
 Anciennes routes TVA, code lié aux modèles vides, puis migration `dossiers/0028` qui supprime ces 10 tables. Nombre de lignes en production au 01/12/2026 :
 
 | Table | Lignes |
@@ -38,6 +38,10 @@ Anciennes routes TVA, code lié aux modèles vides, puis migration `dossiers/002
 
 ### Phase 2b · Découpage
 **En premier :** Lister toutes les vues qui modifient la base sur une requête GET, et les passer en POST ou les supprimer.
+
+**Puis corriger deux bugs :**
+- `client_search` (recherche client) sans texte redirige vers `mon_espace`, une URL qui n'existe pas : la page plante.
+- `user_space/dashboard.html` : un script appelle `/dossiers/notification-paie-lu/…`, une adresse qui n'existe pas (le second appel, `/dossiers/notifications/paie/…/lu/`, existe).
 
 Ensuite : `dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**.
 
@@ -89,9 +93,7 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
 
 ### Repéré pendant la phase 2a
-- `client_search` sans texte redirige vers `mon_espace`, une URL qui n'existe pas : la page plante.
 - `tva_franchise` et `tva_exoneres` : aucune page n'y mène.
-- `user_space/dashboard.html` appelle `/dossiers/notification-paie-lu/…`, une adresse qui n'existe pas (le second appel, `/dossiers/notifications/paie/…/lu/`, existe).
 - `dossiers/static/js/dashboard.js` n'est chargé par aucune page.
 - Copies de `tva_admin.js` et `tva_admin.css` encore dans `staticfiles/` (à régler avec ce dossier).
 - Après la migration, les types de contenu et permissions des modèles supprimés restent en base (comportement normal de Django). Ils ne gênent pas : l'export les retire.

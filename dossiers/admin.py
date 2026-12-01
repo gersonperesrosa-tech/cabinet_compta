@@ -96,29 +96,17 @@ for model in app.get_models():
 
 from django.contrib import admin
 from dossiers.models import (
-    TVA_CA12,
-    TVA,
     NoteTag,
     NoteCategorie,
     UserNoteCategorie,
     UserNote,
-    KanbanColumn,
-    KanbanTag,
-    KanbanCard,
-    KanbanCardTag,
     Todo,
     SubTask,
 )
 
-admin.site.unregister(TVA_CA12)
-admin.site.unregister(TVA)
 admin.site.unregister(NoteTag)
 admin.site.unregister(NoteCategorie)
 admin.site.unregister(UserNoteCategorie)
 admin.site.unregister(UserNote)
-admin.site.unregister(KanbanColumn)
-admin.site.unregister(KanbanTag)
-admin.site.unregister(KanbanCard)
-admin.site.unregister(KanbanCardTag)
 admin.site.unregister(Todo)
 admin.site.unregister(SubTask)

@@ -14,6 +14,11 @@ def migrer(cible):
     MigrationExecutor(connection).migrate([cible])
 
 
+def revenir_a_la_derniere():
+    executeur = MigrationExecutor(connection)
+    executeur.migrate(executeur.loader.graph.leaf_nodes())
+
+
 def creer_ligne(metadata):
     return AuditLog.objects.create(app="x", action="POST sur login", metadata=metadata)
 
@@ -26,7 +31,7 @@ def lire(ligne):
 class MasquageAncienJournalTests(TransactionTestCase):
     def setUp(self):
         migrer(AVANT)
-        self.addCleanup(migrer, APRES)
+        self.addCleanup(revenir_a_la_derniere)
 
     def test_mot_de_passe_en_clair_masque(self):
         ligne = creer_ligne({

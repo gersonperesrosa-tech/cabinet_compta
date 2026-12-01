@@ -1,7 +1,7 @@
 """Un utilisateur lié à des données ne peut pas être supprimé.
 
 Supprimer un compte efface en cascade la fiche client et tout son dossier, les
-notes, le kanban, la todo... On demande donc de le désactiver à la place.
+notes, la todo... On demande donc de le désactiver à la place.
 
 Les liens sont lus dans les modèles : un nouveau champ pointant vers User est
 pris en compte automatiquement.
@@ -17,13 +17,9 @@ LIBELLES = {
     "dossiers.ClientNote": "note(s) client",
     "dossiers.UserNote": "note(s) personnelle(s)",
     "dossiers.UserNoteCategorie": "catégorie(s) de notes",
-    "dossiers.KanbanColumn": "colonne(s) kanban",
-    "dossiers.KanbanCard": "carte(s) kanban",
-    "dossiers.KanbanTag": "étiquette(s) kanban",
     "dossiers.Todo": "tâche(s) todo",
     "dossiers.NotificationPaieLu": "notification(s) de paie lue(s)",
     "dossiers.AuditLog": "ligne(s) du journal d'audit",
-    "dossiers.ClotureClient": "ancienne(s) fiche(s) de clôture",
     "admin.LogEntry": "action(s) dans l'historique de /admin/",
 }
 

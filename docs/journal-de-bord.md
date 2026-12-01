@@ -13,7 +13,9 @@ Ce qui a été fait à chaque session, la plus récente en haut. Les décisions 
 - Export : permissions sur des modèles supprimés retirées du fichier, nombre affiché sur « État des données ».
 - Tests : 135, tous passés. `makemigrations --check` propre.
 
-**À part, push 2 : migration** `dossiers/0028` (suppression des 10 modèles), sur la branche `refonte-phase-2a-migration`. Pas avant d'avoir vérifié le push 1 en ligne et téléchargé une sauvegarde.
+**Push 2 : migration** `dossiers/0028_supprimer_modeles_vides` (branche `refonte-phase-2a-migration`, accord de Gerson) : 10 `DeleteModel`, rien d'autre. Irréversible. À pousser seulement après avoir vérifié le push 1 en ligne et téléchargé une sauvegarde. Essayée sur SQLite, pas sur un vrai PostgreSQL.
+
+**Reste à faire** : phase 2b, en commençant par les vues qui modifient la base sur un GET et les deux bugs notés dans `docs/refonte.md`.
 
 ## 2026-12-01 · Refonte, phase 1 (nettoyage sûr)
 

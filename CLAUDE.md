@@ -67,14 +67,12 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 
 - Code décousu, fait avec plusieurs IA : **beaucoup de doublons** et de code obsolète.
 - `dossiers/views.py` et `dossiers/models.py` sont énormes et mélangent tout.
-- **Doublons de modèles** : `ClotureAnnee` et `ClotureClient` existent dans `dossiers` (anciens, ne pas toucher sans décision) ET dans `cloture` (utilisés).
 - Dossier `staticfiles/` commité alors que `STATIC_ROOT` pointe vers `static/` (ignoré par git).
 - **CSS énorme et conflictuel** (`base.css` ≈ 1 400 lignes, `dashboard.css`) : certaines pages s'affichent mal.
 - **z-index de 9999 à 99999 un peu partout** : les modales, dropdowns et tooltips se chevauchent ou passent dessous. D'où la règle 7.
 - **Anciens mots de passe dans `AuditLog`** : masqués par la migration `dossiers/0027` (phase 1). Après la mise en production, la page « État des données » doit en afficher 0. Les anciennes sauvegardes de la base les contiennent encore en clair.
-- **Kanban** : pages supprimées en phase 1. Les 4 modèles restent jusqu'à la migration `dossiers/0028` (phase 2a, push à part).
 - **`data/clients.csv`** (noms de clients) n'est plus suivi par git depuis la phase 1, mais reste dans l'historique.
-- **`Client.user` est toujours en `on_delete=CASCADE`** (comme notes, kanban, todo) : seul le blocage de `cabinet_compta/suppression_utilisateur.py` empêche la perte du dossier client quand on supprime un compte. Ne pas le retirer tant que les `on_delete` ne sont pas revus (migration à décider avec Gerson).
+- **`Client.user` est toujours en `on_delete=CASCADE`** (comme notes, todo) : seul le blocage de `cabinet_compta/suppression_utilisateur.py` empêche la perte du dossier client quand on supprime un compte. Ne pas le retirer tant que les `on_delete` ne sont pas revus (migration à décider avec Gerson).
 - Beaucoup d'autres suppressions se font encore par simple lien (clients, salariés, notes, todo, retraits TVA/fiscal), et le client valide son mois par un lien GET.
 - **Facturation sociale, coût standard à 0** : la migration `0002` (30/09/2026) a créé `cout_prestataire_standard_snapshot` avec la valeur 0 pour les lignes déjà existantes. En mode standard, `_appliquer_ligne_groupee` remplace le coût enregistré par ce snapshot : réenregistrer un ancien mois via la Saisie remet ces coûts à 0. L'écran de Saisie affiche un avertissement ⚠ sur ces lignes. Correction à décider avec Gerson (modification de données = accord explicite).
 
@@ -82,6 +80,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 
 - Il code dans VS Code avec Claude Code.
 - Avancer **phase par phase** selon `docs/refonte.md`, avec un plan court proposé avant chaque phase.
+- **Toute nouvelle phase commence par mettre main à jour depuis origin.**
 - Lancer les tests après chaque modification. `makemigrations --check` doit rester propre, sauf migration annoncée.
 - **Fin de chaque session** : mettre à jour `docs/journal-de-bord.md`, faire le commit (message clair en français), puis donner les commandes de push, **chacune sur une seule ligne**. Gerson fait le `git push`.
 - Résumés courts, en français, sans jargon inutile, qui finissent par les commandes git push.
@@ -94,7 +93,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
 ### 2026-12-01 · Refonte phase 2a : modèles vides
-- Les 10 modèles vides (ancienne TVA, IS, ancienne clôture, Kanban) sont supprimés. Perte acceptée : 2 étiquettes Kanban. Détail dans `docs/refonte.md`.
+- Les 10 modèles vides (ancienne TVA, IS, ancienne clôture, Kanban) sont supprimés par la migration `dossiers/0028` (accord de Gerson, irréversible). Perte acceptée : 2 étiquettes Kanban. Détail dans `docs/refonte.md`.
 - **Deux push** : d'abord le code qui n'utilise plus ces modèles, puis la migration. À refaire pour toute suppression de table : en un seul push, l'ancien code encore en mémoire plante entre `migrate` et le redémarrage.
 - L'export de sauvegarde retire les permissions portant sur un modèle supprimé (fichier seulement, pas la base).
 - `tva_ca3t_popup` et `tva_ca3t_save` supprimées : elles écrivaient dans le système actuel sur un simple GET.

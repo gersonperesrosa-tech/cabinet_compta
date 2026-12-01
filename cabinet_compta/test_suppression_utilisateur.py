@@ -14,11 +14,6 @@ from dossiers.models import (
     AuditLog,
     Client,
     ClientNote,
-    ClotureAnnee,
-    ClotureClient,
-    KanbanCard,
-    KanbanColumn,
-    KanbanTag,
     NotificationPaie,
     NotificationPaieLu,
     SubTask,
@@ -50,11 +45,6 @@ class BaseSuppression(TestCase):
                 user=u, client=self.autre_client, contenu="x"),
             "dossiers.UserNoteCategorie.user": lambda u: UserNoteCategorie.objects.create(user=u, nom="x"),
             "dossiers.UserNote.user": lambda u: UserNote.objects.create(user=u, contenu="x"),
-            "dossiers.KanbanColumn.user": lambda u: KanbanColumn.objects.create(user=u, title="x"),
-            "dossiers.KanbanTag.user": lambda u: KanbanTag.objects.create(user=u, name="x"),
-            "dossiers.KanbanCard.user": lambda u: KanbanCard.objects.create(
-                user=u, title="x",
-                column=KanbanColumn.objects.create(user=self.superuser, title="x")),
             "dossiers.Todo.user": lambda u: SubTask.objects.create(
                 todo=Todo.objects.create(user=u, title="x"), title="x"),
             "dossiers.NotificationPaieLu.user": lambda u: NotificationPaieLu.objects.create(
@@ -62,9 +52,6 @@ class BaseSuppression(TestCase):
                 notification=NotificationPaie.objects.create(
                     client=self.autre_client, paie_mois=self.autre_mois)),
             "dossiers.AuditLog.user": lambda u: AuditLog.objects.create(user=u, app="x", action="x"),
-            "dossiers.ClotureClient.utilisateur_maj": lambda u: ClotureClient.objects.create(
-                utilisateur_maj=u, client=self.autre_client,
-                annee=ClotureAnnee.objects.create(annee=2000 + u.pk)),
             "admin.LogEntry.user": lambda u: LogEntry.objects.create(
                 user=u, content_type=ContentType.objects.get_for_model(User),
                 object_id="1", object_repr="x", action_flag=2),
