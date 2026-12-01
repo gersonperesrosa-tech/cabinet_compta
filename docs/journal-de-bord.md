@@ -2,6 +2,19 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-01 · Refonte, phase 2a (restes de la phase 1, modèles vides)
+
+**Fait, push 1 : code** (branche `refonte-phase-2a`, aucune migration)
+- Anciennes routes TVA supprimées, y compris `tva_ca3t_popup` et `tva_ca3t_save` (système actuel) : aucune page ne les appelait, et ouvrir `tva_ca3t_save` par un simple lien effaçait T1 à T4.
+- `notes_list.html` et la commande `import_clients` supprimés.
+- `paie/client/mois_verrouille.html` créé, testé pour le client et le cabinet.
+- Code lié aux modèles vides supprimé : pages TVA et IS d'un client, ancienne clôture (`/dossiers/cloture/`), formulaires, templates, CSS Kanban, `tva_admin.js` et `.css`.
+- `cloture_context` retiré de `settings.py` : il lisait l'ancienne table de clôture à chaque page, pour rien.
+- Export : permissions sur des modèles supprimés retirées du fichier, nombre affiché sur « État des données ».
+- Tests : 135, tous passés. `makemigrations --check` propre.
+
+**À part, push 2 : migration** `dossiers/0028` (suppression des 10 modèles), sur la branche `refonte-phase-2a-migration`. Pas avant d'avoir vérifié le push 1 en ligne et téléchargé une sauvegarde.
+
 ## 2026-12-01 · Refonte, phase 1 (nettoyage sûr)
 
 **Migration** : `dossiers/0027_masquer_mots_de_passe_audit` masque les mots de passe et jetons CSRF des anciennes lignes du journal d'audit. Irréversible.

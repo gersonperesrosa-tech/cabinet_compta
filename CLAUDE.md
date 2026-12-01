@@ -10,7 +10,7 @@ Une **refonte** est en cours (nettoyage du code puis nouveau thème). Plan et d�
 
 Gestion Expertea est le logiciel interne du cabinet d'expertise comptable **Expertea Provence**. C'est le premier logiciel de Gerson, construit avec plusieurs IA gratuites. Il est **en production depuis avril/mai 2026** et contient des données réelles qui ne doivent jamais être perdues.
 
-Modules : gestion des clients, suivi comptable, suivi fiscal (TVA, IS, CFE, CVAE, TVS, DES/DEB, dividendes, DP, URSSAF), suivi social (paie, facturation sociale), clôture et juridique, plus des outils internes (notes, kanban, todo, notifications e-mail, journal d'audit).
+Modules : gestion des clients, suivi comptable, suivi fiscal (TVA, IS, CFE, CVAE, TVS, DES/DEB, dividendes, DP, URSSAF), suivi social (paie, facturation sociale), clôture et juridique, plus des outils internes (notes, todo, notifications e-mail, journal d'audit).
 
 Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py`) :
 - **Personnel du cabinet** (`is_staff` / superuser) : accès à tout le logiciel.
@@ -68,16 +68,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 - Code décousu, fait avec plusieurs IA : **beaucoup de doublons** et de code obsolète.
 - `dossiers/views.py` et `dossiers/models.py` sont énormes et mélangent tout.
 - **Doublons de modèles** : `ClotureAnnee` et `ClotureClient` existent dans `dossiers` (anciens, ne pas toucher sans décision) ET dans `cloture` (utilisés).
-- Anciennes pages TVA : des templates restent dans `dossiers/templates/tva/` et `dossiers/templates/dossiers/tva/`, et des routes de l'ancien système sont encore là (voir `docs/refonte.md`).
 - Dossier `staticfiles/` commité alors que `STATIC_ROOT` pointe vers `static/` (ignoré par git).
 - **CSS énorme et conflictuel** (`base.css` ≈ 1 400 lignes, `dashboard.css`) : certaines pages s'affichent mal.
 - **z-index de 9999 à 99999 un peu partout** : les modales, dropdowns et tooltips se chevauchent ou passent dessous. D'où la règle 7.
 - **Anciens mots de passe dans `AuditLog`** : masqués par la migration `dossiers/0027` (phase 1). Après la mise en production, la page « État des données » doit en afficher 0. Les anciennes sauvegardes de la base les contiennent encore en clair.
-- **Kanban** : pages supprimées en phase 1. Les 4 modèles et leurs données restent jusqu'à la phase 5.
+- **Kanban** : pages supprimées en phase 1. Les 4 modèles restent jusqu'à la migration `dossiers/0028` (phase 2a, push à part).
 - **`data/clients.csv`** (noms de clients) n'est plus suivi par git depuis la phase 1, mais reste dans l'historique.
 - **`Client.user` est toujours en `on_delete=CASCADE`** (comme notes, kanban, todo) : seul le blocage de `cabinet_compta/suppression_utilisateur.py` empêche la perte du dossier client quand on supprime un compte. Ne pas le retirer tant que les `on_delete` ne sont pas revus (migration à décider avec Gerson).
 - Beaucoup d'autres suppressions se font encore par simple lien (clients, salariés, notes, todo, retraits TVA/fiscal), et le client valide son mois par un lien GET.
-- `paie/client/mois_verrouille.html` n'existe pas : ouvrir les variables d'un mois déjà validé plante.
 - **Facturation sociale, coût standard à 0** : la migration `0002` (30/09/2026) a créé `cout_prestataire_standard_snapshot` avec la valeur 0 pour les lignes déjà existantes. En mode standard, `_appliquer_ligne_groupee` remplace le coût enregistré par ce snapshot : réenregistrer un ancien mois via la Saisie remet ces coûts à 0. L'écran de Saisie affiche un avertissement ⚠ sur ces lignes. Correction à décider avec Gerson (modification de données = accord explicite).
 
 ## Façon de travailler de Gerson
@@ -94,6 +92,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 ## Journal des décisions
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-12-01 · Refonte phase 2a : modèles vides
+- Les 10 modèles vides (ancienne TVA, IS, ancienne clôture, Kanban) sont supprimés. Perte acceptée : 2 étiquettes Kanban. Détail dans `docs/refonte.md`.
+- **Deux push** : d'abord le code qui n'utilise plus ces modèles, puis la migration. À refaire pour toute suppression de table : en un seul push, l'ancien code encore en mémoire plante entre `migrate` et le redémarrage.
+- L'export de sauvegarde retire les permissions portant sur un modèle supprimé (fichier seulement, pas la base).
+- `tva_ca3t_popup` et `tva_ca3t_save` supprimées : elles écrivaient dans le système actuel sur un simple GET.
+- Phase 2b : commencer par lister les vues qui modifient la base sur un GET.
 
 ### 2026-12-01 · Refonte phase 1 : nettoyage sûr
 - Migration `dossiers/0027` : masque les mots de passe et jetons CSRF des anciennes lignes `AuditLog` (accord de Gerson). Irréversible.

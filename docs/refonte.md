@@ -18,8 +18,28 @@ Ensuite :
 - imports morts ;
 - pages et menu du Kanban.
 
-### Phase 2 · Découpage
-`dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**.
+### Phase 2a · Restes de la phase 1 et modèles vides (code fait le 01/12/2026, migration à pousser à part)
+Anciennes routes TVA, code lié aux modèles vides, puis migration `dossiers/0028` qui supprime ces 10 tables. Nombre de lignes en production au 01/12/2026 :
+
+| Table | Lignes |
+|---|---|
+| `dossiers_tva` | 0 |
+| `dossiers_tva_ca12` | 0 |
+| `dossiers_historiquetva` | 0 |
+| `dossiers_is` | 0 |
+| `dossiers_clotureannee` (ancienne, à ne pas confondre avec `cloture_clotureannee`) | 0 |
+| `dossiers_clotureclient` | 0 |
+| `dossiers_kanbancolumn` | 0 |
+| `dossiers_kanbancard` | 0 |
+| `dossiers_kanbancardtag` | 0 |
+| `dossiers_kanbantag` | 2 (étiquettes sans carte, perte acceptée) |
+
+`TVAAnnee`, `TVAModule`, `TVAClientAnnee`, `TVADeclaration`, `ModuleFiscal`, `AnneeFiscale` et `ClientModuleFiscal` sont le système **actuel** : on n'y touche pas.
+
+### Phase 2b · Découpage
+**En premier :** Lister toutes les vues qui modifient la base sur une requête GET, et les passer en POST ou les supprimer.
+
+Ensuite : `dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**.
 
 ### Phase 3 · Thème unique
 CSS maison, police hébergée localement, un seul layout de base décliné en cabinet / client / partenaire, `docs/theme.md`.
@@ -28,16 +48,14 @@ CSS maison, police hébergée localement, un seul layout de base décliné en ca
 Puis suppression de Bootstrap.
 
 ### Phase 5 · Modèles obsolètes
-Suppression **un par un**, après vérification et accord de Gerson.
-
-- Vérifier les lignes TVA créées par erreur par les anciennes pages ca3m/ca3t/ca12.
+Suppression **un par un**, après vérification et accord de Gerson. Les 10 modèles vides sont traités en phase 2a.
 
 ## Décisions prises
 
-- **Kanban** supprimé : les pages en phase 1, les tables en phase 5.
+- **Kanban** supprimé : les pages en phase 1, les tables en phase 2a.
 - **Todo** à refaire en phase 4.
 - Le **tableau expérimental** de clôture est conservé et deviendra définitif.
-- L'**ancienne clôture** (`dossiers.ClotureClient`, `dossiers.ClotureAnnee`) est à vérifier via la page « État des données ».
+- L'**ancienne clôture** (`dossiers.ClotureClient`, `dossiers.ClotureAnnee`), vide en production, est supprimée en phase 2a.
 - **Bootstrap** retiré à la fin.
 
 ### Couleurs
@@ -70,26 +88,21 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `CLAUDE.md` cite des fichiers `prompts/*.md` qui ne sont pas dans le dépôt.
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
 
-### Repéré pendant la phase 1
-Pages déjà cassées, non modifiées :
-- `/client/<id>/tva/<année>/` et la page IS d'un client (`dossiers/tva.html`, `dossiers/is.html`) héritent de `dossiers/base.html`, qui n'existe pas.
-- `dossiers.views.cloture_annees` et `cloture_clients` (ancienne clôture) appellent des templates absents.
-- `paie/client/mois_verrouille.html` n'existe pas.
-
-Restes de l'ancien système TVA, à décider :
-- Les routes `tva_ca3m_formulaire`, `tva_ca3m_save`, `tva_ca3t_popup`, `tva_ca3t_save`, `tva_ca12_popup`, `tva_ca12_save` et les trois `*_creer_annee_suivante` ne sont plus appelées par aucune page, mais elles **écrivent en base**.
-- Quatre d'entre elles redirigent vers `/tva/ca3m/`, `/tva/ca3t/` ou `/tva/ca12/`, supprimées.
-
-Autres :
-- `notes/partials/notes_list.html` n'est plus inclus nulle part.
-- CSS du Kanban encore présent dans `base.css` (partira avec le nouveau thème).
-- La commande `import_clients` est conservée.
+### Repéré pendant la phase 2a
+- `client_search` sans texte redirige vers `mon_espace`, une URL qui n'existe pas : la page plante.
+- `tva_franchise` et `tva_exoneres` : aucune page n'y mène.
+- `user_space/dashboard.html` appelle `/dossiers/notification-paie-lu/…`, une adresse qui n'existe pas (le second appel, `/dossiers/notifications/paie/…/lu/`, existe).
+- `dossiers/static/js/dashboard.js` n'est chargé par aucune page.
+- Copies de `tva_admin.js` et `tva_admin.css` encore dans `staticfiles/` (à régler avec ce dossier).
+- Après la migration, les types de contenu et permissions des modèles supprimés restent en base (comportement normal de Django). Ils ne gênent pas : l'export les retire.
 
 ## Sauvegarde : ce qu'il faut savoir
 
 Page « Administrateur » puis « État des données » (superutilisateur).
 
 **Contenu** : les données des apps du projet, les utilisateurs et les groupes. Pas les sessions, ni l'historique de `/admin/`, ni les types de contenu et permissions (recréés par `migrate`).
+
+Les permissions qui portent sur un modèle supprimé sont retirées du fichier (pas de la base), sinon il ne se rechargerait pas.
 
 **Sensible** : données personnelles et empreintes de mots de passe. Les mots de passe saisis dans le journal d'audit sont masqués dans le fichier.
 
