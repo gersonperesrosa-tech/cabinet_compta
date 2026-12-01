@@ -1,7 +1,6 @@
 ﻿from django.contrib import messages
 from django.db import transaction
 from django.forms import formset_factory
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -149,7 +148,6 @@ def _appliquer_ligne_groupee(ligne, cleaned_data, tarif_prestataire, nouvelle):
 
 @acces_cabinet
 def gestion(request):
-    from calendar import monthrange
     from datetime import date
     from decimal import Decimal
 

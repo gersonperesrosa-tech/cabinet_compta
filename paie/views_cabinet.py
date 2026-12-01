@@ -4,7 +4,6 @@ from django.utils import timezone
 from django.contrib import messages
 
 from .models import Client, Salarie, PaieMois, VariablePaie
-from .forms import VariablePaieForm
 from dossiers.notifications import envoyer_notifications_bs_verifie
 from dossiers.audit import audit
 
@@ -17,11 +16,7 @@ def dashboard_cabinet(request):
 #   SALARIÉS (Gestion côté cabinet)
 # ----------------------------------------------------
 
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required
 
-from dossiers.models import Client
-from .models import Salarie
 from .forms import SalarieForm
 
 
@@ -192,12 +187,8 @@ def cabinet_salarie_remunerations(request, salarie_id):
 # ----------------------------------------------------
 
 from datetime import date
-import calendar
 from django.db import models
 
-from datetime import date
-from django.db import models
-import calendar
 
 @login_required
 def variables_paie_salaries(request, paie_mois_id):
@@ -212,8 +203,6 @@ def variables_paie_salaries(request, paie_mois_id):
     )
 
     date_debut_mois = date(paie_mois.annee, paie_mois.mois, 1)
-    dernier_jour = calendar.monthrange(paie_mois.annee, paie_mois.mois)[1]
-    date_fin_mois = date(paie_mois.annee, paie_mois.mois, dernier_jour)
 
     salaries = Salarie.objects.filter(
         client=paie_mois.client
@@ -292,8 +281,6 @@ def saisie_variables_salarie(request, paie_mois_id, salarie_id):
 
 from django.db.models import Count, Q
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from paie.models import Client, PaieMois
 
 @login_required
 def clients_paie(request):
@@ -337,10 +324,7 @@ def clients_paie(request):
 
 
 from types import SimpleNamespace
-from django.utils import timezone
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from paie.models import Client, PaieMois
 
 @login_required
 def cabinet_suivi_annuel(request):
@@ -462,11 +446,7 @@ def creer_mois_suivant(request, client_id):
 
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect
-from django.contrib import messages
-from django.utils import timezone
 
-from paie.models import PaieMois
 from dossiers.models import NotificationPaie
 
 
@@ -581,8 +561,6 @@ def liste_mois_client(request, client_id):
     })
 
 
-from django.template.loader import get_template
-from django.http import HttpResponse
 
 from dossiers.notifications import envoyer_relance_client
 
@@ -654,7 +632,6 @@ def forcer_validation_mois(request, paie_mois_id):
 #  VALIDER LE MOIS POUR LE CLIENT (AVEC DEPART DE MAILS)
 # ----------------------------------------------------
 
-from django.utils import timezone
 from dossiers.notifications import envoyer_notifications_paie
 
 @login_required

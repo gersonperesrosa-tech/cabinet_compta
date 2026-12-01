@@ -1,6 +1,5 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from django.contrib.auth.views import LogoutView
 
 from . import views
 
@@ -205,11 +204,6 @@ urlpatterns = [
     # TVA – Déclarations
     # ============================
 
-    # CA3 mensuelle – Page liste
-    path('tva/ca3m/', 
-         views.tva_ca3m, 
-         name='tva_ca3m'),
-
     # CA3 mensuelle – Popup AJAX
     path('tva/ca3m/formulaire/<int:client_id>/', 
          views.tva_ca3m_formulaire, 
@@ -224,13 +218,7 @@ urlpatterns = [
 	 name='tva_ca3m_creer_annee_suivante'),
 
 
-    # CA3 trimestrielle
-    path('tva/ca3t/', 
-         views.tva_ca3t, 
-         name='tva_ca3t'),
-
     # TVA CA12
-    path("tva/ca12/", views.tva_ca12, name="tva_ca12"),
     path("tva/ca12/popup/<int:client_id>/<int:annee>/", views.tva_ca12_popup, name="tva_ca12_popup"),
     path("tva/ca12/save/<int:client_id>/<int:annee>/", views.tva_ca12_save, name="tva_ca12_save"),
     path("tva/ca12/creer-annee-suivante/<int:annee>/", views.tva_ca12_creer_annee_suivante, name="tva_ca12_creer_annee_suivante"),

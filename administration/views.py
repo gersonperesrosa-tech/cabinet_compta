@@ -5,7 +5,7 @@ from django.contrib import messages
 
 from functools import wraps
 
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.utils import timezone
@@ -135,8 +135,6 @@ def user_delete(request, user_id):
 
 from django.contrib.auth.models import Group, Permission
 from django.contrib.auth.decorators import user_passes_test
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
 
 def admin_required(user):
     return user.is_superuser

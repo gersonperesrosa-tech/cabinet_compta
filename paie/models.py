@@ -71,12 +71,6 @@ class PaieMois(models.Model):
         verbose_name = "Paie mois"
         verbose_name_plural = "Paie mois"
 
-    class Meta:
-        unique_together = ("client", "annee", "mois")
-        ordering = ["-annee", "-mois"]
-        verbose_name = "Paie mois"
-        verbose_name_plural = "Paie mois"
-
     # Format long : Janvier, Février, ...
     @property
     def mois_nom(self):

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Client, SuiviComptable, TVA, IS, ClotureClient, ClotureAnnee, User
+from .models import Client, SuiviComptable, TVA, IS, ClotureClient, User
 
 
 class ClientForm(forms.ModelForm):

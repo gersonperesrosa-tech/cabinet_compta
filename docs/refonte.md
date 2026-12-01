@@ -30,6 +30,8 @@ Puis suppression de Bootstrap.
 ### Phase 5 · Modèles obsolètes
 Suppression **un par un**, après vérification et accord de Gerson.
 
+- Vérifier les lignes TVA créées par erreur par les anciennes pages ca3m/ca3t/ca12.
+
 ## Décisions prises
 
 - **Kanban** supprimé : les pages en phase 1, les tables en phase 5.
