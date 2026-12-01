@@ -17,20 +17,6 @@ from .views import (
     delete_user_note,
     add_user_note_categorie,
 
-    # KANBAN
-    kanban_board,
-    add_kanban_column,
-    rename_kanban_column,
-    delete_kanban_column,
-    move_kanban_column,
-    add_kanban_card,
-    edit_kanban_card,
-    delete_kanban_card,
-    move_kanban_card,
-    add_kanban_tag,
-    edit_kanban_tag,
-    delete_kanban_tag,
-
     # TODO LIST
     todo_list,
     todo_add,
@@ -177,46 +163,6 @@ urlpatterns = [
     # TVA
     path("tva/historique/<int:client_id>/", views.historique_tva, name="historique_tva"),
     path("tva/ca3t/creer-annee-suivante/<int:annee>/", views.tva_ca3t_creer_annee_suivante, name="tva_ca3t_creer_annee_suivante"),
-
-
-    # ============================
-    # KANBAN
-    # ============================
-
-    # Vue principale
-    path("kanban/", views.kanban_board, name="kanban_board"),
-
-    # Colonnes
-    path("kanban/colonnes/ajouter/", views.add_kanban_column, name="add_kanban_column"),
-    path("kanban/colonnes/<int:column_id>/renommer/", views.rename_kanban_column, name="rename_kanban_column"),
-    path("kanban/colonnes/<int:column_id>/supprimer/", views.delete_kanban_column, name="delete_kanban_column"),
-    path("kanban/colonnes/<int:column_id>/deplacer/", views.move_kanban_column, name="move_kanban_column"),
-    path("kanban/colonnes/<int:column_id>/couleur/", views.change_kanban_column_color, name="change_kanban_column_color"),
-    path("kanban/colonnes/bulk/", views.move_kanban_column, name="move_kanban_column"),
-
-
-
-    # Cartes
-    path("kanban/cartes/ajouter/", views.add_kanban_card, name="add_kanban_card"),
-    path("kanban/cartes/<int:card_id>/modifier/", views.edit_kanban_card, name="edit_kanban_card"),
-    path("kanban/cartes/<int:card_id>/supprimer/", views.delete_kanban_card, name="delete_kanban_card"),
-    path("kanban/cartes/<int:card_id>/deplacer/", views.move_kanban_card, name="move_kanban_card"),
-    path("kanban/cartes/deplacer/", views.move_kanban_card, name="move_kanban_card"),
-
-
-    # Tags
-    path("kanban/tags/", views.kanban_tags, name="kanban_tags"),
-    path("kanban/tags/ajouter/", views.add_kanban_tag, name="add_kanban_tag"),
-    path("kanban/add_tag/", views.add_kanban_tag, name="add_kanban_tag"),
-    path("kanban/tags/<int:tag_id>/modifier/", views.edit_kanban_tag, name="edit_kanban_tag"),
-    path("kanban/tags/<int:tag_id>/supprimer/", views.delete_kanban_tag, name="delete_kanban_tag"),
-    path("kanban/tags/gestion/", views.manage_kanban_tags, name="manage_kanban_tags"),
-
-
-
-    # AJAX assign/remove
-    path("kanban/tags/assign/", views.assign_tag_to_card, name="assign_tag_to_card"),
-    path("kanban/tags/remove/", views.remove_tag_from_card, name="remove_tag_from_card"),
 
 
     # ============================
