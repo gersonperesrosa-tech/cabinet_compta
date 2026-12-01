@@ -9,7 +9,7 @@ from django.http import HttpResponse
 
 from .models import Client, SuiviComptable, TVA, IS
 from .forms import ClientForm, SuiviComptableForm, TVAForm, ISForm, ClotureClientForm
-from .models import TVAAnnee, TVAModule, TVAClientAnnee, TVADeclaration, CVAEDeclaration, TVSDeclaration, TVSVehicule, DESDEBDeclaration, DividendesDeclaration, DPDeclaration, NoteTag, NoteCategorie, ClientNote, KanbanColumn, KanbanCard, KanbanTag, KanbanCardTag, ClotureAnnee, ClotureClient, NotificationPaie, NotificationPaieLu
+from .models import TVAAnnee, TVAModule, TVAClientAnnee, TVADeclaration, CVAEDeclaration, TVSDeclaration, TVSVehicule, DESDEBDeclaration, DividendesDeclaration, DPDeclaration, NoteTag, NoteCategorie, ClientNote, ClotureAnnee, ClotureClient, NotificationPaie, NotificationPaieLu
 from dossiers.audit import audit
 from .models import URSSAFMensuelle, URSSAFTrimestrielle
 
@@ -38,23 +38,15 @@ def home(request):
 # ----------------------------------------------------
 #   CLIENTS
 # ----------------------------------------------------
-from django.contrib.auth.decorators import login_required
-from datetime import datetime
-from django.shortcuts import render, redirect, get_object_or_404
-from .models import Client
-from .forms import ClientForm
 
 
 from django.db.models.functions import Lower
-from datetime import datetime
 
 from django.db.models import Prefetch
 from django.utils.timezone import now
 
 
 from .models import (
-    Client,
-    TVAAnnee, TVAClientAnnee,
     AnneeFiscale, ClientModuleFiscal
 )
 
@@ -89,16 +81,6 @@ def liste_clients(request):
             to_attr="fiscal_actuel"
         )
     ).order_by(Lower("nom"))
-
-
-    # 🟩 AJOUT : régime TVA dynamique (CA3M / CA3T / CA12)
-    mapping_regime = {
-        "CA3M": "CA3M",
-        "CA3T": "CA3T",
-        "CA12": "CA12",
-        "FR": "FRANCHISE",
-        "EXO": "EXO",
-    }
 
 
     for client in clients:
@@ -298,53 +280,6 @@ def tva_view(request, client_id, annee):
 #   TVA MENSUELLE (CA3M) : PAGE LISTE
 # ----------------------------------------------------
 
-@login_required
-def tva_ca3m(request):
-    # Année sélectionnée (par défaut : année en cours)
-    annee = int(request.GET.get("annee", datetime.now().year))
-
-    # Liste des années disponibles (tu peux ajuster)
-    annees = list(range(2023, datetime.now().year + 2))
-
-    clients = Client.objects.filter(
-        archive=False,
-        module_tva=True,
-        regime_tva="CA3M"
-    ).order_by("nom")
-
-    tableau = []
-    for client in clients:
-        tva = TVA.objects.filter(client=client, annee=annee).first()
-        if not tva:
-            tva = TVA.objects.create(client=client, annee=annee)
-
-        tableau.append({
-            "client": client,
-            "tva": tva
-        })
-
-    return render(request, "dossiers/tva/ca3m.html", {
-        "tableau": tableau,
-        "annee": annee,
-        "annees": annees,
-    })
-
-@login_required
-def tva_ca3t(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
-@login_required
-def tva_ca12(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
-@login_required
-def tva_franchise(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
-@login_required
-def tva_exo(request):
-    return render(request, "dossiers/tva_placeholder.html")
-
 # -------------------------
 # HISTORIQUE TVA
 # -------------------------
@@ -470,7 +405,6 @@ def historique_tva(request, client_id):
     })
 
 from django.contrib.auth.decorators import login_required
-from datetime import datetime
 
 @login_required
 def tva_ca3m_formulaire(request, client_id):
@@ -496,8 +430,6 @@ def tva_ca3m_formulaire(request, client_id):
     })
 
 from decimal import Decimal, InvalidOperation
-from django.http import JsonResponse
-from datetime import datetime
 
 @login_required
 def tva_ca3m_save(request, client_id):
@@ -570,195 +502,18 @@ def tva_ca3m_save(request, client_id):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from decimal import Decimal, InvalidOperation
-from django.http import JsonResponse
-
-@login_required
-def tva_mensuelle_save(request, client_id):
-    if request.method == "POST":
-        client = get_object_or_404(Client, id=client_id)
-
-        # On récupère ou crée la TVA 2025
-        tva = TVA.objects.filter(client=client, annee=2025).first()
-        if not tva:
-            tva = TVA.objects.create(client=client, annee=2025)
-
-        # Fonction utilitaire pour convertir proprement en Decimal
-        def to_decimal(value):
-            if value in ["", None]:
-                return Decimal("0")
-            try:
-                value = value.replace(",", ".")
-                return Decimal(value)
-            except (InvalidOperation, AttributeError):
-                return Decimal("0")
-
-        # -----------------------------
-        # MONTANTS MENSUELS
-        # -----------------------------
-        tva.tva_janvier = to_decimal(request.POST.get("tva_janvier"))
-        tva.tva_fevrier = to_decimal(request.POST.get("tva_fevrier"))
-        tva.tva_mars = to_decimal(request.POST.get("tva_mars"))
-        tva.tva_avril = to_decimal(request.POST.get("tva_avril"))
-        tva.tva_mai = to_decimal(request.POST.get("tva_mai"))
-        tva.tva_juin = to_decimal(request.POST.get("tva_juin"))
-        tva.tva_juillet = to_decimal(request.POST.get("tva_juillet"))
-        tva.tva_aout = to_decimal(request.POST.get("tva_aout"))
-        tva.tva_septembre = to_decimal(request.POST.get("tva_septembre"))
-        tva.tva_octobre = to_decimal(request.POST.get("tva_octobre"))
-        tva.tva_novembre = to_decimal(request.POST.get("tva_novembre"))
-        tva.tva_decembre = to_decimal(request.POST.get("tva_decembre"))
-
-        # -----------------------------
-        # STATUTS MENSUELS
-        # -----------------------------
-        tva.statut_janvier = request.POST.get("statut_janvier")
-        tva.statut_fevrier = request.POST.get("statut_fevrier")
-        tva.statut_mars = request.POST.get("statut_mars")
-        tva.statut_avril = request.POST.get("statut_avril")
-        tva.statut_mai = request.POST.get("statut_mai")
-        tva.statut_juin = request.POST.get("statut_juin")
-        tva.statut_juillet = request.POST.get("statut_juillet")
-        tva.statut_aout = request.POST.get("statut_aout")
-        tva.statut_septembre = request.POST.get("statut_septembre")
-        tva.statut_octobre = request.POST.get("statut_octobre")
-        tva.statut_novembre = request.POST.get("statut_novembre")
-        tva.statut_decembre = request.POST.get("statut_decembre")
-
-        # Sauvegarde finale
-        tva.save()
-
-
-    # 🔥 Historique TVA – ne doit JAMAIS casser la sauvegarde
-    try:
-        HistoriqueTVA.objects.update_or_create(
-            client=client,
-            annee=annee,
-            defaults={
-                "regime_tva": client.regime_tva,
-
-                "ca3m_m1": tva.tva_janvier,
-                "ca3m_m2": tva.tva_fevrier,
-                "ca3m_m3": tva.tva_mars,
-                "ca3m_m4": tva.tva_avril,
-                "ca3m_m5": tva.tva_mai,
-                "ca3m_m6": tva.tva_juin,
-                "ca3m_m7": tva.tva_juillet,
-                "ca3m_m8": tva.tva_aout,
-                "ca3m_m9": tva.tva_septembre,
-                "ca3m_m10": tva.tva_octobre,
-                "ca3m_m11": tva.tva_novembre,
-                "ca3m_m12": tva.tva_decembre,
-
-                "ca3m_statut_m1": tva.statut_janvier,
-                "ca3m_statut_m2": tva.statut_fevrier,
-                "ca3m_statut_m3": tva.statut_mars,
-                "ca3m_statut_m4": tva.statut_avril,
-                "ca3m_statut_m5": tva.statut_mai,
-                "ca3m_statut_m6": tva.statut_juin,
-                "ca3m_statut_m7": tva.statut_juillet,
-                "ca3m_statut_m8": tva.statut_aout,
-                "ca3m_statut_m9": tva.statut_septembre,
-                "ca3m_statut_m10": tva.statut_octobre,
-                "ca3m_statut_m11": tva.statut_novembre,
-                "ca3m_statut_m12": tva.statut_decembre,
-            }
-        )
-    except Exception:
-        # On ignore toute erreur d'historique pour ne pas bloquer la saisie
-        pass
-
-
-        return JsonResponse({"status": "success"})
-
-    return JsonResponse({"status": "error", "message": "Méthode non autorisée"})
 
 # ----------------------------------------------------
 #   CA3 TRIMESTRIELLE
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from datetime import datetime
-from django.shortcuts import render
-from .models import Client, TVA
-
-@login_required
-def tva_ca3t(request):
-    annee = int(request.GET.get("annee", datetime.now().year))
-    annees = list(range(2023, datetime.now().year + 2))
-
-    clients = Client.objects.filter(
-        archive=False,
-        module_tva=True,
-        regime_tva="CA3T"
-    ).order_by("nom")
-
-    tableau = []
-
-    for client in clients:
-        tva, created = TVA.objects.get_or_create(client=client, annee=annee)
-
-        tableau.append({
-            "client": client,
-            "tva": tva,
-
-            # Pastilles trimestrielles
-            "t1": tva.statut_1t,
-            "t2": tva.statut_2t,
-            "t3": tva.statut_3t,
-            "t4": tva.statut_4t,
-
-            # Montants trimestriels
-            "m1": tva.tva_1t,
-            "m2": tva.tva_2t,
-            "m3": tva.tva_3t,
-            "m4": tva.tva_4t,
-        })
-
-    return render(request, "dossiers/tva/ca3t.html", {
-        "tableau": tableau,
-        "annee": annee,
-        "annees": annees,
-    })
-
-    # -----------------------------
-    #   🔥 HISTORIQUE TVA
-    # -----------------------------
-    HistoriqueTVA.objects.update_or_create(
-        client=client,
-        annee=annee,
-        defaults={
-            "regime_tva": client.regime_tva,
-
-            # Champs CA3T dédiés
-            "ca3t_t1": tva.tva_1t,
-            "ca3t_t2": tva.tva_2t,
-            "ca3t_t3": tva.tva_3t,
-            "ca3t_t4": tva.tva_4t,
-
-            "ca3t_statut_t1": tva.statut_1t,
-            "ca3t_statut_t2": tva.statut_2t,
-            "ca3t_statut_t3": tva.statut_3t,
-            "ca3t_statut_t4": tva.statut_4t,
-        }
-    )
-
-    # -----------------------------
-    #   REDIRECTION HTMX
-    # -----------------------------
-    return HttpResponse("<script>window.location.reload();</script>")
-
-
 
 # ----------------------------------------------------
 #   FICHE CLIENT (version mise à jour avec module_paie)
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404, redirect
-from .models import Client
-from .forms import ClientForm
-from datetime import date
 
 @login_required
 def fiche_client(request, client_id):
@@ -989,8 +744,6 @@ def dashboard(request):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from datetime import date
-from django.db.models.functions import Lower
 
 @login_required
 def liste_suivi_comptable(request):
@@ -1130,7 +883,6 @@ def suivi_comptable(request, client_id, annee):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
 
 @login_required
 def tva_ca3m_creer_annee_suivante(request, annee):
@@ -1167,38 +919,9 @@ def tva_ca3t_creer_annee_suivante(request, annee):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from datetime import datetime
-from django.shortcuts import render, get_object_or_404, redirect
-from .models import TVA_CA12, Client
-
-@login_required
-def tva_ca12(request):
-    # Année sélectionnée ou année courante
-    annee = int(request.GET.get("annee", datetime.now().year))
-
-    # Liste des années disponibles (comme CA3M/CA3T)
-    annees = list(range(2020, datetime.now().year + 2))
-
-    # Clients CA12 uniquement
-    clients = Client.objects.filter(
-        module_tva=True,
-        regime_tva="CA12"
-    ).order_by("nom")
-
-    tableau = []
-    for client in clients:
-        tva, _ = TVA_CA12.objects.get_or_create(client=client, annee=annee)
-        tableau.append(tva)
-
-    return render(request, "dossiers/tva/ca12.html", {
-        "annee": annee,
-        "annees": annees,
-        "tableau": tableau,
-    })
+from .models import TVA_CA12
 
 from django.contrib.auth.decorators import login_required
-from decimal import Decimal
-from django.http import HttpResponse
 
 @login_required
 def clean_decimal(value):
@@ -1206,7 +929,7 @@ def clean_decimal(value):
         return None
     return Decimal(value.replace(",", "."))
 
-from .models import TVA_CA12, Client, HistoriqueTVA
+from .models import HistoriqueTVA
 
 @login_required
 def tva_ca12_save(request, client_id, annee):
@@ -1323,24 +1046,6 @@ def tva_exoneres(request):
 #   NOUVELLE STRUCTURE MODULES TVA
 # ----------------------------------------------------
 
-def _valider_statuts(obj, champs_statuts):
-    """
-    Remplace tous les statuts VERT_CLAIR -> VERT_FONCE
-    pour les champs donnés.
-    """
-    changed = False
-
-    for field in champs_statuts:
-        if getattr(obj, field) == "VERT_CLAIR":
-            setattr(obj, field, "VERT_FONCE")
-            changed = True
-
-    if changed:
-        obj.save()
-
-    return changed
-
-
 @login_required
 def tva_creer_annee(request):
     if request.method == "POST":
@@ -1363,7 +1068,7 @@ def tva_creer_annee(request):
 
         # Création automatique des modules
         for type_module in ["CA3M", "CA3T", "CA12", "FR", "EXO"]:
-            module = TVAModule.objects.create(annee=tva_annee, type=type_module)
+            TVAModule.objects.create(annee=tva_annee, type=type_module)
 
             # ⭐ AUDIT : création module TVA
             audit(
@@ -1487,10 +1192,7 @@ def tva_annees(request):
     return render(request, "tva/tva_annees.html", {"annees": annees})
 
 from django.contrib.auth.decorators import login_required
-from decimal import Decimal
-from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
-from .models import TVAClientAnnee, TVADeclaration
 
 @login_required
 def tva_saisie_ca3m(request, tva_client_annee_id):
@@ -1555,7 +1257,6 @@ def tva_saisie_ca3m(request, tva_client_annee_id):
 
 
 from django.contrib.auth.decorators import login_required
-from decimal import Decimal
 
 
 @login_required
@@ -1597,9 +1298,6 @@ def tva_saisie_ca3t(request, tva_client_annee_id):
 
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
-from django.shortcuts import render, get_object_or_404
-from .models import Client, TVA
 
 @login_required
 def tva_ca3t_formulaire(request, client_id, annee):
@@ -1618,10 +1316,6 @@ def tva_ca3t_formulaire(request, client_id, annee):
     })
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
-from django.shortcuts import render, get_object_or_404
-from decimal import Decimal
-from .models import Client, TVA, HistoriqueTVA
 
 @login_required
 def tva_ca3t_save(request, client_id, annee):
@@ -1726,16 +1420,6 @@ def tva_saisie_ca12(request, tva_client_annee_id):
     })
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
-
-from dossiers.models import (
-    Client,
-    TVAAnnee,
-    TVAClientAnnee,
-    TVAModule,
-    TVADeclaration,
-)
 
 # -------------------------
 # HISTORIQUE TVA
@@ -1835,7 +1519,6 @@ def tva_historique_client(request, client_id, annee_id):
 # -------------------------
 # GESTION TVA
 # -------------------------
-from dossiers.models import SuiviComptable
 from django.contrib.auth.decorators import login_required
 
 
@@ -1929,7 +1612,6 @@ def tva_valider_ca3m(request, annee_id):
 
 
 from django.contrib.auth.decorators import login_required
-from dossiers.models import SuiviComptable
 
 @login_required
 def tva_gestion_ca3t(request):
@@ -2010,7 +1692,6 @@ def tva_valider_ca3t(request, annee_id):
 
 
 from django.contrib.auth.decorators import login_required
-from dossiers.models import SuiviComptable
 
 @login_required
 def tva_gestion_ca12(request):
@@ -2087,7 +1768,6 @@ def tva_valider_ca12(request, annee_id):
         return redirect("tva_gestion_ca12")
 
 
-from dossiers.models import SuiviComptable
 from django.contrib.auth.decorators import login_required
 
 
@@ -2128,7 +1808,6 @@ def tva_gestion_fr(request):
         "tca_list": tca_list,
     })
 
-from dossiers.models import SuiviComptable
 from django.contrib.auth.decorators import login_required
 
 @login_required
@@ -2169,7 +1848,6 @@ def tva_gestion_exo(request):
     })
 
 
-from django.http import JsonResponse
 # ----------------------------------------------------
 #   SUIVI COMPTABLE : RESET GLOBAL
 # ----------------------------------------------------
@@ -2191,16 +1869,11 @@ def reset_suivi_comptable(request, annee):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
 from django.db.models import Q
 
-from dossiers.models import Client
 
 from .models import (
     ModuleFiscal,
-    AnneeFiscale,
-    ClientModuleFiscal,
     ISDeclaration,
 )
 
@@ -2386,23 +2059,6 @@ def urssaf_mensuel_gestion(request, annee_id):
         "clients_disponibles": clients_disponibles,
     })
 
-from decimal import Decimal
-
-def clean_amount(value):
-    if not value:
-        return None
-
-    # Nettoyage des espaces, insécables, €, etc.
-    v = value.replace("€", "").replace(" ", "").replace("\xa0", "").strip()
-
-    if v in ["", "-", "None"]:
-        return None
-
-    try:
-        return Decimal(v.replace(",", "."))
-    except:
-        return None
-
 
 @login_required
 def urssaf_mensuel_saisie(request, cm_id):
@@ -2482,9 +2138,6 @@ def urssaf_trimestriel_gestion(request, annee_id):
     })
 
 
-from decimal import Decimal
-from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 
 
@@ -2658,13 +2311,9 @@ def is_gestion(request, annee_id):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
 from .models import CFEDeclaration
-from dossiers.models import ClientModuleFiscal, AnneeFiscale
 
 # --- CFE ---
-from .models import CFEDeclaration
 
 @login_required
 def cfe_gestion(request, annee_id):
@@ -3227,7 +2876,6 @@ def dp_gestion(request):
 from django.contrib.auth.views import LoginView
 from django.urls import reverse_lazy
 from django.contrib.auth import logout
-from django.shortcuts import redirect
 
 from cabinet_compta.acces import accueil, est_client, est_partenaire
 
@@ -3248,7 +2896,6 @@ def logout_view(request):
 # ----------------------------------------------------
 
 from django.contrib.auth.views import PasswordChangeView, PasswordChangeDoneView
-from django.urls import reverse_lazy
 
 class CustomPasswordChangeView(PasswordChangeView):
 
@@ -3295,7 +2942,6 @@ class CustomPasswordChangeDoneView(PasswordChangeDoneView):
 #   ESPACE UTILISATEUR
 # ----------------------------------------------------
 
-from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from .forms import ProfileForm
 
@@ -3322,12 +2968,9 @@ def mon_profil(request):
 
     return render(request, template, {"form": form})
 
-from datetime import date
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
 from .models import (
-    UserNote, Todo, Client, SuiviComptable,
-    TVAAnnee, TVAModule, TVAClientAnnee, TVADeclaration, NotificationPaie
+    UserNote, Todo
 )
 
 
@@ -3572,13 +3215,9 @@ def user_space(request):
 #   NOTES CLIENTS
 # ----------------------------------------------------
 
-from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Client, ClientNote
 
-from django.utils.timezone import now
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404, redirect
 
 @login_required
 def client_notes(request, client_id):
@@ -3701,8 +3340,7 @@ def delete_categorie(request, cat_id):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
-from .models import UserNote, UserNoteCategorie
+from .models import UserNoteCategorie
 
 @login_required
 def add_user_note_categorie(request):
@@ -3824,264 +3462,8 @@ def view_user_note(request, note_id):
     return render(request, "dossiers/view_user_note.html", {"note": note})
 
 
-# ----------------------------------------------------
-#   MODULE KANBAN
-# ----------------------------------------------------
-
-
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.db import models  
 
-@login_required
-def kanban_board(request):
-    # Colonnes triées
-    columns = KanbanColumn.objects.filter(user=request.user).order_by("position")
-
-    # Cartes triées
-    cards = KanbanCard.objects.filter(user=request.user).order_by("position")
-
-    # Tous les tags de l'utilisateur
-    tags = KanbanTag.objects.filter(user=request.user).order_by("name")
-
-    # Ajouter la liste des tags associés à chaque carte
-    for card in cards:
-        card.tags = [ct.tag for ct in card.kanbancardtag_set.all()]
-
-    return render(request, "dossiers/kanban_board.html", {
-        "columns": columns,
-        "cards": cards,
-        "tags": tags,
-    })
-
-
-@login_required
-def add_kanban_column(request):
-    if request.method == "POST":
-        title = request.POST.get("title")
-        color = request.POST.get("color", "#cccccc")
-
-        if title:
-            max_pos = KanbanColumn.objects.filter(user=request.user).aggregate(models.Max("position"))["position__max"] or 0
-            KanbanColumn.objects.create(
-                user=request.user,
-                title=title,
-                color=color,
-                position=max_pos + 1
-            )
-
-        return redirect("kanban_board")
-
-@login_required
-def rename_kanban_column(request, column_id):
-    column = get_object_or_404(KanbanColumn, id=column_id, user=request.user)
-
-    if request.method == "POST":
-        new_title = request.POST.get("title")
-        if new_title:
-            column.title = new_title
-            column.save()
-        return redirect("kanban_board")
-
-@login_required
-def change_kanban_column_color(request, column_id):
-    column = get_object_or_404(KanbanColumn, id=column_id, user=request.user)
-
-    if request.method == "POST":
-        new_color = request.POST.get("color")
-        if new_color:
-            column.color = new_color
-            column.save()
-        return redirect("kanban_board")
-
-
-@login_required
-def delete_kanban_column(request, column_id):
-    column = get_object_or_404(KanbanColumn, id=column_id, user=request.user)
-    column.delete()
-    return redirect("kanban_board")
-
-import json
-
-@login_required
-def move_kanban_column(request, column_id=None):
-    if request.method == "POST":
-        data = json.loads(request.body)
-
-        for item in data:
-            col = KanbanColumn.objects.filter(id=item["id"], user=request.user).first()
-            if col:
-                col.position = item["position"]
-                col.save()
-
-        return JsonResponse({"status": "ok"})
-
-@login_required
-def add_kanban_card(request):
-    if request.method == "POST":
-        title = request.POST.get("title")
-        description = request.POST.get("description")
-        column_id = request.POST.get("column_id")
-
-        column = get_object_or_404(KanbanColumn, id=column_id, user=request.user)
-
-        max_pos = KanbanCard.objects.filter(column=column).aggregate(models.Max("position"))["position__max"] or 0
-
-        KanbanCard.objects.create(
-            user=request.user,
-            column=column,
-            title=title,
-            description=description,
-            position=max_pos + 1
-        )
-
-        return redirect("kanban_board")
-
-
-@login_required
-def edit_kanban_card(request, card_id):
-    card = get_object_or_404(KanbanCard, id=card_id, user=request.user)
-
-    if request.method == "POST":
-        card.title = request.POST.get("title")
-        card.description = request.POST.get("description")
-        card.save()
-        return redirect("kanban_board")
-
-    # GET → afficher le formulaire
-    return render(request, "dossiers/edit_kanban_card.html", {
-        "card": card,
-    })
-
-@login_required
-def delete_kanban_card(request, card_id):
-    card = get_object_or_404(KanbanCard, id=card_id, user=request.user)
-    card.delete()
-    return redirect("kanban_board")
-
-@login_required
-def move_kanban_card(request):
-    data = json.loads(request.body)
-
-    card = KanbanCard.objects.filter(id=data["card_id"], user=request.user).first()
-    new_column = KanbanColumn.objects.filter(id=data["column_id"], user=request.user).first()
-
-    if card and new_column:
-        card.column = new_column
-        card.position = data["position"]
-        card.save()
-
-    return JsonResponse({"status": "ok"})
-
-@login_required
-def add_kanban_tag(request):
-    if request.method == "POST":
-        name = request.POST.get("name")
-        color = request.POST.get("color", "#888888")
-
-        if name:
-            KanbanTag.objects.create(
-                user=request.user,
-                name=name,
-                color=color
-            )
-
-        return redirect("kanban_board")
-
-@login_required
-def edit_kanban_tag(request, tag_id):
-    tag = get_object_or_404(KanbanTag, id=tag_id, user=request.user)
-
-    if request.method == "POST":
-        tag.name = request.POST.get("name")
-        tag.color = request.POST.get("color")
-        tag.save()
-        return redirect("kanban_board")
-
-@login_required
-def delete_kanban_tag(request, tag_id):
-    tag = get_object_or_404(KanbanTag, id=tag_id, user=request.user)
-    tag.delete()
-    return redirect("kanban_board")
-
-@login_required
-def kanban_tags(request):
-    if request.method == "POST":
-        name = request.POST.get("name")
-        color = request.POST.get("color")
-
-        if name:
-            KanbanTag.objects.create(
-                user=request.user,
-                name=name,
-                color=color or "#cccccc"
-            )
-
-    # Que ce soit GET (accès direct) ou POST, on revient au Kanban
-    return redirect("kanban_board")
-
-@login_required
-def edit_kanban_tag(request, tag_id):
-    tag = get_object_or_404(KanbanTag, id=tag_id, user=request.user)
-
-    if request.method == "POST":
-        tag.name = request.POST.get("name")
-        tag.color = request.POST.get("color")
-        tag.save()
-        return redirect("kanban_tags")
-
-    return render(request, "kanban/edit_kanban_tag.html", {
-        "tag": tag,
-    })
-
-@login_required
-def delete_kanban_tag(request, tag_id):
-    tag = get_object_or_404(KanbanTag, id=tag_id, user=request.user)
-    tag.delete()
-    return redirect("kanban_tags")
-
-from django.http import JsonResponse
-import json
-
-@login_required
-def assign_tag_to_card(request):
-    data = json.loads(request.body)
-
-    card_id = data.get("card_id")
-    tag_id = data.get("tag_id")
-
-    card = KanbanCard.objects.filter(id=card_id, user=request.user).first()
-    tag = KanbanTag.objects.filter(id=tag_id, user=request.user).first()
-
-    if card and tag:
-        KanbanCardTag.objects.get_or_create(card=card, tag=tag)
-        return JsonResponse({"status": "ok"})
-
-    return JsonResponse({"status": "error"}, status=400)
-
-
-@login_required
-def remove_tag_from_card(request):
-    data = json.loads(request.body)
-
-    card_id = data.get("card_id")
-    tag_id = data.get("tag_id")
-
-    KanbanCardTag.objects.filter(
-        card_id=card_id,
-        tag_id=tag_id,
-        card__user=request.user
-    ).delete()
-
-    return JsonResponse({"status": "ok"})
-
-@login_required
-def manage_kanban_tags(request):
-    tags = KanbanTag.objects.filter(user=request.user).order_by("name")
-
-    return render(request, "kanban/manage_tags.html", {
-        "tags": tags
-    })
 
 
 # ----------------------------------------------------
@@ -4089,10 +3471,9 @@ def manage_kanban_tags(request):
 # ----------------------------------------------------
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from datetime import date, timedelta
-from .models import Todo, SubTask
+from datetime import timedelta
+from .models import SubTask
 
 @login_required
 def todo_list(request):
@@ -4394,7 +3775,6 @@ def notification_paie_lu(request, notif_id):
 
 
 from django.core.mail import send_mail
-from django.http import HttpResponse
 from django.conf import settings
 
 def test_email(request):
@@ -4412,7 +3792,6 @@ def test_email(request):
 # ----------------------------------------------------
 
 
-from django.shortcuts import render, redirect, get_object_or_404
 from .models import NotificationEmail
 from .forms import NotificationEmailForm
 
@@ -4567,7 +3946,6 @@ def client_archive_interdit(request):
 
 # Seuils fiscaux
 
-from django.shortcuts import render, redirect, get_object_or_404
 from .models import SeuilFiscal
 from .forms import SeuilFiscalForm
 

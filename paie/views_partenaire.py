@@ -49,9 +49,7 @@ def partenaire_liste_clients(request):
 
 
 
-from datetime import datetime
 
-from django.utils import timezone
 
 @login_required
 def partenaire_dashboard(request):
@@ -114,11 +112,7 @@ def partenaire_mois_client(request, client_id):
 
 from datetime import date
 from django.db import models
-import calendar
 
-from datetime import date
-from django.db import models
-import calendar
 
 @login_required
 def partenaire_variables_mois(request, paie_mois_id):

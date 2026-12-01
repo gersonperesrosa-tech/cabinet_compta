@@ -341,7 +341,7 @@ class PagesOuvertesTests(BaseAcces):
     def test_cabinet(self):
         noms = (
             "user_space", "liste_clients", "seuils_list", "notification_email_settings",
-            "kanban_board", "todo_list", "user_notes", "tva_annees", "fiscal_annees",
+            "todo_list", "user_notes", "tva_annees", "fiscal_annees",
             "cloture_create", "dp_gestion", "facturation_sociale:gestion",
             "paie:cabinet_dashboard", "paie:cabinet_clients_paie", "paie:cabinet_suivi_annuel",
             "paie:partenaire_dashboard", "paie:partenaire_liste_clients", "paie:client_salaries",

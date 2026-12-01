@@ -48,6 +48,19 @@
         </div>
     </div>
 
+    {% if request.user.is_superuser %}
+    <!-- Section Données -->
+    <div class="col-md-6 mb-4">
+        <div class="card p-4">
+            <h4 class="mb-3">Données</h4>
+
+            <a href="{% url 'etat_donnees' %}" class="btn btn-primary w-100">
+                État des données
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
 </div>
 
 </section>

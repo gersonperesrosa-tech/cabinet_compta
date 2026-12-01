@@ -9,7 +9,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.db.models import DateTimeField, Max
 
-from dossiers.middleware import CHAMPS_MASQUES
+from dossiers.audit_masquage import CHAMPS_MASQUES
 from dossiers.models import AuditLog
 
 

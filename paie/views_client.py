@@ -4,7 +4,6 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from paie.models import PaieMois, Salarie, VariablePaie
 from dossiers.models import NotificationPaie
-from paie.forms import VariablePaieForm
 from dossiers.notifications import envoyer_notifications_paie
 from dossiers.audit import audit
 from cabinet_compta.acces import est_cabinet, message_acces
@@ -198,9 +197,7 @@ def client_salarie_remunerations(request, salarie_id):
 
 from datetime import date
 from django.db import models
-import calendar
 
-from dossiers.audit import audit
 
 @login_required
 @fiche_client_requise_sauf_cabinet
@@ -284,7 +281,6 @@ def variables_salarie(request, mois_id, salarie_id):
 
 from django.utils import timezone
 
-from dossiers.audit import audit
 
 @login_required
 @fiche_client_requise_sauf_cabinet
@@ -342,7 +338,6 @@ def valider_mois(request, mois_id):
     return redirect("paie:client_mois_detail", mois_id=mois.id)
 
 
-from dossiers.audit import audit
 
 @login_required
 @fiche_client_requise
@@ -380,11 +375,7 @@ def creer_mois_suivant(request):
 
 
 
-from datetime import date
-from django.db import models
-import calendar
 
-from dossiers.audit import audit
 
 @login_required
 @fiche_client_requise_sauf_cabinet
@@ -427,7 +418,6 @@ def mois_detail(request, mois_id):
 
 
 
-from dossiers.audit import audit
 
 @login_required
 @fiche_client_requise

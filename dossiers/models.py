@@ -120,7 +120,6 @@ class SuiviComptable(models.Model):
         return f"{self.client.nom} – {self.annee}"
 
 from django.db import models
-from django.core.exceptions import ValidationError
 
 class TVA(models.Model):
 
@@ -386,8 +385,6 @@ class TVAModule(models.Model):
     def __str__(self):
         return f"{self.annee.annee} – {self.get_type_display()}"
 
-
-from .models import TVAAnnee, TVAModule, Client
 
 class TVAClientAnnee(models.Model):
     client = models.ForeignKey(Client, on_delete=models.CASCADE)

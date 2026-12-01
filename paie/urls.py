@@ -1,6 +1,5 @@
 from django.urls import path
 from . import views_client, views_partenaire, views_cabinet
-from .views import paie_client_dashboard
 
 app_name = "paie"
 
