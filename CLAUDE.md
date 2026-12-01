@@ -73,7 +73,6 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 - **Anciens mots de passe dans `AuditLog`** : masqués par la migration `dossiers/0027` (phase 1). Après la mise en production, la page « État des données » doit en afficher 0. Les anciennes sauvegardes de la base les contiennent encore en clair.
 - **`data/clients.csv`** (noms de clients) n'est plus suivi par git depuis la phase 1, mais reste dans l'historique.
 - **`Client.user` est toujours en `on_delete=CASCADE`** (comme notes, todo) : seul le blocage de `cabinet_compta/suppression_utilisateur.py` empêche la perte du dossier client quand on supprime un compte. Ne pas le retirer tant que les `on_delete` ne sont pas revus (migration à décider avec Gerson).
-- **Encore des écritures à l'ouverture d'une page** (déclarations, DP, suivi comptable, variables de paie, tableau expérimental) : corrigé au push A2 de la phase 2b.
 - **Facturation sociale, coût standard à 0** : la migration `0002` (30/09/2026) a créé `cout_prestataire_standard_snapshot` avec la valeur 0 pour les lignes déjà existantes. En mode standard, `_appliquer_ligne_groupee` remplace le coût enregistré par ce snapshot : réenregistrer un ancien mois via la Saisie remet ces coûts à 0. L'écran de Saisie affiche un avertissement ⚠ sur ces lignes. Correction à décider avec Gerson (modification de données = accord explicite).
 
 ## Façon de travailler de Gerson
@@ -94,6 +93,7 @@ Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nou
 
 ### 2026-12-01 · Refonte phase 2b : actions en POST
 - Toute action qui modifie la base est en `require_POST`, avec un formulaire. **Toute nouvelle action doit être ajoutée à `cabinet_compta/test_actions_post.py`.**
+- **Ouvrir une page ne crée rien en base.** Saisie : `ligne_ou_brouillon` ; gestion : `declaration_vide` (`dossiers/brouillon.py`). Une page de gestion affiche tous les clients inscrits, même sans déclaration (`cabinet_compta/test_ouverture_sans_ecriture.py`).
 - `ClientArchiveMiddleware` bloque tout POST sur un client archivé, sauf `restaurer_client`.
 - Un client ne se supprime pas depuis l'interface : il s'archive (case « Archivé » de la fiche).
 - Valider un mois déjà validé ne fait rien. Le journal des consultations et la déconnexion par lien restent en GET.

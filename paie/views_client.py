@@ -7,6 +7,7 @@ from paie.models import PaieMois, Salarie, VariablePaie
 from dossiers.models import NotificationPaie
 from dossiers.notifications import envoyer_notifications_paie
 from dossiers.audit import audit
+from dossiers.brouillon import ligne_ou_brouillon
 from cabinet_compta.acces import est_cabinet, message_acces
 
 
@@ -232,10 +233,9 @@ def variables_salarie(request, mois_id, salarie_id):
     if mois.client_valide:
         return render(request, "paie/client/mois_verrouille.html", {"mois": mois})
 
-    # Récupération ou création des variables
-    variables, created = VariablePaie.objects.get_or_create(
-        paie_mois=mois,
-        salarie=salarie
+    # Les variables, créées en base seulement à l'enregistrement
+    variables = ligne_ou_brouillon(
+        request, VariablePaie, paie_mois=mois, salarie=salarie
     )
 
     # POST → mise à jour manuelle

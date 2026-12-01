@@ -17,7 +17,7 @@ from .models import (
     ModulePlaquettesLiasse,
     ModuleRevision,
 )
-from .views import _experimental_status
+from .views import EXPERIMENTAL_COLUMNS, _experimental_status
 
 
 class TableauExperimentalClotureTests(TestCase):
@@ -43,12 +43,21 @@ class TableauExperimentalClotureTests(TestCase):
         payload.update(updates)
         return self.client.post(self.save_url, data=json.dumps(payload), content_type="application/json")
 
-    def test_page_only_creates_rows_for_closure_clients(self):
+    def test_page_shows_closure_clients_and_creates_nothing(self):
         response = self.client.get(self.page_url, {"annee": 2026})
         self.assertContains(response, "Alpha")
         self.assertNotContains(response, '"client":"Beta"')
-        self.assertEqual(ClotureExperimentaleLigne.objects.count(), 1)
-        self.assertEqual(ClotureExperimentaleCellule.objects.count(), 17)
+        (row,) = response.context["table_rows"]
+        self.assertEqual((row["version"], row["statut_code"]), (0, "non_commence"))
+        self.assertEqual(set(row["colors"].values()), {"none"})
+        self.assertFalse(ClotureExperimentaleLigne.objects.exists())
+        self.assertFalse(ClotureExperimentaleCellule.objects.exists())
+
+    def test_saved_line_of_a_removed_client_is_still_shown(self):
+        self._save()
+        self.cloture.clients.clear()
+        response = self.client.get(self.page_url, {"annee": 2026})
+        self.assertEqual([row["client"] for row in response.context["table_rows"]], ["Alpha"])
 
     def test_page_subscribes_to_tabulator_edit_and_selection_events(self):
         response = self.client.get(self.page_url, {"annee": 2026})
@@ -150,15 +159,18 @@ class TableauExperimentalClotureTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_all_gray_or_dark_green_is_completed_and_stale_write_is_rejected(self):
-        self.client.get(self.page_url, {"annee": 2026})
+        columns = [key for key, _label in EXPERIMENTAL_COLUMNS]
+        version = 0
+        for column in columns:
+            line = ClotureExperimentaleLigne.objects.filter(statut_general="termine")
+            self.assertFalse(line.exists())
+            color = "dark_green" if column == "pre_revision" else "gray"
+            response = self._save(column=column, color=color, version=version)
+            self.assertEqual(response.status_code, 200)
+            version = response.json()["version"]
         line = ClotureExperimentaleLigne.objects.get()
-        line.cellules.update(couleur="gray")
-        line.version = 4
-        line.save(update_fields=("version",))
-        response = self._save(color="dark_green", version=4)
-        self.assertEqual(response.status_code, 200)
-        line.refresh_from_db()
-        self.assertEqual(line.statut_general, "termine")
+        self.assertEqual((line.statut_general, line.version), ("termine", 17))
+        self.assertEqual(line.cellules.count(), 17)
         stale_response = self._save(version=4)
         self.assertEqual(stale_response.status_code, 409)
 

@@ -39,7 +39,7 @@ Anciennes routes TVA, code lié aux modèles vides, puis migration `dossiers/002
 ### Phase 2b · Découpage
 Trois push, sans aucune migration :
 - **Push A1** (fait le 01/12/2026) : actions en POST, vues appelées par rien supprimées, bugs corrigés.
-- **Push A2** : les pages de consultation ne créent plus de ligne en base à l'ouverture. La ligne est créée à « Enregistrer ». Les pages de gestion affichent toujours tous les clients concernés, même sans déclaration.
+- **Push A2** (fait le 01/12/2026) : les pages de consultation ne créent plus de ligne en base à l'ouverture. La ligne est créée à « Enregistrer ». Les pages de gestion affichent toujours tous les clients concernés, même sans déclaration.
 - **Push B** : `dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**. `cloture/views.py` n'est pas découpé (voir phase 2c).
 
 Laissés tels quels, par décision : les consultations inscrites au journal d'audit, et la déconnexion par lien (à revoir en phase 3).
@@ -102,6 +102,12 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `administration/views.py` : imports répétés et trois fonctions identiques pour vérifier le superutilisateur (`admin_required`, `is_admin`, `is_superadmin`).
 - `CLAUDE.md` cite des fichiers `prompts/*.md` qui ne sont pas dans le dépôt.
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
+
+### Repéré pendant la phase 2b
+- `base.css` : `.table a { color: #000 !important }` met en noir tous les liens des tableaux, boutons compris. En attendant la phase 3, les boutons concernés ont `text-black`.
+- `seuil_style` affiche « None » pour un N-1 jamais renseigné (gestion IS, CFE, CVAE, lignes déjà en base).
+- `suivi_comptable.html` : `{{ suivi.commentaire }}` affiche « None » pour un nouveau suivi, et l'enregistre si on ne l'efface pas.
+- Les lignes vides créées par l'ancien fonctionnement restent en base (statut gris « — » dans les pages de gestion).
 
 ### Repéré pendant la phase 2a
 - `tva_franchise` et `tva_exoneres` : aucune page n'y mène.

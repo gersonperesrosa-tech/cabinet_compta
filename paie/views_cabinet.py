@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 from .models import Client, Salarie, PaieMois, VariablePaie
 from dossiers.notifications import envoyer_notifications_bs_verifie
 from dossiers.audit import audit
+from dossiers.brouillon import ligne_ou_brouillon
 
 
 
@@ -234,9 +235,8 @@ def saisie_variables_salarie(request, paie_mois_id, salarie_id):
     paie_mois = get_object_or_404(PaieMois, id=paie_mois_id)
     salarie = get_object_or_404(Salarie, id=salarie_id)
 
-    variables, created = VariablePaie.objects.get_or_create(
-        paie_mois=paie_mois,
-        salarie=salarie
+    variables = ligne_ou_brouillon(
+        request, VariablePaie, paie_mois=paie_mois, salarie=salarie
     )
 
     if request.method == "POST":

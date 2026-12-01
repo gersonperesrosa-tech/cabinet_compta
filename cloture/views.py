@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 import json
 
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -95,7 +96,8 @@ def _experimental_status_label(status):
 
 
 def _serialize_experimental_row(row):
-    cells = {cell.colonne: cell for cell in row.cellules.all()}
+    # Ligne pas encore en base : aucune cellule
+    cells = {cell.colonne: cell for cell in row.cellules.all()} if row.pk else {}
     colors = {key: cells.get(key).couleur if key in cells else "none" for key in EXPERIMENTAL_COLUMN_KEYS}
     return {
         "id": row.client_id,
@@ -719,25 +721,22 @@ def tableau_experimental_cloture(request):
 
     rows = []
     if cloture:
-        # Seuls les clients effectivement liés à cette clôture figurent ici.
-        for client in cloture.clients.order_by("nom", "id"):
-            row, _created = ClotureExperimentaleLigne.objects.get_or_create(
-                cloture=cloture,
-                client=client,
-            )
-            existing_columns = set(row.cellules.values_list("colonne", flat=True))
-            missing_cells = [
-                ClotureExperimentaleCellule(ligne=row, colonne=key)
-                for key in EXPERIMENTAL_COLUMN_KEYS - existing_columns
-            ]
-            if missing_cells:
-                ClotureExperimentaleCellule.objects.bulk_create(missing_cells)
-        rows = list(
-            ClotureExperimentaleLigne.objects.filter(cloture=cloture)
+        # Les lignes enregistrées, plus une ligne vide (créée à la première
+        # saisie seulement) pour les autres clients liés à cette clôture.
+        saved_rows = {
+            row.client_id: row
+            for row in ClotureExperimentaleLigne.objects.filter(cloture=cloture)
             .select_related("client")
             .prefetch_related("cellules")
-            .order_by("client__nom", "client__id")
-        )
+        }
+        clients = Client.objects.filter(
+            Q(id__in=cloture.clients.values("id")) | Q(id__in=list(saved_rows))
+        ).order_by("nom", "id")
+        rows = [
+            saved_rows.get(client.id)
+            or ClotureExperimentaleLigne(cloture=cloture, client=client)
+            for client in clients
+        ]
 
     return render(request, "cloture/tableau_experimental.html", {
         "annees": annees,

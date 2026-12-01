@@ -9,6 +9,7 @@ from .models import Client, SuiviComptable
 from .forms import ClientForm, SuiviComptableForm
 from .models import TVAAnnee, TVAModule, TVAClientAnnee, TVADeclaration, CVAEDeclaration, TVSDeclaration, TVSVehicule, DESDEBDeclaration, DividendesDeclaration, DPDeclaration, NoteTag, NoteCategorie, ClientNote, NotificationPaie, NotificationPaieLu
 from dossiers.audit import audit
+from dossiers.brouillon import declaration_vide, ligne_ou_brouillon
 from .models import URSSAFMensuelle, URSSAFTrimestrielle
 
 
@@ -371,10 +372,11 @@ def suivi_comptable(request, client_id, annee):
     else:
         client.regime_tva_auto = "—"
 
-    # Récupération ou création automatique
-    suivi = SuiviComptable.objects.filter(client=client, annee=annee).first()
-    if not suivi:
-        suivi = SuiviComptable.objects.create(client=client, annee=annee)
+    # Le suivi de l'année, sinon un brouillon enregistré avec le formulaire
+    suivi = (
+        SuiviComptable.objects.filter(client=client, annee=annee).first()
+        or SuiviComptable(client=client, annee=annee)
+    )
 
     # Nettoyage décimaux FR → EN
     def clean_decimal(value):
@@ -620,9 +622,7 @@ from django.contrib import messages
 def tva_saisie_ca3m(request, tva_client_annee_id):
     tca = get_object_or_404(TVAClientAnnee, id=tva_client_annee_id)
 
-    declaration, created = TVADeclaration.objects.get_or_create(
-        tva_client_annee=tca
-    )
+    declaration = ligne_ou_brouillon(request, TVADeclaration, tva_client_annee=tca)
 
     # Nettoyage pour ENTIER avec espaces FR
     def clean_int(value):
@@ -684,7 +684,7 @@ from django.contrib.auth.decorators import login_required
 @login_required
 def tva_saisie_ca3t(request, tva_client_annee_id):
     tca = get_object_or_404(TVAClientAnnee, id=tva_client_annee_id)
-    declaration, created = TVADeclaration.objects.get_or_create(tva_client_annee=tca)
+    declaration = ligne_ou_brouillon(request, TVADeclaration, tva_client_annee=tca)
 
     def clean_decimal(value):
         if not value:
@@ -728,7 +728,7 @@ from django.contrib.auth.decorators import login_required
 @login_required
 def tva_saisie_ca12(request, tva_client_annee_id):
     tca = get_object_or_404(TVAClientAnnee, id=tva_client_annee_id)
-    declaration, created = TVADeclaration.objects.get_or_create(tva_client_annee=tca)
+    declaration = ligne_ou_brouillon(request, TVADeclaration, tva_client_annee=tca)
 
     def clean_decimal(value):
         if not value or value.strip() == "":
@@ -760,7 +760,6 @@ def tva_saisie_ca12(request, tva_client_annee_id):
     if request.method == "GET":
         if not declaration.tva_n_1:
             declaration.tva_n_1 = n_1_calcule
-            declaration.save()
 
     if request.method == "POST":
 
@@ -816,10 +815,8 @@ def tva_historique_client(request, client_id, annee_id):
         messages.warning(request, "Aucun module TVA n'est configuré pour cette année.")
         return redirect("fiche_client", client.id)
 
-    # Récupération ou création de la déclaration TVA
-    declaration, created = TVADeclaration.objects.get_or_create(
-        tva_client_annee=tca
-    )
+    # La déclaration TVA, vide si rien n'a encore été enregistré
+    declaration = ligne_ou_brouillon(request, TVADeclaration, tva_client_annee=tca)
 
     # Type de régime TVA (CA3M, CA3T, CA12, FR, EXO)
     regime = tca.module.type
@@ -932,7 +929,8 @@ def tva_gestion_ca3m(request):
             tva_client_annee=tca
         ).first()
 
-        tca.declaration_obj = decl
+        # Sans déclaration : ligne vide, statuts « blanc »
+        tca.declaration_obj = decl or declaration_vide(TVADeclaration, tva_client_annee=tca)
 
         # 🔥 TOTAL TVA MENSUELLE
         if decl:
@@ -1024,7 +1022,8 @@ def tva_gestion_ca3t(request):
             tva_client_annee=tca
         ).first()
 
-        tca.declaration_obj = decl
+        # Sans déclaration : ligne vide, statuts « blanc »
+        tca.declaration_obj = decl or declaration_vide(TVADeclaration, tva_client_annee=tca)
 
         # 🔥 TOTAL TVA TRIMESTRIELLE
         if decl:
@@ -1102,7 +1101,8 @@ def tva_gestion_ca12(request):
             tva_client_annee=tca
         ).first()
 
-        tca.declaration_obj = decl
+        # Sans déclaration : ligne vide, statuts « blanc »
+        tca.declaration_obj = decl or declaration_vide(TVADeclaration, tva_client_annee=tca)
 
         # 🔥 total_tva_annee pour le template de gestion
         if decl:
@@ -1430,6 +1430,11 @@ def urssaf_mensuel_gestion(request, annee_id):
         messages.success(request, "Clients ajoutés au module URSSAF Mensuel.")
         return redirect(request.path)
 
+    # Un client sans déclaration apparaît quand même, avec une ligne vide
+    for cm in cms:
+        if not hasattr(cm, "urssaf_mensuelle"):
+            cm.urssaf_mensuelle = declaration_vide(URSSAFMensuelle, client_module=cm)
+
     return render(request, "urssaf/urssaf_mensuel_gestion.html", {
         "annees": annees,
         "annee": annee,
@@ -1443,8 +1448,7 @@ def urssaf_mensuel_gestion(request, annee_id):
 def urssaf_mensuel_saisie(request, cm_id):
     cm = get_object_or_404(ClientModuleFiscal, id=cm_id)
 
-    # 🔒 Protection : garantir que la déclaration existe
-    decl, _ = URSSAFMensuelle.objects.get_or_create(client_module=cm)
+    decl = ligne_ou_brouillon(request, URSSAFMensuelle, client_module=cm)
 
     if request.method == "POST":
         for mois in [
@@ -1508,6 +1512,11 @@ def urssaf_trimestriel_gestion(request, annee_id):
         messages.success(request, "Clients ajoutés au module URSSAF Trimestriel.")
         return redirect(request.path)
 
+    # Un client sans déclaration apparaît quand même, avec une ligne vide
+    for cm in cms:
+        if not hasattr(cm, "urssaf_trimestrielle"):
+            cm.urssaf_trimestrielle = declaration_vide(URSSAFTrimestrielle, client_module=cm)
+
     return render(request, "urssaf/urssaf_trimestriel_gestion.html", {
         "annees": annees,
         "annee": annee,
@@ -1546,8 +1555,7 @@ def clean_amount(value):
 def urssaf_trimestriel_saisie(request, cm_id):
     cm = get_object_or_404(ClientModuleFiscal, id=cm_id)
 
-    # 🔒 Sécurisation : on garantit que la déclaration existe
-    decl, _ = URSSAFTrimestrielle.objects.get_or_create(client_module=cm)
+    decl = ligne_ou_brouillon(request, URSSAFTrimestrielle, client_module=cm)
 
     if request.method == "POST":
         for tri in ["1tri", "2tri", "3tri", "4tri"]:
@@ -1578,7 +1586,7 @@ def urssaf_trimestriel_saisie(request, cm_id):
 @login_required
 def is_saisie(request, client_module_id):
     cm = get_object_or_404(ClientModuleFiscal, id=client_module_id)
-    declaration, created = ISDeclaration.objects.get_or_create(client_module=cm)
+    declaration = ligne_ou_brouillon(request, ISDeclaration, client_module=cm)
 
     # -----------------------------
     # Pré-remplissage N-1 et N-2
@@ -1600,7 +1608,6 @@ def is_saisie(request, client_module_id):
             declaration.is_n_1 = prev_1.total_is or ""
         if not declaration.is_n_2 and prev_2:
             declaration.is_n_2 = prev_2.total_is or ""
-        declaration.save()
 
     # -----------------------------
     # Enregistrement POST
@@ -1664,7 +1671,10 @@ def is_gestion(request, annee_id):
     ).select_related("client")
 
     for cm in cms:
-        cm.declaration, _ = ISDeclaration.objects.get_or_create(client_module=cm)
+        cm.declaration = (
+            ISDeclaration.objects.filter(client_module=cm).first()
+            or declaration_vide(ISDeclaration, client_module=cm)
+        )
         d = cm.declaration
 
         cm.total_is = d.total_is or ""
@@ -1712,7 +1722,10 @@ def cfe_gestion(request, annee_id):
     ).select_related("client")
 
     for cm in cms:
-        cm.declaration, _ = CFEDeclaration.objects.get_or_create(client_module=cm)
+        cm.declaration = (
+            CFEDeclaration.objects.filter(client_module=cm).first()
+            or declaration_vide(CFEDeclaration, client_module=cm)
+        )
         d = cm.declaration
 
         # Total CFE (texte)
@@ -1734,7 +1747,7 @@ def cfe_gestion(request, annee_id):
 @login_required
 def cfe_saisie(request, client_module_id):
     cm = get_object_or_404(ClientModuleFiscal, id=client_module_id)
-    declaration, created = CFEDeclaration.objects.get_or_create(client_module=cm)
+    declaration = ligne_ou_brouillon(request, CFEDeclaration, client_module=cm)
 
     # -----------------------------
     # Pré-remplissage CFE N-1
@@ -1749,7 +1762,6 @@ def cfe_saisie(request, client_module_id):
     if request.method == "GET":
         if not declaration.cfe_n_1 and prev:
             declaration.cfe_n_1 = prev.total_cfe or ""
-        declaration.save()
 
     # -----------------------------
     # Enregistrement POST
@@ -1792,7 +1804,7 @@ def cfe_saisie(request, client_module_id):
 @login_required
 def cvae_saisie(request, client_module_id):
     cm = get_object_or_404(ClientModuleFiscal, id=client_module_id)
-    declaration, created = CVAEDeclaration.objects.get_or_create(client_module=cm)
+    declaration = ligne_ou_brouillon(request, CVAEDeclaration, client_module=cm)
 
     # -----------------------------
     # Pré-remplissage CVAE N-1
@@ -1807,7 +1819,6 @@ def cvae_saisie(request, client_module_id):
     if request.method == "GET":
         if not declaration.cvae_n_1 and prev:
             declaration.cvae_n_1 = prev.total_cvae or ""
-        declaration.save()
 
     # -----------------------------
     # Enregistrement POST
@@ -1865,9 +1876,12 @@ def cvae_gestion(request, annee_id):
         .select_related("client", "annee")
     )
 
-    # S'assurer que chaque client a une déclaration CVAE
+    # Un client sans déclaration apparaît quand même, avec une ligne vide
     for cm in cms:
-        cm.declaration, _ = CVAEDeclaration.objects.get_or_create(client_module=cm)
+        cm.declaration = (
+            CVAEDeclaration.objects.filter(client_module=cm).first()
+            or declaration_vide(CVAEDeclaration, client_module=cm)
+        )
 
         # Total CVAE (texte)
         cm.total_cvae = cm.declaration.total_cvae or ""
@@ -1887,7 +1901,7 @@ def cvae_gestion(request, annee_id):
 @login_required
 def tvs_saisie(request, client_module_id):
     cm = get_object_or_404(ClientModuleFiscal, id=client_module_id)
-    declaration, created = TVSDeclaration.objects.get_or_create(client_module=cm)
+    declaration = ligne_ou_brouillon(request, TVSDeclaration, client_module=cm)
 
     # -----------------------------
     # Pré-remplissage TVS N-1
@@ -1902,7 +1916,6 @@ def tvs_saisie(request, client_module_id):
     if request.method == "GET":
         if not declaration.tvs_n_1 and prev:
             declaration.tvs_n_1 = prev.total_tvs or ""
-        declaration.save()
 
     # -----------------------------
     # POST : Enregistrement
@@ -1947,7 +1960,7 @@ def tvs_saisie(request, client_module_id):
     # -----------------------------
     # Préparation des véhicules pour le template
     # -----------------------------
-    vehicules = declaration.vehicules.all()
+    vehicules = TVSVehicule.objects.filter(declaration=declaration.pk)
 
     return render(request, "tvs/tvs_saisie.html", {
         "client_module": cm,
@@ -1981,8 +1994,11 @@ def tvs_gestion(request, annee_id):
     )
 
     for cm in cms:
-        cm.declaration, _ = TVSDeclaration.objects.get_or_create(client_module=cm)
-        cm.vehicules = cm.declaration.vehicules.all()
+        cm.declaration = (
+            TVSDeclaration.objects.filter(client_module=cm).first()
+            or declaration_vide(TVSDeclaration, client_module=cm)
+        )
+        cm.vehicules = TVSVehicule.objects.filter(declaration=cm.declaration.pk)
         cm.total_tvs = cm.declaration.total_tvs or ""
 
     return render(request, "tvs/tvs_gestion.html", {
@@ -2000,7 +2016,7 @@ def tvs_gestion(request, annee_id):
 @login_required
 def desdeb_saisie(request, client_module_id):
     cm = get_object_or_404(ClientModuleFiscal, id=client_module_id)
-    declaration, created = DESDEBDeclaration.objects.get_or_create(client_module=cm)
+    declaration = ligne_ou_brouillon(request, DESDEBDeclaration, client_module=cm)
 
     # Liste des mois + labels
     mois_labels = {
@@ -2087,7 +2103,7 @@ def desdeb_gestion(request, annee_id):
 
     for cm in cms:
         if not hasattr(cm, "desdeclaration"):
-            cm.desdeclaration, _ = DESDEBDeclaration.objects.get_or_create(client_module=cm)
+            cm.desdeclaration = declaration_vide(DESDEBDeclaration, client_module=cm)
 
         decl = cm.desdeclaration
 
@@ -2117,7 +2133,7 @@ def desdeb_gestion(request, annee_id):
 @login_required
 def dividendes_saisie(request, client_module_id):
     cm = get_object_or_404(ClientModuleFiscal, id=client_module_id)
-    declaration, created = DividendesDeclaration.objects.get_or_create(client_module=cm)
+    declaration = ligne_ou_brouillon(request, DividendesDeclaration, client_module=cm)
 
     def to_decimal(value):
         if not value:
@@ -2173,10 +2189,10 @@ def dividendes_gestion(request, annee_id):
         .prefetch_related("dividendes_declaration")
     )
 
-    # S'assurer que chaque CM a une déclaration
+    # Un client sans déclaration apparaît quand même, avec une ligne vide
     for cm in cms:
         if not hasattr(cm, "dividendes_declaration"):
-            cm.dividendes_declaration, _ = DividendesDeclaration.objects.get_or_create(client_module=cm)
+            cm.dividendes_declaration = declaration_vide(DividendesDeclaration, client_module=cm)
 
         # On prépare les champs supplémentaires pour le template
         decl = cm.dividendes_declaration
@@ -2210,7 +2226,7 @@ def dp_saisie(request, client_id):
     if client.archive:
         return redirect("client_archive_interdit")
 
-    declaration, created = DPDeclaration.objects.get_or_create(client=client)
+    declaration = ligne_ou_brouillon(request, DPDeclaration, client=client)
 
     if request.method == "POST":
         # Nouveaux champs
@@ -2239,10 +2255,10 @@ def dp_saisie(request, client_id):
 def dp_gestion(request):
     clients = Client.objects.filter(archive=False).order_by("nom")
 
-    # On s'assure que chaque client a un DP
+    # Un client sans DP apparaît quand même, avec une ligne vide
     for client in clients:
         if not hasattr(client, "dp"):
-            client.dp, _ = DPDeclaration.objects.get_or_create(client=client)
+            client.dp = DPDeclaration(client=client)
 
     return render(request, "dp/dp_gestion.html", {
         "clients": clients,

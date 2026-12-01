@@ -2,6 +2,19 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-01 · Refonte, phase 2b, push A2 (rien en base à l'ouverture)
+
+**Migration** : aucune.
+
+**Fait** (branche `refonte-phase-2b`)
+- Boutons passés en POST dans un tableau : couleur d'avant rétablie. Cause : `.table a { color: #000 !important }` (`base.css`) s'applique aux liens, pas aux boutons.
+- 24 pages ne créent et ne modifient plus rien à l'ouverture (`dossiers/brouillon.py`). La ligne est créée à « Enregistrer ».
+- Pages de gestion : un client sans déclaration apparaît avec une ligne vide et des statuts « blanc ».
+- Ouvrir la saisie d'un salarié dans un mois validé ne dévalide plus le mois.
+- Tests : `cabinet_compta/test_ouverture_sans_ecriture.py`. Suite complète : 172 tests, tous passés. `makemigrations --check` propre.
+
+**Reste à faire** : push B (découpage), puis phase 2c (clôture).
+
 ## 2026-12-01 · Refonte, phase 2b, push A1 (actions en POST et bugs)
 
 **Migration** : aucune.
