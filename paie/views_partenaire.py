@@ -4,6 +4,7 @@ from paie.models import Client, PaieMois, Salarie, VariablePaie
 from dossiers.models import NotificationPaie
 from django.utils import timezone
 from django.contrib import messages
+from django.views.decorators.http import require_POST
 from dossiers.notifications import (
     envoyer_notifications_bs,
     envoyer_notifications_dsn,
@@ -188,6 +189,7 @@ def partenaire_detail_salarie_mois(request, paie_mois_id, salarie_id):
 
 
 @login_required
+@require_POST
 def paie_bs_a_verifier(request, paie_id):
     paie = get_object_or_404(PaieMois, id=paie_id)
 
@@ -258,6 +260,7 @@ def partenaire_dsn_faite(request, paie_mois_id):
 
 
 @login_required
+@require_POST
 def notification_lue(request, notif_id):
     notif = get_object_or_404(NotificationPaie, id=notif_id)
     notif.lu_partenaire = True

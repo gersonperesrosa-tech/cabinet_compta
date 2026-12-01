@@ -305,8 +305,7 @@ class AdressesSignaleesTests(BaseAcces):
         chemins = (
             "/dossiers/notifications/emails/",
             f"/dossiers/seuils/{seuil.pk}/delete/",
-            f"/dossiers/suivi-comptable/save/{self.fiche_a.pk}/",
-            "/dossiers/test-email/",
+            f"/dossiers/suivi-comptable/{self.fiche_a.pk}/2026/",
             "/paie/cabinet/",
         )
         for user in (None, self.user_a, self.partenaire):
@@ -377,10 +376,10 @@ class PagesOuvertesTests(BaseAcces):
             {"primes": "100"},
         )
         self.assertEqual(VariablePaie.objects.get(salarie=self.salarie_a).primes, "100")
-        self.client.get(reverse("paie:client_valider_mois", args=[self.mois_a.pk]))
+        self.client.post(reverse("paie:client_valider_mois", args=[self.mois_a.pk]))
         self.mois_a.refresh_from_db()
         self.assertTrue(self.mois_a.client_valide)
-        self.client.get(reverse("paie:client_creer_mois_suivant"))
+        self.client.post(reverse("paie:client_creer_mois_suivant"))
         self.assertTrue(PaieMois.objects.filter(client=self.fiche_a, mois=11).exists())
 
     def test_partenaire(self):
@@ -396,7 +395,7 @@ class PagesOuvertesTests(BaseAcces):
     def test_partenaire_actions(self):
         self.client.force_login(self.partenaire)
         notif = NotificationPaie.objects.create(client=self.fiche_a, paie_mois=self.mois_a)
-        self.client.get(reverse("paie:notification_lue", args=[notif.pk]))
+        self.client.post(reverse("paie:notification_lue", args=[notif.pk]))
         notif.refresh_from_db()
         self.assertTrue(notif.lu_partenaire)
         for nom in ("partenaire_bs_a_verifier", "partenaire_bs_fait", "partenaire_dsn_faite"):
@@ -416,7 +415,6 @@ class CloisonnementClientTests(BaseAcces):
             reverse("paie:client_fiche_salarie", args=[self.salarie_b.pk]),
             reverse("paie:client_salarie_remunerations", args=[self.salarie_b.pk]),
             reverse("paie:client_mois_detail", args=[self.mois_b.pk]),
-            reverse("paie:client_valider_mois", args=[self.mois_b.pk]),
             reverse("paie:client_variables_salarie", args=[self.mois_b.pk, self.salarie_b.pk]),
             reverse("paie:client_variables_salarie", args=[self.mois_a.pk, self.salarie_b.pk]),
             reverse("paie:client_variables_salarie", args=[self.mois_b.pk, self.salarie_a.pk]),
@@ -425,6 +423,10 @@ class CloisonnementClientTests(BaseAcces):
             for methode in (self.client.get, self.client.post):
                 with self.subTest(chemin=chemin, methode=methode.__name__):
                     self.assertEqual(methode(chemin, {"primes": "999"}).status_code, 404)
+        # POST uniquement
+        valider = reverse("paie:client_valider_mois", args=[self.mois_b.pk])
+        self.assertEqual(self.client.get(valider).status_code, 405)
+        self.assertEqual(self.client.post(valider).status_code, 404)
         self.mois_b.refresh_from_db()
         self.assertFalse(self.mois_b.client_valide)
         self.assertFalse(VariablePaie.objects.exists())
@@ -471,7 +473,7 @@ class CloisonnementClientTests(BaseAcces):
 
     def test_cabinet_valide_un_mois(self):
         self.client.force_login(self.staff)
-        self.client.get(reverse("paie:client_valider_mois", args=[self.mois_b.pk]))
+        self.client.post(reverse("paie:client_valider_mois", args=[self.mois_b.pk]))
         self.mois_b.refresh_from_db()
         self.assertTrue(self.mois_b.client_valide)
 

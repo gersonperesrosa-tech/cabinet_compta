@@ -24,7 +24,6 @@ from .views import (
     todo_delete,
     subtask_add,
     subtask_toggle,
-    subtask_delete,
 
     # LOGIN
     CustomLoginView,
@@ -38,7 +37,6 @@ urlpatterns = [
     path("login/", CustomLoginView.as_view(), name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("mon-profil/", views.mon_profil, name="mon_profil"),
-    path("test-email/", views.test_email, name="test_email"),
 
 
     # ============================
@@ -125,7 +123,6 @@ urlpatterns = [
     # Sous-tâches
     path('todo/subtask/add/<int:todo_id>/', subtask_add, name='subtask_add'),
     path('todo/subtask/toggle/<int:subtask_id>/', subtask_toggle, name='subtask_toggle'),
-    path('todo/subtask/delete/<int:subtask_id>/', subtask_delete, name='subtask_delete'),
 
     # ============================
     # Notes clients
@@ -138,7 +135,6 @@ urlpatterns = [
 
     # Tags
     path("client/<int:client_id>/notes/add_tag/", views.add_tag, name="add_tag"),
-    path("tags/<int:tag_id>/delete/", views.delete_tag, name="delete_tag"),
 
     # Catégories
     path("client/<int:client_id>/notes/add_categorie/", views.add_categorie, name="add_categorie"),
@@ -148,8 +144,6 @@ urlpatterns = [
     path("clients/", views.liste_clients, name="liste_clients"),
     path("clients/ajouter/", views.ajouter_client, name="ajouter_client"),
     path("clients/archives/", views.archives_clients, name="archives_clients"),
-    path("clients/<int:client_id>/archiver/", views.archiver_client, name="archiver_client"),
-    path("clients/<int:client_id>/supprimer/", views.supprimer_client, name="supprimer_client"),
     path("clients/<int:client_id>/restaurer/", views.restaurer_client, name="restaurer_client"),
     path("client/<int:client_id>/", views.fiche_client, name="fiche_client"),
 
@@ -165,16 +159,6 @@ urlpatterns = [
     path('client/<int:client_id>/suivi-comptable/<int:annee>/', 
          views.suivi_comptable, 
          name='suivi_comptable'),
-
-    # Slidebar : formulaire AJAX
-    path('suivi-comptable/formulaire/<int:client_id>/', 
-         views.suivi_comptable_formulaire, 
-         name='suivi_comptable_formulaire'),
-
-    # Slidebar : sauvegarde AJAX
-    path('suivi-comptable/save/<int:client_id>/', 
-         views.suivi_comptable_save, 
-         name='suivi_comptable_save'),
 
     # ============================
     # Seuils

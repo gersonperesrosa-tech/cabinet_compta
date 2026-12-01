@@ -125,27 +125,7 @@ def ajouter_client(request):
 
 
 @login_required
-def archiver_client(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-
-    if not (request.user.is_staff or request.user.is_superuser):
-        return redirect("access_denied")
-
-    client.archive = True
-    client.save()
-
-    # ⭐ AUDIT
-    audit(
-        client=client,
-        user=request.user,
-        action=f"Cabinet : archivage du client {client.nom}",
-        metadata={"client_id": client.id}
-    )
-
-    return redirect('liste_clients')
-
-
-@login_required
+@require_POST
 def restaurer_client(request, client_id):
     client = get_object_or_404(Client, id=client_id)
 
@@ -167,25 +147,6 @@ def restaurer_client(request, client_id):
 
 
 @login_required
-def supprimer_client(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-
-    if not (request.user.is_staff or request.user.is_superuser):
-        return redirect("access_denied")
-
-    # ⭐ AUDIT
-    audit(
-        client=client,
-        user=request.user,
-        action=f"Cabinet : suppression du client {client.nom}",
-        metadata={"client_id": client.id}
-    )
-
-    client.delete()
-    return redirect('liste_clients')
-
-
-@login_required
 def archives_clients(request):
     clients = Client.objects.filter(archive=True).order_by("nom")
 
@@ -198,52 +159,6 @@ def archives_clients(request):
     )
 
     return render(request, 'dossiers/archives_clients.html', {'clients': clients})
-
-# ----------------------------------------------------
-#   SLIDEBAR : formulaire AJAX du suivi comptable
-# ----------------------------------------------------
-
-@login_required
-def suivi_comptable_formulaire(request, client_id):
-    suivi, created = SuiviComptable.objects.get_or_create(
-        client_id=client_id,
-        annee=2025
-    )
-
-    form = SuiviComptableForm(instance=suivi)
-
-    return render(request, "dossiers/suivi_comptable_formulaire.html", {
-        "form": form,
-        "client_id": client_id
-    })
-
-
-# ----------------------------------------------------
-#   SLIDEBAR : sauvegarde AJAX du suivi comptable
-# ----------------------------------------------------
-
-@require_POST
-def suivi_comptable_save(request, client_id):
-    suivi, created = SuiviComptable.objects.get_or_create(
-        client_id=client_id,
-        annee=2025
-    )
-
-    form = SuiviComptableForm(request.POST, instance=suivi)
-
-    if form.is_valid():
-        obj = form.save()
-
-        return JsonResponse({
-            "success": True,
-            "client_id": client_id,
-            "date_maj": obj.date_maj_compta.strftime("%d/%m/%Y") if obj.date_maj_compta else "–",
-            "dernier_mois_traite": obj.dernier_mois_traite or "–",
-            "saisi_par": obj.saisi_par or "–",
-            "verifie": "✔️" if obj.verifie else "❌",
-        })
-
-    return JsonResponse({"success": False, "errors": form.errors}, status=400)
 
 from decimal import Decimal
 
@@ -665,6 +580,7 @@ def tva_clients_module_ajouter(request, module_id):
 
 
 @login_required
+@require_POST
 def tva_clients_module_supprimer(request, client_annee_id):
     obj = get_object_or_404(TVAClientAnnee, id=client_annee_id)
     module_id = obj.module.id
@@ -898,7 +814,7 @@ def tva_historique_client(request, client_id, annee_id):
 
     if not tca:
         messages.warning(request, "Aucun module TVA n'est configuré pour cette année.")
-        return redirect("client_detail", client.id)
+        return redirect("fiche_client", client.id)
 
     # Récupération ou création de la déclaration TVA
     declaration, created = TVADeclaration.objects.get_or_create(
@@ -1041,6 +957,7 @@ def tva_gestion_ca3m(request):
 
 
 @login_required
+@require_POST
 def tva_valider_ca3m(request, annee_id):
     annee = get_object_or_404(TVAAnnee, id=annee_id)
 
@@ -1126,6 +1043,7 @@ def tva_gestion_ca3t(request):
     })
 
 @login_required
+@require_POST
 def tva_valider_ca3t(request, annee_id):
     annee = get_object_or_404(TVAAnnee, id=annee_id)
 
@@ -1203,6 +1121,7 @@ def tva_gestion_ca12(request):
     })
 
 @login_required
+@require_POST
 def tva_valider_ca12(request, annee_id):
     annee = get_object_or_404(TVAAnnee, id=annee_id)
 
@@ -1446,6 +1365,7 @@ def fiscal_clients_module(request, annee_id, module_id):
     })
 
 @login_required
+@require_POST
 def fiscal_supprimer_client_module(request, cm_id):
     cm = get_object_or_404(ClientModuleFiscal, id=cm_id)
     annee_id = cm.annee.id
@@ -2749,6 +2669,7 @@ def view_note(request, note_id):
 
 
 @login_required
+@require_POST
 def delete_note(request, note_id):
     note = get_object_or_404(ClientNote, id=note_id, user=request.user)
     client_id = note.client.id
@@ -2779,13 +2700,7 @@ def add_categorie(request, client_id):
 
 
 @login_required
-def delete_tag(request, tag_id):
-    tag = get_object_or_404(NoteTag, id=tag_id)
-    client_id = tag.client.id
-    tag.delete()
-    return redirect("client_notes", client_id=client_id)
-
-@login_required
+@require_POST
 def delete_categorie(request, cat_id):
     cat = get_object_or_404(NoteCategorie, id=cat_id)
     client_id = cat.client.id
@@ -2910,6 +2825,7 @@ def edit_user_note(request, note_id):
     })
 
 @login_required
+@require_POST
 def delete_user_note(request, note_id):
     note = get_object_or_404(UserNote, id=note_id, user=request.user)
     note.delete()
@@ -3000,6 +2916,7 @@ from dateutil.relativedelta import relativedelta
 import calendar
 
 @login_required
+@require_POST
 def todo_toggle(request, todo_id):
     todo = get_object_or_404(Todo, id=todo_id, user=request.user)
 
@@ -3044,6 +2961,7 @@ def todo_toggle(request, todo_id):
     return redirect("todo_list")
 
 @login_required
+@require_POST
 def todo_delete(request, todo_id):
     todo = get_object_or_404(Todo, id=todo_id, user=request.user)
     todo.delete()
@@ -3060,16 +2978,11 @@ def subtask_add(request, todo_id):
     return redirect("todo_list")
 
 @login_required
+@require_POST
 def subtask_toggle(request, subtask_id):
     subtask = get_object_or_404(SubTask, id=subtask_id, todo__user=request.user)
     subtask.done = not subtask.done
     subtask.save()
-    return redirect("todo_list")
-
-@login_required
-def subtask_delete(request, subtask_id):
-    subtask = get_object_or_404(SubTask, id=subtask_id, todo__user=request.user)
-    subtask.delete()
     return redirect("todo_list")
 
 @login_required
@@ -3099,6 +3012,7 @@ def todo_delete_multiple(request):
 
 
 @login_required
+@require_POST
 def notification_paie_lu(request, notif_id):
     notif = get_object_or_404(NotificationPaie, id=notif_id)
 
@@ -3108,24 +3022,6 @@ def notification_paie_lu(request, notif_id):
     )
 
     return JsonResponse({"status": "ok"})
-
-# ----------------------------------------------------
-#   TEST MAIL
-# ----------------------------------------------------
-
-
-from django.core.mail import send_mail
-from django.conf import settings
-
-def test_email(request):
-    send_mail(
-        subject="Test d'envoi d'email depuis ton SaaS",
-        message="Bravo Gerson, ton SMTP fonctionne 🎉",
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=["gerson.peres.rosa@gmail.com"],
-        fail_silently=False,
-    )
-    return HttpResponse("Email envoyé ! Vérifie ta boîte mail.")
 
 # ----------------------------------------------------
 #  CONFIGURATION DES MAILS A ENVOYER
@@ -3167,7 +3063,7 @@ def client_search(request):
     q = request.GET.get("q", "").strip()
 
     if not q:
-        return redirect("mon_espace")
+        return render(request, "dossiers/client_search.html", {"query": q})
 
     clients = Client.objects.filter(nom__icontains=q, archive=False)
 

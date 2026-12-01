@@ -37,13 +37,24 @@ Anciennes routes TVA, code lié aux modèles vides, puis migration `dossiers/002
 `TVAAnnee`, `TVAModule`, `TVAClientAnnee`, `TVADeclaration`, `ModuleFiscal`, `AnneeFiscale` et `ClientModuleFiscal` sont le système **actuel** : on n'y touche pas.
 
 ### Phase 2b · Découpage
-**En premier :** Lister toutes les vues qui modifient la base sur une requête GET, et les passer en POST ou les supprimer.
+Trois push, sans aucune migration :
+- **Push A1** (fait le 01/12/2026) : actions en POST, vues appelées par rien supprimées, bugs corrigés.
+- **Push A2** : les pages de consultation ne créent plus de ligne en base à l'ouverture. La ligne est créée à « Enregistrer ». Les pages de gestion affichent toujours tous les clients concernés, même sans déclaration.
+- **Push B** : `dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**. `cloture/views.py` n'est pas découpé (voir phase 2c).
 
-**Puis corriger deux bugs :**
-- `client_search` (recherche client) sans texte redirige vers `mon_espace`, une URL qui n'existe pas : la page plante.
-- `user_space/dashboard.html` : un script appelle `/dossiers/notification-paie-lu/…`, une adresse qui n'existe pas (le second appel, `/dossiers/notifications/paie/…/lu/`, existe).
+Laissés tels quels, par décision : les consultations inscrites au journal d'audit, et la déconnexion par lien (à revoir en phase 3).
 
-Ensuite : `dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**.
+### Phase 2c · Clôture réduite à deux écrans (juste après la 2b)
+Décision du cabinet, 01/12/2026. Rien n'est commencé.
+
+- Seuls deux écrans de clôture restent : le tableau expérimental et le Juridique.
+- Le tableau expérimental est renommé « Suivi Clôture » (titre, menu, textes). Retirer le sous-titre « Espace de test indépendant… » et le badge « Prêt ». Ses données sont conservées intégralement.
+- Supprimés avec leurs données : Révision, Plaquettes/Liasses, Déclarations, Mission, CA12 et IS/CI de la clôture (ModuleCA12, ModuleISCI ; ces colonnes existent déjà dans Suivi Clôture), et la vue globale.
+- Le Juridique sera refait en tableau de type tableur, sur le modèle de Suivi Clôture.
+
+À régler aussi en 2c :
+- `ClientArchiveMiddleware` prend tout `module_id` d'une adresse pour une fiche Révision (puis Plaquettes, CA12…), même sur les pages Juridique, Mission, TVA et fiscal. Il peut viser le mauvais client : refuser un enregistrement à tort, ou laisser modifier un client archivé.
+- Le groupe 3 de la 2b (push A2) aura déjà corrigé le tableau expérimental, qui ne créera plus de lignes à l'ouverture.
 
 ### Phase 3 · Thème unique
 CSS maison, police hébergée localement, un seul layout de base décliné en cabinet / client / partenaire, `docs/theme.md`.
@@ -84,7 +95,7 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `data/clients.csv` reste dans l'historique git. Décision : on ne réécrit pas l'historique.
 
 ### Comportement
-- `ClientArchiveMiddleware` écrit en base (`client.save()` sur `module_paie`) à chaque requête qui touche un client archivé, même en GET.
+- `ClientArchiveMiddleware` met `module_paie` à faux quand on ouvre un client archivé qui l'a encore, même en GET. Une seule écriture par client, limitée à ce champ depuis la phase 2b. Gardé par décision.
 
 ### Repéré pendant la phase 0
 - `cabinet_compta/context_processors.py` compare les groupes « Client » et « Partenaire » en respectant la casse, alors que `acces.py` l'ignore.
@@ -94,7 +105,6 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 
 ### Repéré pendant la phase 2a
 - `tva_franchise` et `tva_exoneres` : aucune page n'y mène.
-- `dossiers/static/js/dashboard.js` n'est chargé par aucune page.
 - Copies de `tva_admin.js` et `tva_admin.css` encore dans `staticfiles/` (à régler avec ce dossier).
 - Après la migration, les types de contenu et permissions des modèles supprimés restent en base (comportement normal de Django). Ils ne gênent pas : l'export les retire.
 

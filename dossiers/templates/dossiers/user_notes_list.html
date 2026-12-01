@@ -55,9 +55,11 @@
                             <a href="{% url 'edit_user_note' note.id %}" class="btn btn-sm btn-outline-secondary">
                                 Modifier
                             </a>
-                            <a href="{% url 'delete_user_note' note.id %}" class="btn btn-sm btn-outline-danger">
-                                Supprimer
-                            </a>
+                            <form method="post" action="{% url 'delete_user_note' note.id %}" class="d-inline m-0 ms-2"
+                                  onsubmit="return confirm('Supprimer cette note ?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                            </form>
                         </div>
                     </div>
 

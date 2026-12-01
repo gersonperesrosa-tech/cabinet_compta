@@ -129,11 +129,11 @@
                 Modifier
             </a>
 
-            <a href="{% url 'paie:cabinet_supprimer_salarie' s.id %}"
-               class="btn btn-sm btn-outline-danger"
-               onclick="return confirm('Supprimer ce salarié ?');">
-                Supprimer
-            </a>
+            <form method="post" action="{% url 'paie:cabinet_supprimer_salarie' s.id %}" class="d-inline m-0 ms-2"
+                  onsubmit="return confirm('Supprimer ce salarié ? Ses variables de paie seront supprimées.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+            </form>
         </td>
 
     </tr>

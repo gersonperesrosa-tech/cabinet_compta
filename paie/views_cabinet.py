@@ -2,6 +2,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.contrib import messages
+from django.views.decorators.http import require_POST
 
 from .models import Client, Salarie, PaieMois, VariablePaie
 from dossiers.notifications import envoyer_notifications_bs_verifie
@@ -126,6 +127,7 @@ def sortie_salarie(request, salarie_id):
 
 
 @login_required
+@require_POST
 def supprimer_salarie(request, salarie_id):
     salarie = get_object_or_404(Salarie, id=salarie_id)
     client = salarie.client
@@ -386,6 +388,7 @@ def cabinet_suivi_annuel(request):
 # ----------------------------------------------------
 
 @login_required
+@require_POST
 def creer_mois_paie(request, client_id):
     client = get_object_or_404(Client, id=client_id)
 
@@ -411,6 +414,7 @@ def creer_mois_paie(request, client_id):
 
 
 @login_required
+@require_POST
 def creer_mois_suivant(request, client_id):
     client = get_object_or_404(Client, id=client_id)
 
@@ -515,6 +519,7 @@ def valider_mois_client(request, paie_mois_id):
 
 
 @login_required
+@require_POST
 def devalider_mois(request, paie_mois_id):
     paie_mois = get_object_or_404(PaieMois, id=paie_mois_id)
 
@@ -565,6 +570,7 @@ def liste_mois_client(request, client_id):
 from dossiers.notifications import envoyer_relance_client
 
 @login_required
+@require_POST
 def relancer_mois_client(request, paie_mois_id):
     mois = get_object_or_404(PaieMois, id=paie_mois_id)
 
@@ -592,6 +598,7 @@ def relancer_mois_client(request, paie_mois_id):
 # ----------------------------------------------------
 
 @login_required
+@require_POST
 def forcer_validation_mois(request, paie_mois_id):
     paie_mois = get_object_or_404(PaieMois, id=paie_mois_id)
 
@@ -635,6 +642,7 @@ def forcer_validation_mois(request, paie_mois_id):
 from dossiers.notifications import envoyer_notifications_paie
 
 @login_required
+@require_POST
 def valider_pour_client(request, paie_mois_id):
     mois = get_object_or_404(PaieMois, id=paie_mois_id)
 
@@ -662,6 +670,7 @@ def valider_pour_client(request, paie_mois_id):
 
 
 @login_required
+@require_POST
 def paie_bs_verifie_par_cabinet(request, paie_id):
     paie = get_object_or_404(PaieMois, id=paie_id)
 

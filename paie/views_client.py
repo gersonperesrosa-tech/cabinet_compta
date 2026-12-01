@@ -2,6 +2,7 @@ from functools import wraps
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from paie.models import PaieMois, Salarie, VariablePaie
 from dossiers.models import NotificationPaie
 from dossiers.notifications import envoyer_notifications_paie
@@ -282,16 +283,25 @@ def variables_salarie(request, mois_id, salarie_id):
 from django.utils import timezone
 
 
+def _marquer_valide(mois):
+    """Valide le mois. Faux s'il l'était déjà (double envoi) : il n'y a alors rien à faire."""
+    mois.client_valide = True
+    mois.date_validation_client = timezone.now()
+    return PaieMois.objects.filter(pk=mois.pk, client_valide=False).update(
+        client_valide=True, date_validation_client=mois.date_validation_client,
+    ) == 1
+
+
 @login_required
 @fiche_client_requise_sauf_cabinet
+@require_POST
 def valider_mois(request, mois_id):
 
     # ADMIN → accès total
     if est_cabinet(request.user):
         mois = get_object_or_404(PaieMois, id=mois_id)
-        mois.client_valide = True
-        mois.date_validation_client = timezone.now()
-        mois.save()
+        if not _marquer_valide(mois):
+            return redirect("paie:client_mois_detail", mois_id=mois.id)
 
         NotificationPaie.objects.create(
             client=mois.client,
@@ -314,9 +324,8 @@ def valider_mois(request, mois_id):
     client = request.user.client
     mois = get_object_or_404(PaieMois, id=mois_id, client=client)
 
-    mois.client_valide = True
-    mois.date_validation_client = timezone.now()
-    mois.save()
+    if not _marquer_valide(mois):
+        return redirect("paie:client_mois_detail", mois_id=mois.id)
 
     NotificationPaie.objects.create(
         client=mois.client,
@@ -341,6 +350,7 @@ def valider_mois(request, mois_id):
 
 @login_required
 @fiche_client_requise
+@require_POST
 def creer_mois_suivant(request):
     client = request.user.client
 

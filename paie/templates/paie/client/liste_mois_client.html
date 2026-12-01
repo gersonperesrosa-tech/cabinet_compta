@@ -10,10 +10,10 @@
             Mois de paie – {{ client.nom }}
         </h1>
 
-<a href="{% url 'paie:client_creer_mois_suivant' %}" 
-   class="btn btn-primary">
-    + Créer le mois suivant
-</a>
+<form method="post" action="{% url 'paie:client_creer_mois_suivant' %}" class="m-0">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">+ Créer le mois suivant</button>
+</form>
 
     </div>
 

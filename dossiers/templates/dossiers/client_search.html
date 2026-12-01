@@ -6,9 +6,15 @@
 
 <div class="container py-4">
 
-    <h3 class="mb-3">Résultats pour : "{{ query }}"</h3>
+    {% if query %}
+        <h3 class="mb-3">Résultats pour : "{{ query }}"</h3>
+    {% else %}
+        <h3 class="mb-3">Recherche d'un client</h3>
+    {% endif %}
 
-    {% if clients %}
+    {% if not query %}
+        <em>Saisissez un nom de client.</em>
+    {% elif clients %}
         <ul class="list-group">
             {% for c in clients %}
             <a href="{% url 'client_hub' c.id %}" class="list-group-item list-group-item-action">

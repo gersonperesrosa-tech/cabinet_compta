@@ -70,10 +70,10 @@
                     {{ notif.date|date:"d/m/Y H:i" }}
                 </span>
 
-                <a href="{% url 'paie:notification_lue' notif.id %}"
-                   class="btn btn-sm btn-outline-success">
-                    ✓ Lu
-                </a>
+                <form method="post" action="{% url 'paie:notification_lue' notif.id %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-success">✓ Lu</button>
+                </form>
 
             </div>
 

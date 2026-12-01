@@ -42,10 +42,11 @@
                     <td>{{ client.periodicite|default_if_none:"" }}</td>
 
                     <td>
-                        <a href="{% url 'restaurer_client' client.id %}"
-                           class="btn btn-sm btn-outline-success text-white">
-                            Restaurer
-                        </a>
+                        <form method="post" action="{% url 'restaurer_client' client.id %}" class="d-inline m-0"
+                              onsubmit="return confirm('Restaurer ce client ?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success text-white">Restaurer</button>
+                        </form>
                     </td>
                 </tr>
                 {% endfor %}

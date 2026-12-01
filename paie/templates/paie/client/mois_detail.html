@@ -19,10 +19,11 @@
     <div class="d-flex align-items-center gap-2">
 
         {% if not mois.client_valide %}
-        <a href="{% url 'paie:client_valider_mois' mois.id %}"
-           class="btn btn-success">
-            Valider le mois
-        </a>
+        <form method="post" action="{% url 'paie:client_valider_mois' mois.id %}" class="m-0"
+              onsubmit="return confirm('Valider ce mois ? Vous ne pourrez plus modifier les variables.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">Valider le mois</button>
+        </form>
         {% endif %}
 
         <a href="{% url 'paie:client_liste_mois' %}" class="btn btn-outline-secondary">

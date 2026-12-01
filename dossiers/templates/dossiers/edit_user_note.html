@@ -23,7 +23,11 @@
         <h3>Modifier la note</h3>
 
         <div class="d-flex gap-2">
-            <a href="{% url 'delete_user_note' note.id %}" class="btn btn-danger">Supprimer</a>
+            <form method="post" action="{% url 'delete_user_note' note.id %}" class="m-0"
+                  onsubmit="return confirm('Supprimer cette note ?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Supprimer</button>
+            </form>
             <a href="{% url 'user_notes' %}" class="btn btn-outline-secondary">Retour</a>
         </div>
     </div>

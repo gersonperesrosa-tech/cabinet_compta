@@ -11,10 +11,10 @@
             Mois de paie – {{ client.nom }}
         </h1>
 
-<a href="{% url 'paie:cabinet_creer_mois_suivant' client.id %}" 
-                       class="btn btn-sm btn-primary">
-                        + Créer le mois suivant
-                    </a>
+<form method="post" action="{% url 'paie:cabinet_creer_mois_suivant' client.id %}" class="m-0">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-sm btn-primary">+ Créer le mois suivant</button>
+</form>
         <a href="{% url 'paie:cabinet_clients_paie' %}" class="btn btn-outline-secondary">
             ← Retour aux clients Paie
         </a>
@@ -160,36 +160,36 @@
     </a>
 
     {% if m.bs_fait or m.dsn_faite or m.client_valide %}
-        <a href="{% url 'paie:devalider_mois' m.id %}"
-           class="btn btn-sm btn-outline-danger"
-           onclick="return confirm('Dévalider ce mois ? Le client pourra modifier les variables.');">
-            Dévalider
-        </a>
+        <form method="post" action="{% url 'paie:devalider_mois' m.id %}" class="d-inline m-0 ms-2"
+              onsubmit="return confirm('Dévalider ce mois ? Le client pourra modifier les variables.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">Dévalider</button>
+        </form>
     {% endif %}
 
     {% if not m.bs_fait or not m.dsn_faite %}
-        <a href="{% url 'paie:forcer_validation_mois' m.id %}"
-           class="btn btn-sm btn-outline-warning"
-           onclick="return confirm('Forcer la validation BS + DSN pour ce mois à la place du partenaire ?');">
-            Forcer validation
-        </a>
+        <form method="post" action="{% url 'paie:forcer_validation_mois' m.id %}" class="d-inline m-0 ms-2"
+              onsubmit="return confirm('Forcer la validation BS + DSN pour ce mois à la place du partenaire ?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-warning">Forcer validation</button>
+        </form>
     {% endif %}
 
 {% if not m.client_valide %}
-    <a href="{% url 'paie:valider_pour_client' m.id %}"
-       class="btn btn-sm btn-outline-success"
-       onclick="return confirm('Valider ce mois pour le client ? Cela enverra les notifications comme si le client avait validé.');">
-        Valider pour le client
-    </a>
+    <form method="post" action="{% url 'paie:valider_pour_client' m.id %}" class="d-inline m-0 ms-2"
+          onsubmit="return confirm('Valider ce mois pour le client ? Cela enverra les notifications comme si le client avait validé.');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-success">Valider pour le client</button>
+    </form>
 {% endif %}
 
 
     {% if not m.client_valide %}
-        <a href="{% url 'paie:relancer_mois_client' m.id %}"
-           class="btn btn-sm btn-outline-info"
-           onclick="return confirm('Envoyer une relance au client pour ce mois ?');">
-            Relancer
-        </a>
+        <form method="post" action="{% url 'paie:relancer_mois_client' m.id %}" class="d-inline m-0 ms-2"
+              onsubmit="return confirm('Envoyer une relance au client pour ce mois ?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-info">Relancer</button>
+        </form>
     {% endif %}
 
 </td>

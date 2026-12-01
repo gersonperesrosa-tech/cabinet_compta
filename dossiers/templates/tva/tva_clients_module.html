@@ -51,10 +51,11 @@
                             </a>
                         {% endif %}
 
-                        <a href="{% url 'tva_clients_module_supprimer' c.id %}"
-                           class="btn btn-sm btn-outline-danger">
-                            Retirer
-                        </a>
+                        <form method="post" action="{% url 'tva_clients_module_supprimer' c.id %}" class="m-0"
+                              onsubmit="return confirm('Retirer ce client du module TVA ? Ses déclarations TVA de ce module seront supprimées.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
+                        </form>
 
                     </td>
                 </tr>

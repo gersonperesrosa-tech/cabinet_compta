@@ -230,7 +230,7 @@
                     </div>
 
                     <button class="btn btn-sm btn-outline-success"
-                            onclick="marquerNotificationLu({{ n.id }})">
+                            onclick="marquerNotificationLu({{ n.id }}, '{% url 'notification_paie_lu' n.id %}')">
                         ✓ Lu
                     </button>
 
@@ -249,8 +249,8 @@
 </div>
 
 <script>
-function marquerNotificationLu(id) {
-    fetch(`/dossiers/notification-paie-lu/${id}/`, {
+function marquerNotificationLu(id, url) {
+    fetch(url, {
         method: "POST",
         headers: {
             "X-CSRFToken": "{{ csrf_token }}"
@@ -260,7 +260,10 @@ function marquerNotificationLu(id) {
     .then(data => {
         if (data.status === "ok") {
             const li = document.getElementById(`notif-${id}`);
-            if (li) li.remove();
+            if (!li) return;
+            li.style.transition = "opacity 0.3s";
+            li.style.opacity = "0";
+            setTimeout(() => li.remove(), 300);
         }
     });
 }
@@ -478,22 +481,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
-
-<script>
-function marquerNotificationLu(id) {
-    fetch(`/dossiers/notifications/paie/${id}/lu/`)
-        .then(response => response.json())
-        .then(data => {
-            if (data.status === "ok") {
-                const item = document.getElementById(`notif-${id}`);
-                item.style.transition = "opacity 0.3s";
-                item.style.opacity = "0";
-                setTimeout(() => item.remove(), 300);
-            }
-        });
-}
-</script>
-
 
 <!-- JS anti-ouverture -->
 <script>

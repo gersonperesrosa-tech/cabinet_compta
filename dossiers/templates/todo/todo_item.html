@@ -3,13 +3,16 @@
     <div class="d-flex align-items-center gap-3">
 
         <!-- Checkbox -->
-        <a href="{% url 'todo_toggle' todo.id %}" class="text-decoration-none">
-            {% if todo.done %}
+        <form method="post" action="{% url 'todo_toggle' todo.id %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link p-0 text-decoration-none" style="font-size: inherit; line-height: inherit;">
+                {% if todo.done %}
                 ✔️
-            {% else %}
+                {% else %}
                 ⬜
-            {% endif %}
-        </a>
+                {% endif %}
+            </button>
+        </form>
 
         <div>
             <strong>{{ todo.title }}</strong>
@@ -29,9 +32,10 @@
                 <ul class="mt-2 small">
                     {% for sub in todo.subtasks.all %}
                         <li>
-                            <a href="{% url 'subtask_toggle' sub.id %}">
-                                {% if sub.done %}✔️{% else %}⬜{% endif %}
-                            </a>
+                            <form method="post" action="{% url 'subtask_toggle' sub.id %}" class="d-inline m-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-link p-0 text-decoration-none" style="font-size: inherit; line-height: inherit;">{% if sub.done %}✔️{% else %}⬜{% endif %}</button>
+                            </form>
                             {{ sub.title }}
                         </li>
                     {% endfor %}
@@ -42,7 +46,11 @@
 
     <div class="d-flex gap-2">
         <a href="{% url 'todo_edit' todo.id %}" class="btn btn-sm btn-outline-secondary">Modifier</a>
-        <a href="{% url 'todo_delete' todo.id %}" class="btn btn-sm btn-outline-danger">Supprimer</a>
+        <form method="post" action="{% url 'todo_delete' todo.id %}" class="m-0"
+              onsubmit="return confirm('Supprimer cette tâche ?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+        </form>
     </div>
 
 </li>

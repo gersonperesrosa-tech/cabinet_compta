@@ -83,7 +83,11 @@
                 {% for cat in categories %}
                     <span class="badge bg-secondary">
                         {{ cat.nom }}
-                        <a href="{% url 'delete_categorie' cat.id %}" class="text-white ms-1">×</a>
+                        <form method="post" action="{% url 'delete_categorie' cat.id %}" class="d-inline m-0"
+                              onsubmit="return confirm('Supprimer cette catégorie ?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-link text-white text-decoration-none p-0 ms-1" style="font-size: inherit; line-height: 1;" title="Supprimer">×</button>
+                        </form>
                     </span>
                 {% endfor %}
             </div>
@@ -162,8 +166,11 @@
                                     <a href="{% url 'edit_note' note.id %}"
                                        class="btn btn-sm btn-outline-secondary">Éditer</a>
 
-                                    <a href="{% url 'delete_note' note.id %}"
-                                       class="btn btn-sm btn-outline-danger">Supprimer</a>
+                                    <form method="post" action="{% url 'delete_note' note.id %}" class="d-inline m-0 ms-2"
+                                          onsubmit="return confirm('Supprimer cette note ?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                    </form>
                                 </div>
                             </div>
 

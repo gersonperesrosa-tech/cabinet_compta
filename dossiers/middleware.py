@@ -80,10 +80,10 @@ class ClientArchiveMiddleware:
         # 🔥 Désactiver automatiquement la paie
         if client.module_paie:
             client.module_paie = False
-            client.save()
+            client.save(update_fields=["module_paie"])
 
-        # 🔥 Bloquer toute modification (POST)
-        if request.method == "POST":
+        # 🔥 Bloquer toute modification (POST), sauf la restauration du client
+        if request.method == "POST" and resolver.view_name != "restaurer_client":
             return redirect("client_archive_interdit")
 
         return self.get_response(request)

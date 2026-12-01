@@ -76,11 +76,11 @@
                             {% endif %}
 
                             {# Bouton RETIRER #}
-                            <a href="{% url 'fiscal_supprimer_client_module' cm.id %}"
-                               class="btn btn-sm btn-outline-danger"
-                               onclick="return confirm('Retirer ce client du module ?');">
-                                Retirer
-                            </a>
+                            <form method="post" action="{% url 'fiscal_supprimer_client_module' cm.id %}" class="d-inline m-0 ms-2"
+                                  onsubmit="return confirm('Retirer ce client du module ? Sa déclaration sera supprimée.');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
+                            </form>
 
 
                         </td>

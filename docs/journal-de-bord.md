@@ -2,6 +2,20 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-01 · Refonte, phase 2b, push A1 (actions en POST et bugs)
+
+**Migration** : aucune.
+
+**Fait** (branche `refonte-phase-2b`)
+- 22 actions qui modifiaient la base par un simple lien passent en POST : formulaire, jeton CSRF, confirmation pour les suppressions, les restaurations et les validations par le client. Les 3 `tva_valider_*`, qui plantaient en GET, aussi.
+- Vues appelées par rien supprimées : `supprimer_client`, `archiver_client`, `delete_tag`, `subtask_delete`, `suivi_comptable_formulaire`, `suivi_comptable_save`, `test_email`, plus `dashboard.js` et le template.
+- `ClientArchiveMiddleware` : exception pour `restaurer_client` (sinon plus aucune restauration possible), écriture limitée à `module_paie`.
+- Valider un mois déjà validé (page client) ne fait plus rien : ni notification ni e-mail en double.
+- Bugs : recherche vide, bouton « ✓ Lu » du tableau de bord, `client_detail` dans l'historique TVA.
+- Tests : `cabinet_compta/test_actions_post.py`. Suite complète : 154 tests, tous passés. `makemigrations --check` propre.
+
+**Reste à faire** : push A2 (ne rien créer à l'ouverture des pages), puis push B (découpage), puis phase 2c (clôture).
+
 ## 2026-12-01 · Refonte, phase 2a (restes de la phase 1, modèles vides)
 
 **Fait, push 1 : code** (branche `refonte-phase-2a`, aucune migration)
