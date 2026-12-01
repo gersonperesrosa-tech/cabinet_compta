@@ -7,7 +7,7 @@ Deux objectifs : nettoyer le code, puis donner un nouveau thème visuel. Les rè
 ### Phase 0 · Fondations (faite le 30/11/2026)
 Documentation, page « État des données », export de sauvegarde. Aucun comportement, modèle, URL ni réglage existant modifié.
 
-### Phase 1 · Nettoyage sûr
+### Phase 1 · Nettoyage sûr (faite le 01/12/2026)
 
 **En premier :** Nettoyage des anciennes lignes AuditLog contenant des mots de passe en clair (migration de données, accord explicite requis, à faire après le téléchargement d'une sauvegarde).
 
@@ -56,10 +56,10 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `STATICFILES_STORAGE` est ignoré par Django 6 : à remplacer par `STORAGES`.
 - `STATIC_ROOT = "static"`, dossier qui est aussi dans `.gitignore`.
 - Dossier `staticfiles/` commité.
-- `render.yaml` et `CSRF_TRUSTED_ORIGINS` (Render) obsolètes.
+- `CSRF_TRUSTED_ORIGINS` (Render) obsolète.
 - `ALLOWED_HOSTS = ["*"]`.
 - Conflit de nom des templatetags `custom_tags` entre `dossiers` et `paie`.
-- `check_columns.py` et `_init_py` à la racine.
+- `data/clients.csv` reste dans l'historique git. Décision : on ne réécrit pas l'historique.
 
 ### Comportement
 - `ClientArchiveMiddleware` écrit en base (`client.save()` sur `module_paie`) à chaque requête qui touche un client archivé, même en GET.
@@ -68,8 +68,22 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `cabinet_compta/context_processors.py` compare les groupes « Client » et « Partenaire » en respectant la casse, alors que `acces.py` l'ignore.
 - `administration/views.py` : imports répétés et trois fonctions identiques pour vérifier le superutilisateur (`admin_required`, `is_admin`, `is_superadmin`).
 - `CLAUDE.md` cite des fichiers `prompts/*.md` qui ne sont pas dans le dépôt.
-- `periodicite.csv` est commité à la racine : à vérifier (encore utile ?).
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
+
+### Repéré pendant la phase 1
+Pages déjà cassées, non modifiées :
+- `/client/<id>/tva/<année>/` et la page IS d'un client (`dossiers/tva.html`, `dossiers/is.html`) héritent de `dossiers/base.html`, qui n'existe pas.
+- `dossiers.views.cloture_annees` et `cloture_clients` (ancienne clôture) appellent des templates absents.
+- `paie/client/mois_verrouille.html` n'existe pas.
+
+Restes de l'ancien système TVA, à décider :
+- Les routes `tva_ca3m_formulaire`, `tva_ca3m_save`, `tva_ca3t_popup`, `tva_ca3t_save`, `tva_ca12_popup`, `tva_ca12_save` et les trois `*_creer_annee_suivante` ne sont plus appelées par aucune page, mais elles **écrivent en base**.
+- Quatre d'entre elles redirigent vers `/tva/ca3m/`, `/tva/ca3t/` ou `/tva/ca12/`, supprimées.
+
+Autres :
+- `notes/partials/notes_list.html` n'est plus inclus nulle part.
+- CSS du Kanban encore présent dans `base.css` (partira avec le nouveau thème).
+- La commande `import_clients` est conservée.
 
 ## Sauvegarde : ce qu'il faut savoir
 

@@ -23,7 +23,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 - Langue `fr`, fuseau `Europe/Paris`.
 - Apps :
   - `cabinet_compta/` : settings, urls racine, context processors (rôle utilisateur, dernière année de clôture).
-  - `dossiers/` : le cœur, très gros (`views.py` ≈ 4 600 lignes, `models.py` ≈ 1 600). Clients, comptable, fiscal, notes, kanban, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
+  - `dossiers/` : le cœur, très gros (`views.py` ≈ 3 900 lignes, `models.py` ≈ 1 600). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
   - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
   - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
   - `cloture/` : années de clôture et 7 modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, Juridique) + un tableau expérimental.
@@ -34,7 +34,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 ## Déploiement
 
 - **Un `git push` sur `main` met en production.** Le workflow `.github/workflows/deploy.yml` se connecte en SSH au serveur du prestataire et lance `/var/www/deploy_cabinet_compta.sh` (script côté serveur, non visible dans le dépôt). Gerson n'a accès qu'au dépôt GitHub.
-- `render.yaml` est un reste de l'ancien hébergement Render. Il lançait `migrate` à chaque build. Il faut considérer que le script du serveur fait pareil : **toute migration poussée s'applique à la base de production**.
+- Il faut considérer que le script du serveur lance `migrate` (c'était le cas de l'ancien hébergement Render) : **toute migration poussée s'applique à la base de production**.
 - Variables d'environnement : `DATABASE_URL`, `SECRET_KEY`, `DEBUG`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` (fichier `.env` en local, jamais commité).
 
 ## Lancer en local
@@ -56,7 +56,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
    - **Le push déclenche `migrate` en production : une migration poussée est une migration exécutée.** Montrer le fichier de migration avant de continuer, et rappeler à Gerson de **sauvegarder la base de prod avant de pousser**.
 2. **Discuter avant de coder.** Gerson aime parler du sujet d'abord. Pour un changement non trivial, propose un plan (mode plan) et attends sa validation.
 3. **Accès** : le contrôle passe par `cabinet_compta/acces.py` (fermé par défaut). Toute nouvelle URL ouverte aux clients ou aux partenaires doit y être ajoutée, **avec un test**.
-4. **Git** : tu peux faire le commit. **Tu ne pousses jamais.**
+4. **Git** : tu peux faire le commit. **Tu ne pousses jamais.** Jamais de réécriture d'historique ni de `push --force` sur `main` (le serveur du prestataire se met à jour par git et Gerson n'y a pas accès).
 5. Les suppressions dans l'interface se font en **POST + CSRF + confirmation**, jamais via un lien GET.
 6. Pas de nouveau CSS global. Si besoin, un bloc `<style>` local au template avec des classes préfixées (ex. `fs-` pour la facturation sociale).
 7. **Éviter les modales et les éléments superposés** (voir z-index plus bas). Préférer un panneau qui s'ouvre sous la ligne, et l'attribut HTML `title` pour les infobulles.
@@ -68,13 +68,15 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 - Code décousu, fait avec plusieurs IA : **beaucoup de doublons** et de code obsolète.
 - `dossiers/views.py` et `dossiers/models.py` sont énormes et mélangent tout.
 - **Doublons de modèles** : `ClotureAnnee` et `ClotureClient` existent dans `dossiers` (anciens, ne pas toucher sans décision) ET dans `cloture` (utilisés).
-- Doublons de templates TVA (`dossiers/templates/tva/` et `dossiers/templates/dossiers/tva/`), fichiers « old » encore présents (`ca3m - old.html`, `fiche_client old.html`, `base old.css`…), fichiers isolés à la racine (`check_columns.py`, `_init_py`).
+- Anciennes pages TVA : des templates restent dans `dossiers/templates/tva/` et `dossiers/templates/dossiers/tva/`, et des routes de l'ancien système sont encore là (voir `docs/refonte.md`).
 - Dossier `staticfiles/` commité alors que `STATIC_ROOT` pointe vers `static/` (ignoré par git).
 - **CSS énorme et conflictuel** (`base.css` ≈ 1 400 lignes, `dashboard.css`) : certaines pages s'affichent mal.
 - **z-index de 9999 à 99999 un peu partout** : les modales, dropdowns et tooltips se chevauchent ou passent dessous. D'où la règle 7.
-- **Anciens mots de passe en clair dans `AuditLog`** : jusqu'au 30/11/2026, le journal d'audit enregistrait les mots de passe saisis (connexion, changement, création de compte). Ils sont masqués depuis, mais les anciennes lignes restent en base. Nettoyage à décider avec Gerson (modification de données = accord explicite). Prévu en tête de la phase 1 ; la page « État des données » en donne le nombre.
+- **Anciens mots de passe dans `AuditLog`** : masqués par la migration `dossiers/0027` (phase 1). Après la mise en production, la page « État des données » doit en afficher 0. Les anciennes sauvegardes de la base les contiennent encore en clair.
+- **Kanban** : pages supprimées en phase 1. Les 4 modèles et leurs données restent jusqu'à la phase 5.
+- **`data/clients.csv`** (noms de clients) n'est plus suivi par git depuis la phase 1, mais reste dans l'historique.
 - **`Client.user` est toujours en `on_delete=CASCADE`** (comme notes, kanban, todo) : seul le blocage de `cabinet_compta/suppression_utilisateur.py` empêche la perte du dossier client quand on supprime un compte. Ne pas le retirer tant que les `on_delete` ne sont pas revus (migration à décider avec Gerson).
-- Beaucoup d'autres suppressions se font encore par simple lien (clients, salariés, notes, kanban, todo, retraits TVA/fiscal), et le client valide son mois par un lien GET.
+- Beaucoup d'autres suppressions se font encore par simple lien (clients, salariés, notes, todo, retraits TVA/fiscal), et le client valide son mois par un lien GET.
 - `paie/client/mois_verrouille.html` n'existe pas : ouvrir les variables d'un mois déjà validé plante.
 - **Facturation sociale, coût standard à 0** : la migration `0002` (30/09/2026) a créé `cout_prestataire_standard_snapshot` avec la valeur 0 pour les lignes déjà existantes. En mode standard, `_appliquer_ligne_groupee` remplace le coût enregistré par ce snapshot : réenregistrer un ancien mois via la Saisie remet ces coûts à 0. L'écran de Saisie affiche un avertissement ⚠ sur ces lignes. Correction à décider avec Gerson (modification de données = accord explicite).
 
