@@ -71,12 +71,19 @@ class RefusTests(TestCase):
                 self.assertRedirects(reponse, reverse(accueil), fetch_redirect_response=False)
         self.assert_aucun_export()
 
-    def test_lien_du_menu_reserve_aux_superutilisateurs(self):
+    def test_lien_dans_le_tableau_de_bord_seulement(self):
         lien = f'href="{reverse("etat_donnees")}"'
+        tableau = reverse("admin_dashboard")
+
         self.client.force_login(self.staff)
         self.assertNotContains(self.client.get(reverse("mon_profil")), lien)
+        reponse = self.client.get(tableau)
+        self.assertEqual(reponse.status_code, 302)
+
         self.client.force_login(User.objects.create_superuser("super", password="x"))
-        self.assertContains(self.client.get(reverse("mon_profil")), lien)
+        self.assertContains(self.client.get(tableau), lien)
+        # Le menu latéral ne contient plus le lien
+        self.assertNotContains(self.client.get(reverse("mon_profil")), lien)
 
 
 class PageEtExportTests(TestCase):
