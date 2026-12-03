@@ -311,6 +311,30 @@ class DeuxTableauxTests(TestCase):
         self.assertEqual(reponse.json()["statut_code"], "termine")
 
 
+class MenuClotureTests(TestCase):
+    ANCIENNES_PAGES = (
+        "gestion_revisions", "gestion_plaquettes_liasse", "gestion_ca12", "gestion_isci",
+        "gestion_declarations", "gestion_mission", "gestion_juridique", "gestion_globale_cloture",
+    )
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("cabinet", is_staff=True))
+        ClotureAnnee.objects.create(annee=2026)
+
+    def test_menu_avec_suivi_cloture_et_juridique_seulement(self):
+        page = self.client.get(reverse("cloture_home"))
+        self.assertContains(page, f'href="{reverse("tableau_experimental_cloture")}?annee=2026"')
+        self.assertContains(page, f'href="{reverse("suivi_juridique")}?annee=2026"')
+        for nom in self.ANCIENNES_PAGES:
+            self.assertNotContains(page, f'href="{reverse(nom)}', msg_prefix=nom)
+        # La gestion des années reste (choix des clients)
+        self.assertContains(page, f'href="{reverse("cloture_create")}"')
+
+    def test_anciennes_pages_toujours_accessibles_par_leur_adresse(self):
+        for nom in self.ANCIENNES_PAGES:
+            self.assertEqual(self.client.get(reverse(nom), {"annee": 2026}).status_code, 200, nom)
+
+
 class InscriptionClotureJuridiqueTests(TestCase):
     MODULES_CLOTURE = (
         ModuleRevision,

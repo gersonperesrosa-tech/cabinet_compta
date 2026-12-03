@@ -572,55 +572,17 @@
 
     <div class="collapse ps-4" id="menuCLOTURE">
 
-        <!-- Gestion révisions (année la plus récente) -->
-        {% if latest_cloture_year %}
         <a class="nav-link text-white d-flex align-items-center gap-2
-           {% if request.resolver_match.url_name == 'gestion_revisions' and request.GET.annee == latest_cloture_year|stringformat:"s" %}active{% endif %}"
-           href="{% url 'gestion_revisions' %}?annee={{ latest_cloture_year }}">
-            <span class="sidebar-text">Révisions, Plaquettes et Liasses</span>
+           {% if request.resolver_match.url_name == 'tableau_experimental_cloture' %}active{% endif %}"
+           href="{% url 'tableau_experimental_cloture' %}{% if latest_cloture_year %}?annee={{ latest_cloture_year }}{% endif %}">
+            <span class="sidebar-text">Suivi Clôture</span>
         </a>
-        {% endif %}
 
-
-
-{% if latest_cloture_year %}
-<a class="nav-link text-white d-flex align-items-center gap-2
-   {% if request.resolver_match.url_name == 'gestion_declarations' and request.GET.annee == latest_cloture_year|stringformat:"s" %}active{% endif %}"
-   href="{% url 'gestion_declarations' %}?annee={{ latest_cloture_year }}">
-    <span class="sidebar-text">Déclarations</span>
-</a>
-{% endif %}
-
-{% if latest_cloture_year %}
-<a class="nav-link text-white d-flex align-items-center gap-2
-   {% if request.resolver_match.url_name == 'gestion_mission' and request.GET.annee == latest_cloture_year|stringformat:"s" %}active{% endif %}"
-   href="{% url 'gestion_mission' %}?annee={{ latest_cloture_year }}">
-    <span class="sidebar-text">Mission</span>
-</a>
-{% endif %}
-
-{% if latest_cloture_year %}
-<a class="nav-link text-white d-flex align-items-center gap-2
-   {% if request.resolver_match.url_name == 'gestion_juridique' and request.GET.annee == latest_cloture_year|stringformat:"s" %}active{% endif %}"
-   href="{% url 'gestion_juridique' %}?annee={{ latest_cloture_year }}">
-    <span class="sidebar-text">Juridique</span>
-</a>
-{% endif %}
-
-
-{% if latest_cloture_year %}
-<a class="nav-link text-white d-flex align-items-center gap-2
-   {% if request.resolver_match.url_name == 'gestion_globale_cloture' and request.GET.annee == latest_cloture_year|stringformat:"s" %}active{% endif %}"
-   href="{% url 'gestion_globale_cloture' %}?annee={{ latest_cloture_year }}">
-    <span class="sidebar-text">Vue globale</span>
-</a>
-{% endif %}
-
-<a class="nav-link text-white d-flex align-items-center gap-2
-   {% if request.resolver_match.url_name == 'tableau_experimental_cloture' %}active{% endif %}"
-   href="{% url 'tableau_experimental_cloture' %}{% if latest_cloture_year %}?annee={{ latest_cloture_year }}{% endif %}">
-    <span class="sidebar-text">Suivi Clôture</span>
-</a>
+        <a class="nav-link text-white d-flex align-items-center gap-2
+           {% if request.resolver_match.url_name == 'suivi_juridique' %}active{% endif %}"
+           href="{% url 'suivi_juridique' %}{% if latest_cloture_year %}?annee={{ latest_cloture_year }}{% endif %}">
+            <span class="sidebar-text">Juridique</span>
+        </a>
 
 
     </div>
