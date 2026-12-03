@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 from django.contrib.auth.models import User
 from django.test import Client as DjangoClient, TestCase
@@ -291,15 +292,56 @@ class DeuxTableauxTests(TestCase):
         self.assertEqual((alpha["liasse"], alpha["colors"]["liasse"], alpha["version"]), ("Envoyée", "gray", 3))
         self.assertEqual(self.client.get(self.juridique_url, {"annee": 2026}).context["table_rows"], [])
 
-    def test_client_archive_refuse(self):
+    def _archiver_alpha_en_2026(self):
+        Client.objects.filter(pk=self.alpha.pk).update(archive=True, date_archivage=date(2026, 3, 15))
+
+    def _clients_affiches(self, url, annee):
+        rows = self.client.get(url, {"annee": annee}).context["table_rows"]
+        return {row["client"]: row["archive"] for row in rows}
+
+    def test_archive_visible_jusqu_a_son_annee_d_archivage(self):
+        annees = {annee: ClotureAnnee.objects.create(annee=annee) for annee in (2025, 2027)}
+        annees[2026] = self.cloture
+        for cloture in annees.values():
+            cloture.clients.add(self.alpha, self.beta)
+            ClotureExperimentaleLigne.objects.create(cloture=cloture, client=self.alpha, tableau="juridique")
+        self._archiver_alpha_en_2026()
+
+        for annee in (2025, 2026):
+            for url in (self.cloture_url, self.juridique_url):
+                affiches = self._clients_affiches(url, annee)
+                self.assertTrue(affiches["Alpha"], (url, annee))  # visible, marqué archivé
+        self.assertEqual(self._clients_affiches(self.cloture_url, 2026), {"Alpha": True, "Beta": False})
+        self.assertEqual(self._clients_affiches(self.cloture_url, 2027), {"Beta": False})
+        self.assertEqual(self._clients_affiches(self.juridique_url, 2027), {})
+        # Rien n'est supprimé : la ligne Juridique 2027 existe toujours
+        self.assertTrue(ClotureExperimentaleLigne.objects.filter(cloture=annees[2027], client=self.alpha).exists())
+
+    def test_saisie_autorisee_pour_un_archive_visible(self):
         self._inscrire_juridique()
-        Client.objects.filter(pk=self.alpha.pk).update(archive=True)
+        self._archiver_alpha_en_2026()
         for tableau, colonne in (("juridique", "juridique_fait"), ("cloture", "pre_revision")):
             reponse = self._save(tableau=tableau, column=colonne)
+            self.assertEqual(reponse.status_code, 200, tableau)
+        self.assertEqual(ClotureExperimentaleCellule.objects.count(), 2)
+
+    def test_saisie_refusee_pour_un_archive_d_une_annee_anterieure(self):
+        cloture_2027 = ClotureAnnee.objects.create(annee=2027)
+        cloture_2027.clients.add(self.alpha)
+        ClotureExperimentaleLigne.objects.create(cloture=cloture_2027, client=self.alpha, tableau="juridique")
+        self._archiver_alpha_en_2026()
+        for tableau, colonne in (("juridique", "juridique_fait"), ("cloture", "pre_revision")):
+            reponse = self._save(tableau=tableau, column=colonne, cloture_id=cloture_2027.id)
             self.assertEqual(reponse.status_code, 403, tableau)
             self.assertIn("archivé", reponse.json()["error"])
         self.assertFalse(ClotureExperimentaleCellule.objects.exists())
         self.assertEqual(ClotureExperimentaleLigne.objects.count(), 1)
+
+    def test_ailleurs_un_client_archive_reste_en_lecture_seule(self):
+        self._archiver_alpha_en_2026()
+        reponse = self.client.post(reverse("cloture_add_juridique", args=[self.cloture.id, self.alpha.id]))
+        self.assertRedirects(reponse, reverse("client_archive_interdit"), fetch_redirect_response=False)
+        self.assertFalse(ClotureExperimentaleLigne.objects.exists())
 
     def test_statut_juridique_calcule_sur_ses_colonnes(self):
         self._inscrire_juridique()

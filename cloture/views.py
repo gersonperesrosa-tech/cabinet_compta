@@ -120,6 +120,7 @@ def _serialize_experimental_row(row):
         "client_id": row.client_id,
         "numero_client": row.client.numero,
         "client": row.client.nom,
+        "archive": row.client.archive,
         "version": row.version,
         "colors": colors,
         "statut_general": _experimental_status_label(row.statut_general),
@@ -729,18 +730,20 @@ def _lignes_du_tableau(cloture, tableau):
     }
     if tableau == ClotureExperimentaleLigne.TABLEAU_JURIDIQUE:
         # Juridique : seuls les clients inscrits (une ligne existe).
-        return sorted(saved_rows.values(), key=lambda row: (row.client.nom, row.client_id))
-
-    # Suivi Clôture : les lignes enregistrées, plus une ligne vide (créée à la
-    # première saisie seulement) pour les autres clients liés à cette clôture.
-    clients = Client.objects.filter(
-        Q(id__in=cloture.clients.values("id")) | Q(id__in=list(saved_rows))
-    ).order_by("nom", "id")
-    return [
-        saved_rows.get(client.id)
-        or ClotureExperimentaleLigne(cloture=cloture, client=client, tableau=tableau)
-        for client in clients
-    ]
+        rows = sorted(saved_rows.values(), key=lambda row: (row.client.nom, row.client_id))
+    else:
+        # Suivi Clôture : les lignes enregistrées, plus une ligne vide (créée à
+        # la première saisie seulement) pour les autres clients de la clôture.
+        clients = Client.objects.filter(
+            Q(id__in=cloture.clients.values("id")) | Q(id__in=list(saved_rows))
+        ).order_by("nom", "id")
+        rows = [
+            saved_rows.get(client.id)
+            or ClotureExperimentaleLigne(cloture=cloture, client=client, tableau=tableau)
+            for client in clients
+        ]
+    # Un client archivé disparaît après l'année de son archivage.
+    return [row for row in rows if row.client.visible_en_cloture(cloture.annee)]
 
 
 def _afficher_tableau(request, tableau):
@@ -819,9 +822,15 @@ def sauvegarder_cellule_experimentale(request):
         # Cette vérification interdit toute écriture sur un client hors du
         # périmètre réel de l'année de clôture.
         client = get_object_or_404(cloture.clients, pk=client_id)
-        # Le middleware d'archivage ne lit que l'adresse, pas ce corps JSON.
-        if client.archive:
-            return JsonResponse({"error": "Ce client est archivé : modification impossible."}, status=403)
+        # Exception à la lecture seule des clients archivés, propre à ces deux
+        # tableaux : la saisie reste possible tant que le client y est visible
+        # (année de clôture <= année d'archivage). Le middleware d'archivage
+        # ne lit que l'adresse, pas ce corps JSON : la règle est ici.
+        if not client.visible_en_cloture(cloture.annee):
+            return JsonResponse(
+                {"error": "Ce client est archivé avant cette année de clôture : modification impossible."},
+                status=403,
+            )
         lignes = ClotureExperimentaleLigne.objects.select_for_update()
         if tableau == ClotureExperimentaleLigne.TABLEAU_JURIDIQUE:
             # Pas de saisie sans inscription au juridique.

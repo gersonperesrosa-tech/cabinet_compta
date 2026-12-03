@@ -120,6 +120,19 @@
     background-color: #fff !important;
     color: #212529 !important;
 }
+/* Client archivé encore visible cette année : N° et nom grisés */
+.cloture-experimentale .tabulator .tabulator-cell.experimental-identity-cell.cx-archive {
+    background-color: #f1f3f5 !important;
+    color: #6c757d !important;
+}
+.cloture-experimentale .cx-archive-mention {
+    border: 1px solid #adb5bd;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    margin-left: 6px;
+    padding: 0 4px;
+}
 .cloture-experimentale .tabulator .tabulator-cell.experimental-active-cell {
     box-shadow: inset 0 0 0 2px #0d6efd;
 }
@@ -176,6 +189,20 @@
         const field = cell.getField();
         setCellColor(cell, cell.getRow().getData().colors[field] || "none");
         return cell.getValue();
+    }
+    function identityFormatter(cell) {
+        const data = cell.getRow().getData();
+        cell.getElement().classList.toggle("cx-archive", Boolean(data.archive));
+        // Éléments construits un par un : le nom n'est jamais lu comme du HTML.
+        const wrapper = document.createElement("span");
+        wrapper.textContent = cell.getValue() ?? "";
+        if (cell.getField() === "client" && data.archive) {
+            const mention = document.createElement("span");
+            mention.className = "cx-archive-mention";
+            mention.textContent = "Archivé";
+            wrapper.append(mention);
+        }
+        return wrapper;
     }
     function statusFormatter(cell) {
         const code = cell.getRow().getData().statut_code;
@@ -267,8 +294,8 @@
     }
 
     const columns = [
-        {title: "N°", field: "numero_client", frozen: true, cssClass: "experimental-identity-cell", sorter: "number", headerSortTristate: true, width: 135},
-        {title: "Client", field: "client", frozen: true, cssClass: "experimental-identity-cell", sorter: "string", headerSortTristate: true, width: 220},
+        {title: "N°", field: "numero_client", frozen: true, cssClass: "experimental-identity-cell", formatter: identityFormatter, sorter: "number", headerSortTristate: true, width: 135},
+        {title: "Client", field: "client", frozen: true, cssClass: "experimental-identity-cell", formatter: identityFormatter, sorter: "string", headerSortTristate: true, width: 220},
         ...trackedColumns.map(([field, title]) => ({
             title, field, editor: "input", editorParams: {selectContents: true}, formatter: colorFormatter,
             sorter: (a, b, aRow, bRow) => colorRank[(aRow.getData().colors[field] || "none")] - colorRank[(bRow.getData().colors[field] || "none")],
