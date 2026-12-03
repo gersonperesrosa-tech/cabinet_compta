@@ -328,6 +328,43 @@ body.theme {
   text-overflow: ellipsis;
 }
 
+/* Groupe dépliable (<details>) : en-tête comme un lien, liens sans icône */
+.nav-group > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.nav-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-link .nav-chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--faint);
+  transition: transform 0.15s;
+}
+
+.nav-group[open] > summary .nav-chevron {
+  transform: rotate(90deg);
+}
+
+.theme .nav-group.has-active > summary {
+  color: var(--marine);
+  font-weight: 700;
+}
+
+.nav-group-items {
+  padding: 2px 0 4px;
+}
+
+.nav-link.nav-sub {
+  height: 34px;
+  padding-left: 40px;   /* aligné sur le libellé du groupe : 12 + 18 + 10 */
+}
+
 .sidebar-foot {
   padding: 10px 12px;
   border-top: 1px solid var(--line);
@@ -381,8 +418,15 @@ body.theme {
   padding: 0;
 }
 
-.menu-replie .nav-label {
+.menu-replie .nav-label,
+.menu-replie .nav-chevron,
+.menu-replie .nav-group-items {
   display: none;
+}
+
+/* Replié : le groupe de la page active est repéré sur son icône */
+.menu-replie .nav-group.has-active > summary {
+  background: var(--marine-soft);
 }
 
 /* --- Colonne principale --- */

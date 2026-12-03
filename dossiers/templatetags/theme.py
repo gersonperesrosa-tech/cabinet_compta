@@ -68,6 +68,7 @@ ICONES = {
     "taches": '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12l3 3 5-6"/>',
     "deconnexion": '<path d="M14 4H6a1 1 0 00-1 1v14a1 1 0 001 1h8"/><path d="M10 12h10M17 8l4 4-4 4"/>',
     "retour": '<path d="M15 5l-7 7 7 7"/>',
+    "chevron": '<path d="M9 5l7 7-7 7"/>',
     "replier": '<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>',
     "palette": '<path d="M12 3a9 9 0 000 18c1.4 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 004-4'
                'c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/>'

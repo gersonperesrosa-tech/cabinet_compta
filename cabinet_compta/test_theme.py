@@ -55,9 +55,12 @@ class ThemeCssTests(SimpleTestCase):
 
 def tous_les_liens():
     for nom_role, sections in menu.MENUS.items():
-        for section in sections:
-            for lien in section.liens:
-                yield nom_role, lien
+        for lien in menu.tous_les_liens(sections):
+            yield nom_role, lien
+
+
+def groupes(sections):
+    return [e for s in sections for e in s.elements if isinstance(e, menu.Groupe)]
 
 
 class DefinitionMenuTests(SimpleTestCase):
@@ -67,10 +70,36 @@ class DefinitionMenuTests(SimpleTestCase):
             with self.subTest(role=nom_role, lien=lien.libelle):
                 self.assertEqual(set(lien.noms_actifs) - noms, set())
 
-    def test_icones_existantes(self):
-        for nom_role, lien in tous_les_liens():
-            with self.subTest(role=nom_role, lien=lien.libelle):
-                self.assertIn(lien.icone, ICONES)
+    def test_icones(self):
+        # Un lien hors groupe et chaque groupe ont une icône existante ;
+        # les liens d'un groupe n'en ont pas.
+        for nom_role, sections in menu.MENUS.items():
+            for section in sections:
+                for element in section.elements:
+                    with self.subTest(role=nom_role, element=element.libelle):
+                        self.assertIn(element.icone, ICONES)
+                        if isinstance(element, menu.Groupe):
+                            self.assertEqual({l.icone for l in element.liens}, {""})
+
+    def test_chaque_groupe_a_sa_propre_icone(self):
+        icones = [g.icone for g in groupes(menu.MENU_CABINET)]
+        self.assertEqual(len(icones), len(set(icones)))
+
+    def test_groupes_du_menu_cabinet(self):
+        attendu = {
+            "Déclarations TVA": ["CA3 mensuelle", "CA3 trimestrielle", "CA12",
+                                 "Franchise", "Exonérés"],
+            "Fiscalité": ["IS", "CFE", "CVAE", "TVS", "DES/DEB", "Dividendes",
+                          "Dossier permanent"],
+            "URSSAF": ["Mensuel", "Trimestriel"],
+            "Paie": ["Clients paie", "Gestion de la paie"],
+            "Facturation": ["Gestion", "Saisie", "Configurations"],
+            "Gestion annuelle": ["Modules TVA", "Modules fiscaux", "Inscriptions clôture"],
+        }
+        self.assertEqual(
+            {g.libelle: [l.libelle for l in g.liens] for g in groupes(menu.MENU_CABINET)},
+            attendu,
+        )
 
     def test_menus_client_et_partenaire_dans_leurs_listes_d_acces(self):
         listes = {"client": acces.URLS_CLIENT, "partenaire": acces.URLS_PARTENAIRE}
@@ -81,7 +110,7 @@ class DefinitionMenuTests(SimpleTestCase):
 
     def test_un_nom_d_url_n_active_qu_un_seul_lien_par_menu(self):
         for nom_role, sections in menu.MENUS.items():
-            vus = [nom for s in sections for lien in s.liens for nom in lien.noms_actifs]
+            vus = [nom for lien in menu.tous_les_liens(sections) for nom in lien.noms_actifs]
             self.assertEqual(len(vus), len(set(vus)), nom_role)
 
     def test_sections_du_menu_cabinet(self):
@@ -119,7 +148,13 @@ class LayoutTests(TestCase):
         return render_to_string("layout/app.html", request=request)
 
     def liens_actifs(self, html):
-        return re.findall(r'class="nav-link is-active"[^>]*data-label="([^"]+)"', html)
+        return re.findall(r'class="nav-link[^"]*\bis-active"[^>]*data-label="([^"]+)"', html)
+
+    def groupes_ouverts(self, html):
+        return re.findall(
+            r'<details class="nav-group[^"]*" open>\s*<summary class="nav-link" data-label="([^"]+)"',
+            html,
+        )
 
     def assert_actif(self, user, chemin, libelle):
         html = self.rendre(user, chemin)
@@ -140,14 +175,26 @@ class LayoutTests(TestCase):
             self.staff, reverse("suivi_comptable", args=[self.fiche.pk, 2026]), "Suivi comptable",
         )
         self.assert_actif(self.staff, reverse("fiche_client", args=[self.fiche.pk]), "Clients")
-        self.assert_actif(
-            self.staff, reverse("facturation_sociale:prestations_par_client"),
-            "Saisie des prestations",
+        html = self.assert_actif(
+            self.staff, reverse("facturation_sociale:prestations_par_client"), "Saisie",
         )
+        self.assertEqual(self.groupes_ouverts(html), ["Facturation"])
 
     def test_page_hors_menu_sans_element_actif(self):
         html = self.rendre(self.staff, reverse("mon_profil"))
         self.assertEqual(self.liens_actifs(html), [])
+        self.assertEqual(self.groupes_ouverts(html), [])
+
+    def test_groupe_de_la_page_active_ouvert(self):
+        html = self.assert_actif(self.staff, reverse("tva_gestion_ca3t"), "CA3 trimestrielle")
+        self.assertEqual(self.groupes_ouverts(html), ["Déclarations TVA"])
+        self.assertIn('<details class="nav-group has-active" open>', html)
+        html = self.assert_actif(self.staff, reverse("dp_gestion"), "Dossier permanent")
+        self.assertEqual(self.groupes_ouverts(html), ["Fiscalité"])
+        # Lien hors groupe actif : tous les groupes restent fermés.
+        html = self.assert_actif(self.staff, reverse("liste_clients"), "Clients")
+        self.assertEqual(self.groupes_ouverts(html), [])
+        self.assertIn('data-label="Déclarations TVA"', html)
 
     def test_administration_reservee_au_superutilisateur(self):
         html = self.assert_actif(self.superuser, reverse("admin_dashboard"), "Administration")
@@ -177,17 +224,26 @@ class LayoutTests(TestCase):
             request.user = user
             request.resolver_match = None
             for section in menu.construire_menu(request)["sections"]:
-                for lien in section["liens"]:
+                liens = []
+                for element in section["elements"]:
+                    liens += element["liens"] if element["groupe"] else [element]
+                for lien in liens:
                     with self.subTest(user=user.username, lien=lien["libelle"]):
                         nom = resolve(lien["href"].split("?")[0]).view_name
                         self.assertTrue(acces.peut_ouvrir(user, nom))
 
     def test_liens_fiscaux_selon_l_annee(self):
-        self.assertNotIn("URSSAF mensuel", self.rendre(self.staff, reverse("liste_clients")))
+        # Sans année fiscale : le groupe URSSAF est vide, donc absent ; Fiscalité
+        # ne garde que le Dossier permanent.
+        html = self.rendre(self.staff, reverse("liste_clients"))
+        self.assertNotIn('data-label="URSSAF"', html)
+        self.assertNotIn('data-label="IS"', html)
+        self.assertIn('data-label="Dossier permanent"', html)
         annee = AnneeFiscale.objects.create(annee=date.today().year)
         html = self.rendre(self.staff, reverse("is_gestion", args=[annee.pk]))
         self.assertIn(f'href="{reverse("urssaf_mensuel_gestion", args=[annee.pk])}"', html)
         self.assertEqual(self.liens_actifs(html), ["IS"])
+        self.assertEqual(self.groupes_ouverts(html), ["Fiscalité"])
 
     def test_liens_cloture_avec_la_derniere_annee(self):
         ClotureAnnee.objects.create(annee=2025)
@@ -214,6 +270,11 @@ class LayoutTests(TestCase):
         self.assertIn("img/logo_gestion.png", html)
         self.assertIn("img/logo.png", html)
         self.assertIn("js/theme-menu.js", html)
+        js = (Path(settings.BASE_DIR) / "dossiers" / "static" / "js" / "theme-menu.js").read_text(
+            encoding="utf-8")
+        # Replié : un clic sur un groupe déplie le menu et ouvre le groupe.
+        self.assertIn('".sidebar .nav-group > summary"', js)
+        self.assertIn("entete.parentElement.open = true", js)
         self.assertIn('localStorage.getItem("menu-replie")', html)
         self.assertIn("fonts/manrope-latin.woff2", html)
 

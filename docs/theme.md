@@ -73,6 +73,20 @@ Le **rouge du logo (#E4003A) n'apparaît que dans le logo**. Il n'est jamais uti
 ## 4. Mise en page
 
 - **Menu latéral** : 240 px, fond blanc, bordure droite `--line`. Logo complet en haut. Sections avec surtitre (COMPTABILITÉ, CLIENTS, FISCAL, SOCIAL, CLÔTURE, GESTION). Élément : 38 px de haut, icône 18 px + libellé 13/600 ; actif : fond `--marine-soft`, texte `--marine`, 700. **Rétractable** : bouton « Réduire le menu » en bas ; replié = 68 px, icônes seules, nom au survol (`title`), demi-étoile du logo en haut. L'état replié est mémorisé dans le navigateur (localStorage, avec try/catch).
+- **Sous-menus dépliables** (`<details class="nav-group">`) pour les pages qui vont ensemble : chaque groupe a sa propre icône et un chevron ; ses liens n'ont pas d'icône (34 px, alignés sur le libellé du groupe). Le groupe qui contient la page active est **ouvert automatiquement** (côté serveur) et son en-tête est marine. Menu replié : seules les icônes des groupes restent ; celle du groupe actif a le fond `--marine-soft` ; **un clic sur l'icône d'un groupe déplie le menu et ouvre ce groupe**. Une section de deux pages (Clôture) n'a pas de groupe.
+- Menu du cabinet :
+
+  | Section | Contenu |
+  | --- | --- |
+  | (sans titre) | Tableau de bord |
+  | COMPTABILITÉ | Suivi comptable |
+  | CLIENTS | Clients, Archives |
+  | FISCAL | **Déclarations TVA** (CA3 mensuelle, CA3 trimestrielle, CA12, Franchise, Exonérés) ; **Fiscalité** (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, Dossier permanent) ; **URSSAF** (Mensuel, Trimestriel) |
+  | SOCIAL | **Paie** (Clients paie, Gestion de la paie) ; **Facturation** (Gestion, Saisie, Configurations) |
+  | CLÔTURE | Suivi Clôture, Juridique |
+  | GESTION | **Gestion annuelle** (Modules TVA, Modules fiscaux, Inscriptions clôture) ; Administration (superutilisateur) |
+
+  Le menu est défini **une seule fois**, dans `cabinet_compta/menu.py` (sections, groupes, liens, droits lus dans `acces.py`).
 - **Barre du haut** : blanche, bordure basse `--line`, 68 px. Recherche client (40 px, fond `#F8FAFC`), puis à droite Notes, Tâches (avec compteur marine), utilisateur (initiales dans un rond `--marine-soft` + nom + rôle), déconnexion (icône).
 - **Contenu** : padding 28 px, espacement vertical 20 px, largeur max 1480 px (1180 px pour une page de formulaire).
 - **En-tête de page** : à gauche surtitre + titre ; à droite les actions et les sélecteurs (année, période). Le lien de retour, s'il existe, est au-dessus.

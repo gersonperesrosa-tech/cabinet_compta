@@ -28,13 +28,30 @@
         });
     }
 
+    function memoriser(replie) {
+        try {
+            localStorage.setItem("menu-replie", replie ? "1" : "0");
+        } catch (e) {}
+    }
+
     appliquer(racine.classList.contains("menu-replie"));
 
     bouton.addEventListener("click", function () {
         var replie = !racine.classList.contains("menu-replie");
         appliquer(replie);
-        try {
-            localStorage.setItem("menu-replie", replie ? "1" : "0");
-        } catch (e) {}
+        memoriser(replie);
+    });
+
+    // Menu replié : un clic sur l'icône d'un groupe déplie le menu et ouvre ce groupe.
+    document.querySelectorAll(".sidebar .nav-group > summary").forEach(function (entete) {
+        entete.addEventListener("click", function (evenement) {
+            if (!racine.classList.contains("menu-replie")) {
+                return;
+            }
+            evenement.preventDefault();
+            appliquer(false);
+            memoriser(false);
+            entete.parentElement.open = true;
+        });
     });
 })();

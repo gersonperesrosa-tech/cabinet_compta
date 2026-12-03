@@ -9,11 +9,27 @@
         {% for section in menu.sections %}
         <div class="nav-section">
             {% if section.titre %}<div class="nav-section-title">{{ section.titre }}</div>{% endif %}
-            {% for lien in section.liens %}
-            <a class="nav-link{% if lien.actif %} is-active{% endif %}" href="{{ lien.href }}"
-               data-label="{{ lien.libelle }}"{% if lien.actif %} aria-current="page"{% endif %}>
-                {% icone lien.icone %}<span class="nav-label">{{ lien.libelle }}</span>
+            {% for element in section.elements %}
+            {% if element.groupe %}
+            <details class="nav-group{% if element.ouvert %} has-active{% endif %}"{% if element.ouvert %} open{% endif %}>
+                <summary class="nav-link" data-label="{{ element.libelle }}">
+                    {% icone element.icone %}<span class="nav-label">{{ element.libelle }}</span>{% icone "chevron" "nav-chevron" %}
+                </summary>
+                <div class="nav-group-items">
+                    {% for lien in element.liens %}
+                    <a class="nav-link nav-sub{% if lien.actif %} is-active{% endif %}" href="{{ lien.href }}"
+                       data-label="{{ lien.libelle }}"{% if lien.actif %} aria-current="page"{% endif %}>
+                        <span class="nav-label">{{ lien.libelle }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </details>
+            {% else %}
+            <a class="nav-link{% if element.actif %} is-active{% endif %}" href="{{ element.href }}"
+               data-label="{{ element.libelle }}"{% if element.actif %} aria-current="page"{% endif %}>
+                {% icone element.icone %}<span class="nav-label">{{ element.libelle }}</span>
             </a>
+            {% endif %}
             {% endfor %}
         </div>
         {% endfor %}

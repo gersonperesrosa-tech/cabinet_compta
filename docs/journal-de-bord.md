@@ -14,6 +14,7 @@ Ce qui a été fait à chaque session, la plus récente en haut. Les décisions 
 5. Règle 11 « Thème unique » dans `CLAUDE.md`.
 6. Test de garde : `cabinet_compta/test_theme.py` (style, `<style>`, couleurs, Bootstrap, classes absentes de `theme.css`).
 7. Libellé « LAB/Maintien » dans le Suivi Clôture (clé inchangée).
+- Ajouts demandés avant le push : `.gitignore` n'ignore plus que `/static/` ; menu du cabinet en sous-menus dépliables (Déclarations TVA, Fiscalité avec le Dossier permanent, URSSAF, Paie, Facturation, Gestion annuelle), groupe de la page active ouvert, clic sur un groupe du menu replié = menu déplié et groupe ouvert. Vérifié par captures, déplié et replié.
 - Plan de la phase 4 noté dans `docs/refonte.md`.
 - Aucune page existante modifiée, sauf le lien ajouté dans le tableau de bord d'administration.
 - Tests : 239, tous passés. `makemigrations --check` et `manage.py check` propres.

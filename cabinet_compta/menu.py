@@ -1,9 +1,13 @@
 """Menu latéral du nouveau thème : UNE définition pour les trois rôles.
 
-Chaque lien donne son libellé, son icône (nom de dossiers/templatetags/theme.py),
-son nom d'URL et, s'il y a lieu, les autres pages où il apparaît actif. Les
-droits viennent de cabinet_compta/acces.py : un lien que l'utilisateur ne peut
-pas ouvrir n'est pas affiché. L'élément actif est choisi ici, côté serveur.
+Une section (titre en majuscules) contient des liens et des groupes. Un groupe
+est un sous-menu dépliable : son libellé, son icône, puis ses liens (affichés
+sans icône). Chaque lien donne son libellé, son nom d'URL et, s'il y a lieu,
+les autres pages où il apparaît actif.
+
+Les droits viennent de cabinet_compta/acces.py : un lien que l'utilisateur ne
+peut pas ouvrir n'est pas affiché, ni un groupe vide. L'élément actif est
+choisi ici, côté serveur ; le groupe qui le contient est ouvert.
 
 Utilisé par templates/layout/app.html (templatetag {% menu_lateral %}).
 """
@@ -23,9 +27,9 @@ ANNEE_CLOTURE = "annee_cloture"   # ?annee= : dernière année de clôture
 @dataclass(frozen=True)
 class Lien:
     libelle: str
-    icone: str
     url: str
     actif_aussi: tuple = ()        # autres noms d'URL où ce lien est actif
+    icone: str = ""                # obligatoire hors d'un groupe
     parametre: str | None = None   # ANNEE_FISCALE ou ANNEE_CLOTURE
     superuser: bool = False        # réservé au superutilisateur
 
@@ -35,99 +39,123 @@ class Lien:
 
 
 @dataclass(frozen=True)
+class Groupe:
+    libelle: str
+    icone: str
+    liens: tuple
+
+
+@dataclass(frozen=True)
 class Section:
     titre: str | None
-    liens: tuple
+    elements: tuple                # des Lien et des Groupe
 
 
 MENU_CABINET = (
     Section(None, (
-        Lien("Tableau de bord", "accueil", "user_space", ("dashboard",)),
+        Lien("Tableau de bord", "user_space", ("dashboard",), icone="accueil"),
     )),
     Section("Comptabilité", (
-        Lien("Suivi comptable", "livre", "liste_suivi_comptable",
-             ("suivi_comptable", "reset_suivi_comptable")),
+        Lien("Suivi comptable", "liste_suivi_comptable",
+             ("suivi_comptable", "reset_suivi_comptable"), icone="livre"),
     )),
     Section("Clients", (
-        Lien("Clients", "utilisateurs", "liste_clients",
+        Lien("Clients", "liste_clients",
              ("fiche_client", "client_hub", "client_search", "ajouter_client",
-              "client_notes", "view_note", "edit_note")),
-        Lien("Dossier permanent", "dossier", "dp_gestion", ("dp_saisie",)),
-        Lien("Archives", "archive", "archives_clients"),
+              "client_notes", "view_note", "edit_note"), icone="utilisateurs"),
+        Lien("Archives", "archives_clients", icone="archive"),
     )),
     Section("Fiscal", (
-        Lien("TVA mensuelle (CA3M)", "recu", "tva_gestion_ca3m", ("tva_saisie_ca3m",)),
-        Lien("TVA trimestrielle (CA3T)", "recu", "tva_gestion_ca3t", ("tva_saisie_ca3t",)),
-        Lien("TVA annuelle (CA12)", "recu", "tva_gestion_ca12", ("tva_saisie_ca12",)),
-        Lien("TVA franchise", "recu", "tva_gestion_fr", ("tva_franchise",)),
-        Lien("TVA exonérés", "recu", "tva_gestion_exo", ("tva_exoneres",)),
-        Lien("IS", "banque", "is_gestion", ("is_saisie",), ANNEE_FISCALE),
-        Lien("CFE", "batiment", "cfe_gestion", ("cfe_saisie",), ANNEE_FISCALE),
-        Lien("CVAE", "graphique", "cvae_gestion", ("cvae_saisie",), ANNEE_FISCALE),
-        Lien("TVS", "voiture", "tvs_gestion", ("tvs_saisie",), ANNEE_FISCALE),
-        Lien("DES/DEB", "globe", "desdeb_gestion", ("desdeb_saisie",), ANNEE_FISCALE),
-        Lien("Dividendes", "pieces", "dividendes_gestion", ("dividendes_saisie",), ANNEE_FISCALE),
-        Lien("URSSAF mensuel", "bouclier", "urssaf_mensuel_gestion",
-             ("urssaf_mensuel_saisie",), ANNEE_FISCALE),
-        Lien("URSSAF trimestriel", "bouclier", "urssaf_trimestriel_gestion",
-             ("urssaf_trimestriel_saisie",), ANNEE_FISCALE),
+        Groupe("Déclarations TVA", "recu", (
+            Lien("CA3 mensuelle", "tva_gestion_ca3m", ("tva_saisie_ca3m",)),
+            Lien("CA3 trimestrielle", "tva_gestion_ca3t", ("tva_saisie_ca3t",)),
+            Lien("CA12", "tva_gestion_ca12", ("tva_saisie_ca12",)),
+            Lien("Franchise", "tva_gestion_fr", ("tva_franchise",)),
+            Lien("Exonérés", "tva_gestion_exo", ("tva_exoneres",)),
+        )),
+        Groupe("Fiscalité", "banque", (
+            Lien("IS", "is_gestion", ("is_saisie",), parametre=ANNEE_FISCALE),
+            Lien("CFE", "cfe_gestion", ("cfe_saisie",), parametre=ANNEE_FISCALE),
+            Lien("CVAE", "cvae_gestion", ("cvae_saisie",), parametre=ANNEE_FISCALE),
+            Lien("TVS", "tvs_gestion", ("tvs_saisie",), parametre=ANNEE_FISCALE),
+            Lien("DES/DEB", "desdeb_gestion", ("desdeb_saisie",), parametre=ANNEE_FISCALE),
+            Lien("Dividendes", "dividendes_gestion", ("dividendes_saisie",),
+                 parametre=ANNEE_FISCALE),
+            Lien("Dossier permanent", "dp_gestion", ("dp_saisie",)),
+        )),
+        Groupe("URSSAF", "bouclier", (
+            Lien("Mensuel", "urssaf_mensuel_gestion", ("urssaf_mensuel_saisie",),
+                 parametre=ANNEE_FISCALE),
+            Lien("Trimestriel", "urssaf_trimestriel_gestion", ("urssaf_trimestriel_saisie",),
+                 parametre=ANNEE_FISCALE),
+        )),
     )),
     Section("Social", (
-        Lien("Clients paie", "utilisateurs", "paie:cabinet_clients_paie",
-             ("paie:cabinet_dashboard", "paie:cabinet_liste_salaries_client",
-              "paie:cabinet_creer_salarie", "paie:cabinet_modifier_salarie",
-              "paie:cabinet_fiche_salarie", "paie:cabinet_salarie_remunerations",
-              "paie:liste_mois_client", "paie:variables_paie_salaries",
-              "paie:cabinet_saisie_variables_salarie")),
-        Lien("Gestion de la paie", "liste", "paie:cabinet_suivi_annuel"),
-        Lien("Facturation sociale", "euro", "facturation_sociale:gestion"),
-        Lien("Saisie des prestations", "plus", "facturation_sociale:saisie",
-             ("facturation_sociale:prestations_par_client",)),
-        Lien("Configurations", "reglages", "facturation_sociale:configurations",
-             ("facturation_sociale:prestataires", "facturation_sociale:modifier_prestataire",
-              "facturation_sociale:tarifs_prestataires",
-              "facturation_sociale:modifier_tarif_prestataire")),
+        Groupe("Paie", "utilisateurs", (
+            Lien("Clients paie", "paie:cabinet_clients_paie",
+                 ("paie:cabinet_dashboard", "paie:cabinet_liste_salaries_client",
+                  "paie:cabinet_creer_salarie", "paie:cabinet_modifier_salarie",
+                  "paie:cabinet_fiche_salarie", "paie:cabinet_salarie_remunerations",
+                  "paie:liste_mois_client", "paie:variables_paie_salaries",
+                  "paie:cabinet_saisie_variables_salarie")),
+            Lien("Gestion de la paie", "paie:cabinet_suivi_annuel"),
+        )),
+        Groupe("Facturation", "euro", (
+            Lien("Gestion", "facturation_sociale:gestion"),
+            Lien("Saisie", "facturation_sociale:saisie",
+                 ("facturation_sociale:prestations_par_client",)),
+            Lien("Configurations", "facturation_sociale:configurations",
+                 ("facturation_sociale:prestataires", "facturation_sociale:modifier_prestataire",
+                  "facturation_sociale:tarifs_prestataires",
+                  "facturation_sociale:modifier_tarif_prestataire")),
+        )),
     )),
+    # Deux pages seulement : la section suffit, pas de groupe.
     Section("Clôture", (
-        Lien("Suivi Clôture", "grille", "tableau_experimental_cloture", (), ANNEE_CLOTURE),
-        Lien("Juridique", "balance", "suivi_juridique", (), ANNEE_CLOTURE),
+        Lien("Suivi Clôture", "tableau_experimental_cloture", icone="grille",
+             parametre=ANNEE_CLOTURE),
+        Lien("Juridique", "suivi_juridique", icone="balance", parametre=ANNEE_CLOTURE),
     )),
     Section("Gestion", (
-        Lien("Modules TVA", "calques", "tva_annees",
-             ("tva_modules_annee", "tva_clients_module", "tva_historique_client")),
-        Lien("Modules fiscaux", "calques", "fiscal_annees",
-             ("fiscal_modules", "fiscal_clients_module")),
-        Lien("Inscriptions clôture", "coches", "cloture_create",
-             ("cloture_home", "cloture_detail", "cloture_add_clients")),
-        Lien("Administration", "engrenage", "admin_dashboard",
+        Groupe("Gestion annuelle", "calques", (
+            Lien("Modules TVA", "tva_annees",
+                 ("tva_modules_annee", "tva_clients_module", "tva_historique_client")),
+            Lien("Modules fiscaux", "fiscal_annees", ("fiscal_modules", "fiscal_clients_module")),
+            Lien("Inscriptions clôture", "cloture_create",
+                 ("cloture_home", "cloture_detail", "cloture_add_clients")),
+        )),
+        Lien("Administration", "admin_dashboard",
              ("admin_users_list", "admin_user_add", "admin_user_edit",
               "admin_groups_list", "admin_group_edit", "email_logs_list",
               "etat_donnees", "admin_theme", "seuils_list", "seuils_add",
               "seuils_edit", "notification_email_settings"),
-             superuser=True),
+             icone="engrenage", superuser=True),
     )),
 )
 
 MENU_CLIENT = (
     Section(None, (
-        Lien("Accueil", "accueil", "paie:paie_client_dashboard"),
+        Lien("Accueil", "paie:paie_client_dashboard", icone="accueil"),
     )),
     Section("Paie", (
-        Lien("Salariés", "utilisateurs", "paie:client_salaries",
-             ("paie:client_fiche_salarie", "paie:client_salarie_remunerations")),
-        Lien("Mois de paie", "calendrier", "paie:client_liste_mois",
-             ("paie:client_mois_detail", "paie:client_variables_salarie")),
+        Lien("Salariés", "paie:client_salaries",
+             ("paie:client_fiche_salarie", "paie:client_salarie_remunerations"),
+             icone="utilisateurs"),
+        Lien("Mois de paie", "paie:client_liste_mois",
+             ("paie:client_mois_detail", "paie:client_variables_salarie"),
+             icone="calendrier"),
     )),
 )
 
 MENU_PARTENAIRE = (
     Section(None, (
-        Lien("Accueil", "accueil", "paie:partenaire_dashboard"),
+        Lien("Accueil", "paie:partenaire_dashboard", icone="accueil"),
     )),
     Section("Paie", (
-        Lien("Clients", "utilisateurs", "paie:partenaire_liste_clients",
+        Lien("Clients", "paie:partenaire_liste_clients",
              ("paie:partenaire_mois_client", "paie:partenaire_variables_mois",
-              "paie:partenaire_detail_salarie_mois")),
+              "paie:partenaire_detail_salarie_mois"),
+             icone="utilisateurs"),
     )),
 )
 
@@ -142,6 +170,16 @@ LIBELLES_ROLE = {
     "client": "Client",
     "partenaire": "Partenaire",
 }
+
+
+def tous_les_liens(sections):
+    """Tous les Lien d'un menu, groupes compris, dans l'ordre."""
+    for section in sections:
+        for element in section.elements:
+            if isinstance(element, Groupe):
+                yield from element.liens
+            else:
+                yield element
 
 
 def role(user):
@@ -203,7 +241,12 @@ def adresse(lien, annees):
 
 
 def construire_menu(request):
-    """{"role", "accueil", "sections": [{"titre", "liens": [{libelle, icone, href, actif}]}]}"""
+    """Le menu prêt à afficher :
+
+    {"role", "accueil", "sections": [{"titre", "elements": [...]}]}
+    Un élément est un lien {"groupe": False, libelle, icone, href, actif}
+    ou un groupe {"groupe": True, libelle, icone, ouvert, liens: [liens]}.
+    """
     user = request.user
     r = role(user)
     if r is None:
@@ -212,24 +255,34 @@ def construire_menu(request):
     match = getattr(request, "resolver_match", None)
     vue = match.view_name if match else None
     annees = _Annees(request)
-    actif_trouve = False
+    etat = {"actif_trouve": False}
+
+    def preparer(lien):
+        if not autorise(lien, user):
+            return None
+        href = adresse(lien, annees)
+        if href is None:
+            return None
+        actif = not etat["actif_trouve"] and vue in lien.noms_actifs
+        etat["actif_trouve"] = etat["actif_trouve"] or actif
+        return {"groupe": False, "libelle": lien.libelle, "icone": lien.icone,
+                "href": href, "actif": actif}
+
     sections = []
     for section in MENUS[r]:
-        liens = []
-        for lien in section.liens:
-            if not autorise(lien, user):
-                continue
-            href = adresse(lien, annees)
-            if href is None:
-                continue
-            actif = not actif_trouve and vue in lien.noms_actifs
-            actif_trouve = actif_trouve or actif
-            liens.append({
-                "libelle": lien.libelle,
-                "icone": lien.icone,
-                "href": href,
-                "actif": actif,
-            })
-        if liens:
-            sections.append({"titre": section.titre, "liens": liens})
+        elements = []
+        for element in section.elements:
+            if isinstance(element, Groupe):
+                liens = [l for l in map(preparer, element.liens) if l]
+                if liens:
+                    elements.append({
+                        "groupe": True, "libelle": element.libelle, "icone": element.icone,
+                        "ouvert": any(l["actif"] for l in liens), "liens": liens,
+                    })
+            else:
+                lien = preparer(element)
+                if lien:
+                    elements.append(lien)
+        if elements:
+            sections.append({"titre": section.titre, "elements": elements})
     return {"role": r, "accueil": reverse(acces.accueil(user)), "sections": sections}
