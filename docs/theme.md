@@ -1,6 +1,6 @@
 # Thème Gestion Expertea — la référence unique
 
-Ce document décrit le thème de Gestion Expertea Provence. Toute page, existante ou nouvelle, n'utilise que ce qui est décrit ici. Les valeurs sont définies **une seule fois**, dans `static/css/theme.css` (variables en `:root`, puis composants). Une page qui a besoin d'un nouvel élément l'ajoute d'abord comme composant commun, dans `theme.css` et dans ce document.
+Ce document décrit le thème de Gestion Expertea Provence. Toute page, existante ou nouvelle, n'utilise que ce qui est décrit ici. Les valeurs sont définies **une seule fois**, dans `static/css/theme.css` (variables en `:root`, puis composants). Le fichier est rangé dans `dossiers/static/css/theme.css` et les polices dans `dossiers/static/fonts/` : `static/` à la racine est le dossier de `collectstatic`, ignoré par git. Une page qui a besoin d'un nouvel élément l'ajoute d'abord comme composant commun, dans `theme.css` et dans ce document.
 
 Interdits dans les templates : les couleurs en dur, les `style="…"` (sauf une valeur réellement dynamique passée par une variable CSS, ex. `style="--pct: 62%"`), les blocs `<style>`, un style de carte, de bouton, de badge ou de titre propre à une page, une autre police. Bootstrap n'est pas utilisé par les pages au nouveau thème.
 
@@ -132,6 +132,15 @@ Libellé au-dessus (12/600 muted), champ 40 px, bordure `--field-line`, coins 8 
 
 ### Choix segmenté — `.seg`
 Fond `--neutral-soft`, padding 3 px, coins 10 px ; options 34 px, 12/700 ; option active : fond blanc, ombre légère, texte marine. Sert aux statuts (À faire / En cours / Terminé) et aux filtres simples.
+
+### Messages — `.notice` (+ `.ok`, `.wait`, `.warn`, `.bad`, `.info` par défaut)
+Bandeau en tête de contenu pour les messages Django : padding 12 px 16 px, coins 10 px, 13/600, fond pâle + texte de l'état. Le layout les affiche lui-même.
+
+### Icônes — `.icon` et `{% icone "nom" %}`
+SVG en ligne, trait simple (`stroke: currentColor`, 1,8 px), 18 px par défaut. Une icône = un nom, définie une seule fois dans `dossiers/templatetags/theme.py`. Jamais d'emoji ni de bibliothèque d'icônes. Une icône seule (sans texte) porte un `aria-label` ou un `title`.
+
+### Colonnes fixes — mode d'emploi
+Chaque cellule fixe porte `class="col-fixe"` et `style="--w: 90px; --left: 40px"` (seule exception admise à l'interdiction de `style`, car ce sont des variables). `--left` est la somme exacte des `--w` précédentes ; la dernière colonne fixe porte aussi `col-fixe-fin`. Le tableau est dans un `.table-wrap` à l'intérieur de sa carte.
 
 ### Cellule modifiable — `.cell-edit` (composant JS commun, voir § 6)
 

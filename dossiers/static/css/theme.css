@@ -3,10 +3,27 @@
    ---------------------------------------------------------------------
    Utilisé uniquement par les pages qui étendent templates/layout/app.html.
    Toutes les valeurs passent par les variables de la section 2 : aucune
-   couleur en dur ailleurs dans ce fichier.
+   couleur en dur ailleurs dans ce fichier. Pas de mode sombre.
 
    Sommaire
-     1. Police (Manrope, hébergée dans le projet)
+      1. Police (Manrope, hébergée dans le projet)
+      2. Variables
+      3. Base
+      4. Mise en page (menu latéral, barre du haut, contenu, en-tête de page)
+      5. Carte                      .card
+      6. Boutons                    .btn
+      7. Indicateurs                .kpi, .kpi-main, .kpi-filter
+      8. Icônes de statut           .status
+      9. Badges                     .badge
+     10. Pastilles de déclaration   .dot
+     11. Étiquettes de paie         .tag-paie
+     12. Cellules colorées          .cell-color, .palette
+     13. Tableau                    .table, .col-fixe
+     14. Champs                     .field
+     15. Choix segmenté             .seg
+     16. Messages                   .notice
+     17. Icônes                     .icon
+     18. Cellule modifiable         .cell-edit (réservée, phase 4)
    ===================================================================== */
 
 
@@ -37,3 +54,1257 @@
     U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+
+/* =====================================================================
+   2. Variables
+   Seul endroit du projet où une couleur est écrite en dur.
+   ===================================================================== */
+
+:root {
+  /* --- Police --- */
+  --font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* --- Base (docs/theme.md § 2) --- */
+  --marine: #013363;
+  --marine-hover: #0A4A8A;
+  --marine-soft: #EAF0F8;
+  --marine-ring: 0 0 0 3px #EAF0F8;
+  --text: #14213D;
+  --text-2: #3D4A5C;
+  --muted: #6B778A;
+  --faint: #8A94A6;
+  --page: #F4F6F9;
+  --card: #FFFFFF;
+  --head: #F8FAFC;
+  --hover: #F7F9FC;
+  --current-col: #F5F8FC;
+  --line: #E3E8EF;
+  --line-soft: #EDF1F5;
+  --field-line: #D5DCE6;
+  --neutral-soft: #F1F4F8;
+  --white: #FFFFFF;
+  --on-marine-2: #C9D6E8;          /* texte secondaire sur fond marine */
+  --shadow-soft: 0 1px 2px rgba(20, 33, 61, 0.12);
+
+  /* --- États : texte / fond pâle / fort --- */
+  --ok-text: #1E6B42;      --ok-soft: #DDF1E4;      --ok-strong: #2E7A4E;
+  --wait-text: #6B4E00;    --wait-soft: #FBEFC4;    --wait-strong: #E8B931;
+  --warn-text: #7A3300;    --warn-soft: #FBDCBD;    --warn-strong: #F2A65A;
+  --bad-text: #8F1D14;     --bad-soft: #F7D4D0;     --bad-strong: #D64545;
+  --neutral-text: #5B6678; --neutral-pale: #EEF1F5; --neutral-strong: #C3CAD5;
+
+  /* --- Composants --- */
+  --empty-line: #B8C1CE;           /* « À faire » (rond vide), tiret « — » */
+  --doing-line: #D9A21B;           /* bordure du statut « En cours » */
+  --danger-line: #F0C6C1;
+  --danger-text: #A1261B;
+  --dot-teletransmis: #8BCB9F;
+
+  --paie-cl-bg: #E3F6F2;   --paie-cl-fg: #0F7A6C;
+  --paie-bv-bg: #DDF1E4;   --paie-bv-fg: #1E6B42;
+  --paie-bav-bg: #FBEFC4;  --paie-bav-fg: #6B4E00;
+  --paie-bs-bg: #EAF0F8;   --paie-bs-fg: #013363;
+  --paie-dsn-bg: #F1ECFE;  --paie-dsn-fg: #6B46C1;
+
+  --cc-gris-bg: #E6EAF0;        --cc-gris-fg: #4A5568;
+  --cc-vert-clair-bg: #D3ECDC;  --cc-vert-clair-fg: #1C5532;
+
+  /* --- Dimensions --- */
+  --sidebar-w: 240px;
+  --sidebar-w-replie: 68px;
+  --topbar-h: 68px;
+  --content-pad: 28px;
+  --content-gap: 20px;
+  --content-max: 1480px;
+  --content-max-form: 1180px;
+  --radius-card: 14px;
+  --radius-btn: 10px;
+  --radius-field: 8px;
+}
+
+
+/* =====================================================================
+   3. Base
+   ===================================================================== */
+
+.theme,
+.theme *,
+.theme *::before,
+.theme *::after {
+  box-sizing: border-box;
+}
+
+body.theme {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+.theme a {
+  color: var(--marine);
+  text-decoration: none;
+}
+
+.theme a:hover {
+  color: var(--marine-hover);
+}
+
+.theme h1, .theme h2, .theme h3, .theme h4, .theme p {
+  margin: 0;
+}
+
+.theme :focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.text-faint {
+  color: var(--faint);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Empilement vertical et rangées simples, utilisables partout */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--content-gap);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+
+/* =====================================================================
+   4. Mise en page
+   Menu latéral (240 px, replié 68 px) + barre du haut (68 px) + contenu.
+   L'état replié est la classe .menu-replie sur <html> (posée en JS).
+   ===================================================================== */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.menu-replie .app {
+  grid-template-columns: var(--sidebar-w-replie) minmax(0, 1fr);
+}
+
+/* --- Menu latéral --- */
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--topbar-h);
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar-logo img {
+  display: block;
+  max-height: 52px;
+  max-width: 100%;
+}
+
+.sidebar-logo .logo-replie,
+.menu-replie .sidebar-logo .logo-complet {
+  display: none;
+}
+
+.menu-replie .sidebar-logo .logo-replie {
+  display: block;
+  max-height: 40px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 12px 16px;
+}
+
+.nav-section + .nav-section {
+  margin-top: 14px;
+}
+
+.nav-section-title {
+  padding: 0 12px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-field);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.theme .nav-link {
+  color: var(--text-2);
+}
+
+.theme .nav-link:hover {
+  background: var(--hover);
+  color: var(--marine);
+}
+
+.theme .nav-link.is-active {
+  background: var(--marine-soft);
+  color: var(--marine);
+  font-weight: 700;
+}
+
+.nav-link .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-foot {
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--hover);
+  color: var(--marine);
+}
+
+.menu-replie .sidebar-toggle .icon {
+  transform: scaleX(-1);
+}
+
+/* Menu replié : icônes seules (le nom est dans l'attribut title) */
+.menu-replie .nav-section-title {
+  height: 1px;
+  margin: 0 8px 8px;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  background: var(--line);
+}
+
+.menu-replie .sidebar-nav,
+.menu-replie .sidebar-foot {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.menu-replie .nav-link,
+.menu-replie .sidebar-toggle {
+  justify-content: center;
+  padding: 0;
+}
+
+.menu-replie .nav-label {
+  display: none;
+}
+
+/* --- Colonne principale --- */
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* --- Barre du haut --- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--topbar-h);
+  padding: 0 var(--content-pad);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-search {
+  position: relative;
+  flex: 0 1 420px;
+}
+
+.topbar-search .icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.topbar-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 36px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-btn);
+  background: var(--head);
+  font: inherit;
+  color: var(--text);
+}
+
+.topbar-search input:focus {
+  outline: none;
+  border-color: var(--marine);
+  background: var(--card);
+  box-shadow: var(--marine-ring);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.topbar-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.theme .topbar-link {
+  color: var(--text-2);
+}
+
+.theme .topbar-link:hover {
+  background: var(--hover);
+  color: var(--marine);
+}
+
+.topbar-link .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.topbar-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--marine);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-btn);
+}
+
+.theme .topbar-user {
+  color: var(--text);
+}
+
+.theme .topbar-user:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--marine-soft);
+  color: var(--marine);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.topbar-user-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.topbar-user-role {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.topbar form {
+  margin: 0;
+}
+
+/* --- Contenu --- */
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--content-gap);
+  width: 100%;
+  max-width: var(--content-max);
+  padding: var(--content-pad);
+}
+
+.content.is-form {
+  max-width: var(--content-max-form);
+}
+
+/* --- En-tête de page --- */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.back-link .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.page-eyebrow {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--marine);
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Titre de section dans le contenu (ex. planche Thème) */
+.section-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+
+/* =====================================================================
+   5. Carte — .card
+   ===================================================================== */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.card-pad {
+  padding: 22px;
+}
+
+.card-title {
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.card-head .card-title {
+  margin: 0 auto 0 0;
+}
+
+.card-foot {
+  padding: 12px 16px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+
+/* =====================================================================
+   6. Boutons — .btn
+   ===================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.theme .btn-primary {
+  background: var(--marine);
+  border-color: var(--marine);
+  color: var(--white);
+}
+
+.theme .btn-primary:hover {
+  background: var(--marine-hover);
+  border-color: var(--marine-hover);
+  color: var(--white);
+}
+
+.theme .btn-secondary {
+  background: var(--card);
+  border-color: var(--field-line);
+  color: var(--marine);
+}
+
+.theme .btn-secondary:hover {
+  background: var(--hover);
+  color: var(--marine-hover);
+}
+
+.theme .btn-soft {
+  background: var(--marine-soft);
+  color: var(--marine);
+}
+
+.theme .btn-soft:hover {
+  color: var(--marine-hover);
+  border-color: var(--field-line);
+}
+
+.theme .btn-danger {
+  background: var(--card);
+  border-color: var(--danger-line);
+  color: var(--danger-text);
+}
+
+.theme .btn-danger:hover {
+  background: var(--bad-soft);
+  color: var(--danger-text);
+}
+
+.btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-field);
+  font-size: 12px;
+}
+
+
+/* =====================================================================
+   7. Indicateurs — .kpi, .kpi-main, .kpi-filter
+   ===================================================================== */
+
+.kpi {
+  display: block;
+  padding: 15px 17px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.kpi-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.kpi-value {
+  display: block;
+  margin-top: 4px;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.kpi-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Mis en avant : au plus un par page */
+.kpi-main {
+  background: var(--marine);
+  border-color: var(--marine);
+}
+
+.kpi-main .kpi-value {
+  color: var(--white);
+}
+
+.kpi-main .kpi-label,
+.kpi-main .kpi-note {
+  color: var(--on-marine-2);
+}
+
+/* Carte-filtre : un <button> qui filtre le tableau */
+.kpi-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kpi-filter:hover {
+  border-color: var(--field-line);
+}
+
+.kpi-filter[aria-pressed="true"] {
+  border: 2px solid var(--marine);
+  padding: 14px 16px;
+  box-shadow: var(--marine-ring);
+}
+
+.kpi-filter .kpi-value {
+  margin-top: 0;
+  font-size: 24px;
+}
+
+.kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-btn);
+  background: var(--neutral-soft);
+}
+
+.kpi-icon.ok { background: var(--ok-soft); }
+.kpi-icon.wait { background: var(--wait-soft); }
+.kpi-icon.warn { background: var(--warn-soft); }
+.kpi-icon.bad { background: var(--bad-soft); }
+.kpi-icon.info { background: var(--marine-soft); color: var(--marine); }
+.kpi-icon.neutral { background: var(--neutral-pale); }
+
+.kpi-icon .status {
+  width: 18px;
+  height: 18px;
+}
+
+
+/* =====================================================================
+   8. Icônes de statut — .status (+ .is-todo, .is-doing, .is-done)
+   Toujours avec aria-label et title.
+   ===================================================================== */
+
+.status {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.status.is-todo {
+  background: var(--card);
+  border: 2px solid var(--empty-line);
+}
+
+.status.is-doing {
+  background: linear-gradient(90deg, var(--wait-strong) 50%, var(--card) 50%);
+  border: 2px solid var(--doing-line);
+}
+
+.status.is-done {
+  background: var(--ok-strong);
+}
+
+/* Coche blanche dessinée en CSS */
+.status.is-done::after {
+  content: "";
+  position: absolute;
+  left: 34%;
+  top: 20%;
+  width: 28%;
+  height: 48%;
+  border: solid var(--white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+
+/* =====================================================================
+   9. Badges — .badge (+ .ok, .wait, .warn, .bad, .info, .neutral)
+   ===================================================================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--neutral-pale);
+  color: var(--neutral-text);
+}
+
+.badge.ok { background: var(--ok-soft); color: var(--ok-text); }
+.badge.wait { background: var(--wait-soft); color: var(--wait-text); }
+.badge.warn { background: var(--warn-soft); color: var(--warn-text); }
+.badge.bad { background: var(--bad-soft); color: var(--bad-text); }
+.badge.info { background: var(--marine-soft); color: var(--marine); }
+.badge.neutral { background: var(--neutral-pale); color: var(--neutral-text); }
+
+
+/* =====================================================================
+   10. Pastilles de déclaration — .dot (+ un modificateur par statut)
+   ===================================================================== */
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--card);
+  border: 2px solid var(--empty-line);
+}
+
+.dot.a-envoyer { background: var(--warn-strong); border-color: var(--warn-strong); }
+.dot.envoye { background: var(--wait-strong); border-color: var(--wait-strong); }
+.dot.teletransmis { background: var(--dot-teletransmis); border-color: var(--dot-teletransmis); }
+.dot.accepte { background: var(--ok-strong); border-color: var(--ok-strong); }
+.dot.rejete { background: var(--bad-strong); border-color: var(--bad-strong); }
+.dot.non-concerne { background: var(--neutral-strong); border-color: var(--neutral-strong); }
+
+/* Légende en pied de tableau */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+
+/* =====================================================================
+   11. Étiquettes de paie — .tag-paie (+ .cl, .bv, .bav, .bs, .dsn)
+   ===================================================================== */
+
+.tag-paie {
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.tag-paie.cl { background: var(--paie-cl-bg); color: var(--paie-cl-fg); }
+.tag-paie.bv { background: var(--paie-bv-bg); color: var(--paie-bv-fg); }
+.tag-paie.bav { background: var(--paie-bav-bg); color: var(--paie-bav-fg); }
+.tag-paie.bs { background: var(--paie-bs-bg); color: var(--paie-bs-fg); }
+.tag-paie.dsn { background: var(--paie-dsn-bg); color: var(--paie-dsn-fg); }
+
+/* Aucune étape faite */
+.tag-vide {
+  font-weight: 700;
+  color: var(--empty-line);
+}
+
+
+/* =====================================================================
+   12. Cellules colorées (Suivi Clôture, Juridique) — .cell-color
+   Modificateurs : .gris, .jaune, .orange, .vert-clair, .vert-fonce, .rouge
+   ===================================================================== */
+
+.cell-color {
+  height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--white);
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+}
+
+.cell-color.gris { background: var(--cc-gris-bg); color: var(--cc-gris-fg); }
+.cell-color.jaune { background: var(--wait-soft); color: var(--wait-text); }
+.cell-color.orange { background: var(--warn-soft); color: var(--warn-text); }
+.cell-color.vert-clair { background: var(--cc-vert-clair-bg); color: var(--cc-vert-clair-fg); }
+.cell-color.vert-fonce { background: var(--ok-strong); color: var(--white); }
+.cell-color.rouge { background: var(--bad-soft); color: var(--bad-text); }
+
+/* Palette de couleurs : carrés sans libellé, nom au survol (title) */
+.palette {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.palette-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.palette-swatch:hover {
+  box-shadow: var(--marine-ring);
+  border-color: var(--marine);
+}
+
+.palette-swatch.gris { background: var(--cc-gris-bg); }
+.palette-swatch.jaune { background: var(--wait-soft); }
+.palette-swatch.orange { background: var(--warn-soft); }
+.palette-swatch.vert-clair { background: var(--cc-vert-clair-bg); }
+.palette-swatch.vert-fonce { background: var(--ok-strong); }
+.palette-swatch.rouge { background: var(--bad-soft); }
+
+
+/* =====================================================================
+   13. Tableau — .table
+   Le tableau défile dans sa carte (.table-wrap), jamais la page.
+   Colonnes fixes : .col-fixe avec style="--w: 90px; --left: 40px"
+   (--left = somme exacte des largeurs des colonnes fixes précédentes),
+   .col-fixe-fin sur la dernière.
+   ===================================================================== */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 10px 12px;
+  background: var(--head);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover td {
+  background: var(--hover);
+}
+
+.table .num,
+.table th.num {
+  text-align: right;
+}
+
+.table .center {
+  text-align: center;
+}
+
+.table .strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Client archivé */
+.table tr.is-archived td {
+  color: var(--faint);
+}
+
+/* Colonne du mois en cours */
+.table th.is-current {
+  background: var(--marine-soft);
+  font-weight: 800;
+  color: var(--marine);
+}
+
+.table td.is-current {
+  background: var(--current-col);
+}
+
+/* Colonnes fixes */
+.table .col-fixe {
+  position: sticky;
+  left: var(--left, 0px);
+  z-index: 1;
+  width: var(--w);
+  min-width: var(--w);
+  max-width: var(--w);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--card);
+}
+
+.table th.col-fixe {
+  z-index: 2;
+  background: var(--head);
+}
+
+.table .col-fixe-fin {
+  border-right: 1px solid var(--line);
+}
+
+
+/* =====================================================================
+   14. Champs — .field
+   ===================================================================== */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-input,
+.field select,
+.field textarea {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-field);
+  background: var(--card);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.field textarea {
+  height: auto;
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.field-input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--marine);
+  box-shadow: var(--marine-ring);
+}
+
+/* Montant : aligné à droite, « € » dans le champ */
+.field-amount {
+  position: relative;
+}
+
+.field-amount .field-input {
+  padding-right: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-amount::after {
+  content: "€";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  font-weight: 600;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.field-help {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.check input[type="checkbox"],
+.check input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--marine);
+}
+
+
+/* =====================================================================
+   15. Choix segmenté — .seg
+   Des boutons radio (input + label) ou des <button aria-pressed>.
+   ===================================================================== */
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-btn);
+  background: var(--neutral-soft);
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seg label,
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.seg label:hover,
+.seg button:hover {
+  color: var(--marine);
+}
+
+.seg input:checked + label,
+.seg button[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+  color: var(--marine);
+}
+
+.seg input:focus-visible + label {
+  outline: 2px solid var(--marine);
+  outline-offset: 1px;
+}
+
+
+/* =====================================================================
+   16. Messages — .notice (+ .ok, .wait, .warn, .bad, .info)
+   Messages Django affichés en tête de contenu.
+   ===================================================================== */
+
+.notice {
+  padding: 12px 16px;
+  border-radius: var(--radius-btn);
+  background: var(--marine-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--marine);
+}
+
+.notice.ok { background: var(--ok-soft); color: var(--ok-text); }
+.notice.wait { background: var(--wait-soft); color: var(--wait-text); }
+.notice.warn { background: var(--warn-soft); color: var(--warn-text); }
+.notice.bad { background: var(--bad-soft); color: var(--bad-text); }
+
+
+/* =====================================================================
+   17. Icônes — .icon
+   SVG en ligne du templatetag {% icone "nom" %} (dossiers/templatetags/theme.py).
+   ===================================================================== */
+
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  stroke: currentColor;
+  fill: none;
+}
+
+
+/* =====================================================================
+   18. Cellule modifiable — .cell-edit
+   Réservée : construite en phase 4.1 (TVA CA3M), avec static/js/cellule.js.
+   Voir docs/theme.md § 6.
+   ===================================================================== */
