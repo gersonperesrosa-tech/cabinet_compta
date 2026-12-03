@@ -17,7 +17,7 @@ from .models import (
     ModulePlaquettesLiasse,
     ModuleRevision,
 )
-from .views import EXPERIMENTAL_COLUMNS, _experimental_status
+from .views import EXPERIMENTAL_COLUMNS, JURIDIQUE_COLUMNS, _experimental_status
 
 
 class TableauExperimentalClotureTests(TestCase):
@@ -182,6 +182,124 @@ class TableauExperimentalClotureTests(TestCase):
         self.assertEqual(_experimental_status(["none"] * 17), "non_commence")
         self.assertEqual(_experimental_status(["gray", "dark_green"] * 8 + ["gray"]), "termine")
         self.assertEqual(_experimental_status(["none", "gray"] + ["dark_green"] * 15), "en_cours")
+
+
+class DeuxTableauxTests(TestCase):
+    """Suivi Clôture et Juridique partagent le même moteur."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("cabinet", password="secret", is_staff=True)
+        self.client.force_login(self.user)
+        self.cloture = ClotureAnnee.objects.create(annee=2026)
+        self.alpha = Client.objects.create(numero=10, nom="Alpha", forme_juridique="SARL")
+        self.beta = Client.objects.create(numero=20, nom="Beta", forme_juridique="SAS")
+        self.cloture.clients.add(self.alpha, self.beta)
+        self.save_url = reverse("sauvegarder_cellule_experimentale")
+        self.cloture_url = reverse("tableau_experimental_cloture")
+        self.juridique_url = reverse("suivi_juridique")
+
+    def _inscrire_juridique(self, client=None):
+        return ClotureExperimentaleLigne.objects.create(
+            cloture=self.cloture, client=client or self.alpha, tableau="juridique")
+
+    def _save(self, **updates):
+        payload = {
+            "tableau": "juridique",
+            "cloture_id": self.cloture.id,
+            "client_id": self.alpha.id,
+            "column": "juridique_fait",
+            "text": "Fait",
+            "color": "yellow",
+            "version": 0,
+        }
+        payload.update(updates)
+        payload = {cle: valeur for cle, valeur in payload.items() if valeur is not None}
+        return self.client.post(self.save_url, data=json.dumps(payload), content_type="application/json")
+
+    def test_les_deux_tableaux_s_affichent_sans_rien_creer(self):
+        self._inscrire_juridique()
+        nb_lignes = ClotureExperimentaleLigne.objects.count()
+
+        cloture = self.client.get(self.cloture_url, {"annee": 2026})
+        self.assertEqual(cloture.status_code, 200)
+        self.assertEqual([r["client"] for r in cloture.context["table_rows"]], ["Alpha", "Beta"])
+        self.assertIn("pre_revision", cloture.context["table_rows"][0])
+
+        juridique = self.client.get(self.juridique_url, {"annee": 2026})
+        self.assertEqual(juridique.status_code, 200)
+        # Seuls les clients inscrits au juridique
+        (ligne,) = juridique.context["table_rows"]
+        self.assertEqual(ligne["client"], "Alpha")
+        self.assertEqual(set(ligne["colors"]), {cle for cle, _ in JURIDIQUE_COLUMNS})
+        self.assertNotIn("pre_revision", ligne)
+        self.assertContains(juridique, 'tableauCode = "juridique"')
+
+        self.assertEqual(ClotureExperimentaleLigne.objects.count(), nb_lignes)
+        self.assertFalse(ClotureExperimentaleCellule.objects.exists())
+
+    def test_une_cellule_s_enregistre_dans_le_bon_tableau(self):
+        ligne = self._inscrire_juridique()
+        self.assertEqual(self._save().status_code, 200)
+        cellule = ClotureExperimentaleCellule.objects.get()
+        self.assertEqual((cellule.ligne, cellule.colonne, cellule.texte), (ligne, "juridique_fait", "Fait"))
+        # Aucune ligne du Suivi Clôture n'a été créée
+        self.assertFalse(ClotureExperimentaleLigne.objects.filter(tableau="cloture").exists())
+
+        reponse = self._save(tableau="cloture", column="pre_revision", text="Révision")
+        self.assertEqual(reponse.status_code, 200)
+        ligne_cloture = ClotureExperimentaleLigne.objects.get(tableau="cloture")
+        self.assertEqual(ligne_cloture.cellules.get().colonne, "pre_revision")
+        self.assertEqual(ligne.cellules.count(), 1)
+
+        affichage = self.client.get(self.juridique_url, {"annee": 2026}).context["table_rows"][0]
+        self.assertEqual((affichage["juridique_fait"], affichage["colors"]["juridique_fait"]), ("Fait", "yellow"))
+
+    def test_colonne_refusee_dans_l_autre_tableau(self):
+        self._inscrire_juridique()
+        self.assertEqual(self._save(column="pre_revision").status_code, 400)
+        self.assertEqual(self._save(tableau="cloture", column="juridique_fait").status_code, 400)
+        self.assertEqual(self._save(tableau="inconnu").status_code, 400)
+        self.assertFalse(ClotureExperimentaleCellule.objects.exists())
+        self.assertFalse(ClotureExperimentaleLigne.objects.filter(tableau="cloture").exists())
+
+    def test_juridique_refuse_sans_inscription(self):
+        self.assertEqual(self._save().status_code, 404)
+        self.assertFalse(ClotureExperimentaleLigne.objects.exists())
+
+    def test_ancienne_page_sans_tableau_ecrit_dans_le_suivi_cloture(self):
+        reponse = self._save(tableau=None, column="pre_revision")
+        self.assertEqual(reponse.status_code, 200)
+        self.assertEqual(ClotureExperimentaleLigne.objects.get().tableau, "cloture")
+
+    def test_lignes_existantes_dans_le_suivi_cloture(self):
+        # Une ligne créée sans préciser le tableau, comme avant la migration 0014
+        ligne = ClotureExperimentaleLigne.objects.create(cloture=self.cloture, client=self.alpha, version=3)
+        ClotureExperimentaleCellule.objects.create(ligne=ligne, colonne="liasse", texte="Envoyée", couleur="gray")
+        self.assertEqual(ligne.tableau, "cloture")
+
+        rows = self.client.get(self.cloture_url, {"annee": 2026}).context["table_rows"]
+        alpha = rows[0]
+        self.assertEqual((alpha["liasse"], alpha["colors"]["liasse"], alpha["version"]), ("Envoyée", "gray", 3))
+        self.assertEqual(self.client.get(self.juridique_url, {"annee": 2026}).context["table_rows"], [])
+
+    def test_client_archive_refuse(self):
+        self._inscrire_juridique()
+        Client.objects.filter(pk=self.alpha.pk).update(archive=True)
+        for tableau, colonne in (("juridique", "juridique_fait"), ("cloture", "pre_revision")):
+            reponse = self._save(tableau=tableau, column=colonne)
+            self.assertEqual(reponse.status_code, 403, tableau)
+            self.assertIn("archivé", reponse.json()["error"])
+        self.assertFalse(ClotureExperimentaleCellule.objects.exists())
+        self.assertEqual(ClotureExperimentaleLigne.objects.count(), 1)
+
+    def test_statut_juridique_calcule_sur_ses_colonnes(self):
+        self._inscrire_juridique()
+        version = 0
+        for colonne, _label in JURIDIQUE_COLUMNS:
+            reponse = self._save(column=colonne, color="gray", version=version)
+            self.assertEqual(reponse.status_code, 200)
+            version = reponse.json()["version"]
+        self.assertEqual(reponse.json()["statut_code"], "termine")
 
 
 class InscriptionClotureJuridiqueTests(TestCase):

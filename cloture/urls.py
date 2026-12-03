@@ -46,4 +46,7 @@ urlpatterns = [
     path("tableau-experimental/", views.tableau_experimental_cloture, name="tableau_experimental_cloture"),
     path("tableau-experimental/sauvegarder-cellule/", views.sauvegarder_cellule_experimentale, name="sauvegarder_cellule_experimentale"),
 
+    # Juridique : même moteur que le Suivi Clôture
+    path("suivi-juridique/", views.suivi_juridique, name="suivi_juridique"),
+
 ]

@@ -38,6 +38,22 @@ class ClotureExperimentaleLigne(models.Model):
         (STATUT_TERMINE, "Terminé"),
     )
 
+    # Un même moteur sert à deux tableaux : Suivi Clôture et Juridique.
+    TABLEAU_CLOTURE = "cloture"
+    TABLEAU_JURIDIQUE = "juridique"
+    TABLEAU_CHOICES = (
+        (TABLEAU_CLOTURE, "Suivi Clôture"),
+        (TABLEAU_JURIDIQUE, "Juridique"),
+    )
+
+    tableau = models.CharField(
+        max_length=20,
+        choices=TABLEAU_CHOICES,
+        default=TABLEAU_CLOTURE,
+        # Aussi en base : l'ancien code encore en mémoire juste après le
+        # migrate crée des lignes sans ce champ.
+        db_default=TABLEAU_CLOTURE,
+    )
     cloture = models.ForeignKey(
         ClotureAnnee,
         on_delete=models.CASCADE,
@@ -62,8 +78,8 @@ class ClotureExperimentaleLigne(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=("cloture", "client"),
-                name="cloture_experimentale_ligne_unique",
+                fields=("cloture", "client", "tableau"),
+                name="cloture_experimentale_ligne_unique_tableau",
             )
         ]
         ordering = ("client__nom",)

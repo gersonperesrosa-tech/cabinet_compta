@@ -6,7 +6,7 @@
 <section class="section cloture-experimentale">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h1 class="mb-1">Clôture — Tableau expérimental</h1>
+            <h1 class="mb-1">{{ titre }}</h1>
             <p class="text-muted mb-0">Espace de test indépendant : aucune donnée des clôtures existantes n’est modifiée.</p>
         </div>
         <span id="save-indicator" class="badge text-bg-secondary" role="status" aria-live="polite">Prêt</span>
@@ -49,7 +49,7 @@
 
             {% if selected_year %}
             <div class="experimental-table-frame">
-                <div id="experimental-table" aria-label="Tableau expérimental de clôture"></div>
+                <div id="experimental-table" aria-label="{{ titre }}"></div>
             </div>
             <p id="no-matches" class="text-center text-muted py-4 d-none">Aucun dossier ne correspond aux filtres.</p>
             {% else %}
@@ -140,6 +140,7 @@
     const rows = JSON.parse(document.getElementById("experimental-row-data").textContent);
     const trackedColumns = JSON.parse(document.getElementById("experimental-columns").textContent);
     const clotureId = {{ selected_cloture_id|default:"null" }};
+    const tableauCode = "{{ tableau }}";
     const tableElement = document.getElementById("experimental-table");
     const indicator = document.getElementById("save-indicator");
     const noMatches = document.getElementById("no-matches");
@@ -215,6 +216,7 @@
         const next = previous.catch(() => undefined).then(async () => {
             const data = row.getData();
             const payload = {
+                tableau: tableauCode,
                 cloture_id: clotureId,
                 client_id: data.client_id,
                 column: change.column,
@@ -240,7 +242,7 @@
                     return;
                 }
                 if (response.status === 403) {
-                    throw new Error("Session de sécurité expirée : actualisez la page puis réessayez.");
+                    throw new Error(result.error || "Session de sécurité expirée : actualisez la page puis réessayez.");
                 }
                 throw new Error(result.error || "La sauvegarde a échoué.");
             }
@@ -322,7 +324,7 @@
         applyFilters();
     });
     document.getElementById("year-select").addEventListener("change", event => {
-        window.location.assign(`{% url 'tableau_experimental_cloture' %}?annee=${encodeURIComponent(event.target.value)}`);
+        window.location.assign(`{% url url_tableau %}?annee=${encodeURIComponent(event.target.value)}`);
     });
     document.querySelectorAll(".color-choice").forEach(button => button.addEventListener("click", () => {
         const selectedCell = getActiveCell();

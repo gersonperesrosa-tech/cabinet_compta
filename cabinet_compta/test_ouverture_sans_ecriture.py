@@ -278,3 +278,9 @@ class TableauExperimentalTests(BaseOuverture):
         cloture.clients.add(self.fiche_a, self.fiche_b)
         reponse = self.ouvrir(reverse("tableau_experimental_cloture"))
         self.assertEqual([r["client"] for r in reponse.context["table_rows"]], ["Alpha", "Beta"])
+
+    def test_ouvrir_juridique(self):
+        cloture = ClotureAnnee.objects.create(annee=2026)
+        cloture.clients.add(self.fiche_a, self.fiche_b)
+        reponse = self.ouvrir(reverse("suivi_juridique"))
+        self.assertEqual(reponse.context["table_rows"], [])

@@ -77,9 +77,34 @@ EXPERIMENTAL_COLUMNS = (
     ("attestation", "Attestation"),
     ("cr_mission", "CR Mission"),
 )
-EXPERIMENTAL_COLUMN_KEYS = {key for key, _label in EXPERIMENTAL_COLUMNS}
+JURIDIQUE_COLUMNS = (
+    ("juridique_fait", "Juridique fait"),
+    ("envoi_client", "Envoi client"),
+    ("retour_client", "Retour client"),
+    ("envoi_greffe", "Envoi greffe"),
+    ("validation_greffe", "Validation greffe"),
+)
 EXPERIMENTAL_COLOR_ORDER = ("none", "gray", "yellow", "orange", "light_green", "dark_green", "red")
 EXPERIMENTAL_COLORS = set(EXPERIMENTAL_COLOR_ORDER)
+
+# Les deux tableaux partagent le même moteur (vue, template, sauvegarde) ;
+# seuls le titre, l'adresse et les colonnes changent.
+TABLEAUX = {
+    ClotureExperimentaleLigne.TABLEAU_CLOTURE: {
+        "titre": "Clôture — Tableau expérimental",
+        "url_name": "tableau_experimental_cloture",
+        "colonnes": EXPERIMENTAL_COLUMNS,
+    },
+    ClotureExperimentaleLigne.TABLEAU_JURIDIQUE: {
+        "titre": "Juridique",
+        "url_name": "suivi_juridique",
+        "colonnes": JURIDIQUE_COLUMNS,
+    },
+}
+
+
+def _cles_colonnes(tableau):
+    return [key for key, _label in TABLEAUX[tableau]["colonnes"]]
 
 
 def _experimental_status(colors):
@@ -96,9 +121,10 @@ def _experimental_status_label(status):
 
 
 def _serialize_experimental_row(row):
+    keys = _cles_colonnes(row.tableau)
     # Ligne pas encore en base : aucune cellule
     cells = {cell.colonne: cell for cell in row.cellules.all()} if row.pk else {}
-    colors = {key: cells.get(key).couleur if key in cells else "none" for key in EXPERIMENTAL_COLUMN_KEYS}
+    colors = {key: cells.get(key).couleur if key in cells else "none" for key in keys}
     return {
         "id": row.client_id,
         "client_id": row.client_id,
@@ -108,7 +134,7 @@ def _serialize_experimental_row(row):
         "colors": colors,
         "statut_general": _experimental_status_label(row.statut_general),
         "statut_code": row.statut_general,
-        **{key: cells.get(key).texte if key in cells else "" for key in EXPERIMENTAL_COLUMN_KEYS},
+        **{key: cells.get(key).texte if key in cells else "" for key in keys},
     }
 
 
@@ -707,9 +733,32 @@ def gestion_globale_cloture(request):
 #   Tableau expérimental (stockage totalement séparé)
 # ----------------------------------------------------
 
-@login_required
-@ensure_csrf_cookie
-def tableau_experimental_cloture(request):
+def _lignes_du_tableau(cloture, tableau):
+    """Les lignes à afficher, sans rien créer en base."""
+    saved_rows = {
+        row.client_id: row
+        for row in ClotureExperimentaleLigne.objects.filter(cloture=cloture, tableau=tableau)
+        .select_related("client")
+        .prefetch_related("cellules")
+    }
+    if tableau == ClotureExperimentaleLigne.TABLEAU_JURIDIQUE:
+        # Juridique : seuls les clients inscrits (une ligne existe).
+        return sorted(saved_rows.values(), key=lambda row: (row.client.nom, row.client_id))
+
+    # Suivi Clôture : les lignes enregistrées, plus une ligne vide (créée à la
+    # première saisie seulement) pour les autres clients liés à cette clôture.
+    clients = Client.objects.filter(
+        Q(id__in=cloture.clients.values("id")) | Q(id__in=list(saved_rows))
+    ).order_by("nom", "id")
+    return [
+        saved_rows.get(client.id)
+        or ClotureExperimentaleLigne(cloture=cloture, client=client, tableau=tableau)
+        for client in clients
+    ]
+
+
+def _afficher_tableau(request, tableau):
+    config = TABLEAUX[tableau]
     annees = ClotureAnnee.objects.order_by("-annee")
     selected_year = request.GET.get("annee")
     cloture = None
@@ -719,33 +768,31 @@ def tableau_experimental_cloture(request):
         cloture = annees.first()
         selected_year = str(cloture.annee)
 
-    rows = []
-    if cloture:
-        # Les lignes enregistrées, plus une ligne vide (créée à la première
-        # saisie seulement) pour les autres clients liés à cette clôture.
-        saved_rows = {
-            row.client_id: row
-            for row in ClotureExperimentaleLigne.objects.filter(cloture=cloture)
-            .select_related("client")
-            .prefetch_related("cellules")
-        }
-        clients = Client.objects.filter(
-            Q(id__in=cloture.clients.values("id")) | Q(id__in=list(saved_rows))
-        ).order_by("nom", "id")
-        rows = [
-            saved_rows.get(client.id)
-            or ClotureExperimentaleLigne(cloture=cloture, client=client)
-            for client in clients
-        ]
+    rows = _lignes_du_tableau(cloture, tableau) if cloture else []
 
     return render(request, "cloture/tableau_experimental.html", {
+        "tableau": tableau,
+        "titre": config["titre"],
+        "url_tableau": config["url_name"],
         "annees": annees,
         "selected_year": selected_year,
         "selected_cloture_id": cloture.id if cloture else None,
         "table_rows": [_serialize_experimental_row(row) for row in rows],
-        "experimental_columns": EXPERIMENTAL_COLUMNS,
+        "experimental_columns": config["colonnes"],
         "experimental_color_order": EXPERIMENTAL_COLOR_ORDER,
     })
+
+
+@login_required
+@ensure_csrf_cookie
+def tableau_experimental_cloture(request):
+    return _afficher_tableau(request, ClotureExperimentaleLigne.TABLEAU_CLOTURE)
+
+
+@login_required
+@ensure_csrf_cookie
+def suivi_juridique(request):
+    return _afficher_tableau(request, ClotureExperimentaleLigne.TABLEAU_JURIDIQUE)
 
 
 @login_required
@@ -755,6 +802,12 @@ def sauvegarder_cellule_experimentale(request):
         payload = json.loads(request.body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         return JsonResponse({"error": "Données de sauvegarde invalides."}, status=400)
+
+    # Un onglet resté ouvert sur l'ancienne page n'envoie pas le tableau.
+    tableau = payload.get("tableau", ClotureExperimentaleLigne.TABLEAU_CLOTURE)
+    if tableau not in TABLEAUX:
+        return JsonResponse({"error": "Tableau inconnu."}, status=400)
+    column_keys = _cles_colonnes(tableau)
 
     client_id = payload.get("client_id")
     column = payload.get("column")
@@ -768,7 +821,7 @@ def sauvegarder_cellule_experimentale(request):
     except (TypeError, ValueError):
         return JsonResponse({"error": "Identifiant ou version invalide."}, status=400)
 
-    if column not in EXPERIMENTAL_COLUMN_KEYS or color not in EXPERIMENTAL_COLORS:
+    if column not in column_keys or color not in EXPERIMENTAL_COLORS:
         return JsonResponse({"error": "Colonne ou couleur non autorisée."}, status=400)
     if not isinstance(text, str):
         return JsonResponse({"error": "Le texte doit être une chaîne."}, status=400)
@@ -780,10 +833,15 @@ def sauvegarder_cellule_experimentale(request):
         # Cette vérification interdit toute écriture sur un client hors du
         # périmètre réel de l'année de clôture.
         client = get_object_or_404(cloture.clients, pk=client_id)
-        row, _created = ClotureExperimentaleLigne.objects.select_for_update().get_or_create(
-            cloture=cloture,
-            client=client,
-        )
+        # Le middleware d'archivage ne lit que l'adresse, pas ce corps JSON.
+        if client.archive:
+            return JsonResponse({"error": "Ce client est archivé : modification impossible."}, status=403)
+        lignes = ClotureExperimentaleLigne.objects.select_for_update()
+        if tableau == ClotureExperimentaleLigne.TABLEAU_JURIDIQUE:
+            # Pas de saisie sans inscription au juridique.
+            row = get_object_or_404(lignes, cloture=cloture, client=client, tableau=tableau)
+        else:
+            row, _created = lignes.get_or_create(cloture=cloture, client=client, tableau=tableau)
         if row.version != expected_version:
             row = ClotureExperimentaleLigne.objects.select_related("client").prefetch_related("cellules").get(pk=row.pk)
             return JsonResponse({
@@ -804,7 +862,7 @@ def sauvegarder_cellule_experimentale(request):
         colors = dict(row.cellules.values_list("colonne", "couleur"))
         colors[column] = color
         row.statut_general = _experimental_status([
-            colors.get(key, "none") for key in EXPERIMENTAL_COLUMN_KEYS
+            colors.get(key, "none") for key in column_keys
         ])
         row.version += 1
         row.save(update_fields=("statut_general", "version", "updated_at"))
