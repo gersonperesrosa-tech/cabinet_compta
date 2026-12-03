@@ -1,0 +1,162 @@
+# Thème Gestion Expertea — la référence unique
+
+Ce document décrit le thème de Gestion Expertea Provence. Toute page, existante ou nouvelle, n'utilise que ce qui est décrit ici. Les valeurs sont définies **une seule fois**, dans `static/css/theme.css` (variables en `:root`, puis composants). Une page qui a besoin d'un nouvel élément l'ajoute d'abord comme composant commun, dans `theme.css` et dans ce document.
+
+Interdits dans les templates : les couleurs en dur, les `style="…"` (sauf une valeur réellement dynamique passée par une variable CSS, ex. `style="--pct: 62%"`), les blocs `<style>`, un style de carte, de bouton, de badge ou de titre propre à une page, une autre police. Bootstrap n'est pas utilisé par les pages au nouveau thème.
+
+Le thème est conçu pour un affichage correct à **100 % de zoom** dans Chrome sur un écran de bureau (1366 px de large et plus).
+
+Maquette de référence (Claude Design) : planche « Composants » et pages Suivi Clôture, Suivi comptable, Fiche du suivi comptable, TVA mensuelle (CA3M), Facturation sociale, Gestion de la paie.
+
+---
+
+## 1. Police
+
+- **Manrope**, hébergée dans le projet (`static/fonts/`, fichiers woff2 latin et latin-ext, poids 400 à 800, licence OFL jointe). Jamais Google Fonts ni un autre serveur.
+- `@font-face` avec `font-display: swap` ; le fichier latin est préchargé dans le layout.
+- Pile : `"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif` (variable `--font`).
+
+| Élément | Taille | Graisse | Autre |
+| --- | --- | --- | --- |
+| Titre de page | 26 px | 800 | letter-spacing -0.02em, couleur `--marine` |
+| Surtitre (au-dessus du titre) | 11 px | 700 | MAJUSCULES, letter-spacing .08em, `--muted` |
+| Titre de carte | 16 px | 800 | |
+| Texte courant | 13 px | 500 | |
+| Tableaux | 12 à 13 px | 500 à 700 | en-têtes 11 px / 700 / `--muted` |
+| Libellé de champ | 12 px | 600 | `--muted` |
+| Grand chiffre d'indicateur | 24 à 26 px | 800 | |
+| Badge, étiquette | 10 à 11 px | 700 à 800 | |
+
+Montants : `font-variant-numeric: tabular-nums` (classe `.num`) ; format français (`1 240,50 €`) ; toujours avec les centimes dans les totaux et les indicateurs.
+
+## 2. Couleurs (variables CSS)
+
+### Base
+
+| Variable | Valeur | Usage |
+| --- | --- | --- |
+| `--marine` | `#013363` | couleur de l'interface : bouton principal, titres de page, élément actif, liens |
+| `--marine-hover` | `#0A4A8A` | survol du bouton principal et des liens |
+| `--marine-soft` | `#EAF0F8` | menu actif, sélection, bouton « doux », badge d'information, colonne du mois en cours (en-tête) |
+| `--marine-ring` | `0 0 0 3px #EAF0F8` | anneau de focus et de carte-filtre active |
+| `--text` | `#14213D` | texte principal |
+| `--text-2` | `#3D4A5C` | texte secondaire de tableau, menu |
+| `--muted` | `#6B778A` | libellés, en-têtes de tableau, surtitres |
+| `--faint` | `#8A94A6` | texte grisé (client archivé), jamais un texte important |
+| `--page` | `#F4F6F9` | fond de page |
+| `--card` | `#FFFFFF` | cartes, tableaux, menu, barre du haut |
+| `--head` | `#F8FAFC` | en-tête de tableau |
+| `--hover` | `#F7F9FC` | survol d'une ligne de tableau |
+| `--current-col` | `#F5F8FC` | cellules de la colonne du mois en cours |
+| `--line` | `#E3E8EF` | bordure des cartes, séparateurs forts |
+| `--line-soft` | `#EDF1F5` | séparateurs de lignes |
+| `--field-line` | `#D5DCE6` | bordure des champs et boutons secondaires |
+| `--neutral-soft` | `#F1F4F8` | fond des choix segmentés, badge neutre |
+
+Le **rouge du logo (#E4003A) n'apparaît que dans le logo**. Il n'est jamais utilisé dans l'interface : il ferait penser à une erreur.
+
+### États (uniquement pour un statut)
+
+| Nom | Texte | Fond pâle | Fort | Exemples |
+| --- | --- | --- | --- | --- |
+| ok | `#1E6B42` | `#DDF1E4` | `#2E7A4E` | terminé, vérifié, accepté, tout facturé |
+| attente | `#6B4E00` | `#FBEFC4` | `#E8B931` | en cours, attente client, à facturer, à vérifier |
+| relance | `#7A3300` | `#FBDCBD` | `#F2A65A` | à relancer, à envoyer |
+| bloqué | `#8F1D14` | `#F7D4D0` | `#D64545` | rejeté, erreur |
+| neutre | `#5B6678` | `#EEF1F5` | `#C3CAD5` | archivé, non concerné |
+
+## 3. Vocabulaire
+
+- Les trois statuts d'avancement sont, partout et exactement : **À faire**, **En cours**, **Terminé**. Le mot « Non commencé » ne s'emploie plus nulle part.
+- Le statut « Blanc » des déclarations s'affiche « À faire ».
+
+## 4. Mise en page
+
+- **Menu latéral** : 240 px, fond blanc, bordure droite `--line`. Logo complet en haut. Sections avec surtitre (COMPTABILITÉ, CLIENTS, FISCAL, SOCIAL, CLÔTURE, GESTION). Élément : 38 px de haut, icône 18 px + libellé 13/600 ; actif : fond `--marine-soft`, texte `--marine`, 700. **Rétractable** : bouton « Réduire le menu » en bas ; replié = 68 px, icônes seules, nom au survol (`title`), demi-étoile du logo en haut. L'état replié est mémorisé dans le navigateur (localStorage, avec try/catch).
+- **Barre du haut** : blanche, bordure basse `--line`, 68 px. Recherche client (40 px, fond `#F8FAFC`), puis à droite Notes, Tâches (avec compteur marine), utilisateur (initiales dans un rond `--marine-soft` + nom + rôle), déconnexion (icône).
+- **Contenu** : padding 28 px, espacement vertical 20 px, largeur max 1480 px (1180 px pour une page de formulaire).
+- **En-tête de page** : à gauche surtitre + titre ; à droite les actions et les sélecteurs (année, période). Le lien de retour, s'il existe, est au-dessus.
+- **Lien de retour** : « ‹ Retour à … », 13/700 marine, au-dessus du titre. Il **nomme sa destination et mène à la page parente** (URL explicite), jamais à « la page précédente » de l'historique.
+- Portails client et partenaire : même thème et même barre du haut, menu latéral réduit à leurs pages.
+
+## 5. Composants
+
+### Carte — `.card`
+Blanche, bordure 1 px `--line`, coins 14 px, sans ombre. `.card-pad` : padding 22 px. `.card-head` : barre d'outils en tête de carte (padding 12-14 px 16 px, séparateur `--line-soft`). `.card-foot` : pied de carte (texte 12 px `--muted`).
+
+### Boutons — `.btn`
+40 px de haut, padding 0 16 px, coins 10 px, 13/700.
+- `.btn-primary` : fond marine, texte blanc. Un seul bouton principal par zone.
+- `.btn-secondary` : fond blanc, bordure `--field-line`, texte marine.
+- `.btn-soft` : fond `--marine-soft`, texte marine.
+- `.btn-danger` : fond blanc, bordure `#F0C6C1`, texte `#A1261B`.
+- `.btn-sm` : 32 px, padding 0 12 px, coins 8 px, 12 px.
+
+### Indicateurs
+- `.kpi` (indicateur simple) : carte 12 px de coins, padding 15 px 17 px ; libellé 12/600 muted, chiffre 24-26/800, précision 12 px muted.
+- `.kpi-main` (mis en avant, **au plus un par page**) : fond marine, textes blancs et `#C9D6E8`.
+- `.kpi-filter` (carte-filtre, `<button>`) : icône dans un carré 40 px coins 10 px au fond pâle de l'état, chiffre 24/800, libellé. Cliquer filtre le tableau. Active : bordure 2 px marine + `--marine-ring`, `aria-pressed="true"`.
+- Rangée de 4 indicateurs en grille, espacement 12 px.
+
+### Icônes de statut — `.status` (+ `.is-todo`, `.is-doing`, `.is-done`)
+Rond de 16 px (18 px dans les cartes-filtres) :
+- À faire : blanc, bordure 2 px `#B8C1CE`.
+- En cours : moitié gauche jaune `#E8B931`, moitié droite blanche, bordure 2 px `#D9A21B`.
+- Terminé : plein vert `#2E7A4E` avec une coche blanche.
+Toujours avec un nom accessible (`aria-label`) et le libellé au survol (`title`).
+
+**Règle** : sur toute page qui affiche le statut du suivi comptable d'un client (suivi comptable, TVA, fiscal, clôture…), ce statut est la **première colonne** du tableau, avec ces icônes.
+
+### Badges — `.badge` (+ `.ok`, `.wait`, `.warn`, `.bad`, `.info`, `.neutral`)
+Pilule 11/700, padding 3 px 9 px, fond pâle + texte de l'état.
+
+### Pastilles de déclaration (TVA…) — `.dot` (+ un modificateur par statut)
+Rond de 10-12 px : À faire = blanc cerclé `#B8C1CE` ; À envoyer client = `#F2A65A` ; Envoyé client = `#E8B931` ; Télétransmis = `#8BCB9F` ; Accepté = `#2E7A4E` ; Rejeté = `#D64545` ; Non concerné = `#C3CAD5`. Légende en pied de tableau.
+
+### Étiquettes de paie — `.tag-paie` (+ `.cl`, `.bv`, `.bav`, `.bs`, `.dsn`)
+10/800, padding 3 px 6 px, coins 5 px. CL : `#E3F6F2` / `#0F7A6C` ; BV : `#DDF1E4` / `#1E6B42` ; BAV : `#FBEFC4` / `#6B4E00` ; BS : `#EAF0F8` / `#013363` ; DSN : `#F1ECFE` / `#6B46C1`. Une étiquette n'apparaît que si l'étape est faite ; « — » `#B8C1CE` si aucune.
+
+### Cellules colorées (Suivi Clôture, Juridique) — `.cell-color` (+ modificateur)
+Vide `#FFFFFF` ; Gris `#E6EAF0` / `#4A5568` ; Jaune `#FBEFC4` / `#6B4E00` ; Orange `#FBDCBD` / `#7A3300` ; Vert clair `#D3ECDC` / `#1C5532` ; Vert foncé `#2E7A4E` / `#FFFFFF` ; Rouge `#F7D4D0` / `#8F1D14`. Cellule 34 px, texte 11/600 centré, séparation 1 px blanche. Palette de couleurs : carrés de 26 px, coins 6 px, sans libellé (nom au survol).
+
+### Tableau — `.table`
+- En-tête : fond `--head`, 11/700 `--muted`, bordure basse `--line`.
+- Lignes : séparateur `--line-soft`, survol `--hover` sur toute la ligne.
+- Client archivé : texte `--faint` + badge neutre « Archivé ».
+- Colonne du mois en cours : en-tête `--marine-soft` 800 marine, cellules `--current-col`.
+- **Colonnes fixes** (identification) : `position: sticky`, fond opaque, **largeur imposée** (width = min-width = max-width, box-sizing border-box, texte coupé par « … »), `left` = somme exacte des largeurs précédentes, bordure droite `--line` sur la dernière. Aucun espace entre colonnes fixes : rien ne doit transparaître au défilement.
+- Le tableau défile horizontalement dans sa carte (`overflow-x: auto`), jamais la page.
+
+### Champs — `.field`
+Libellé au-dessus (12/600 muted), champ 40 px, bordure `--field-line`, coins 8 px, 13/500. Focus : bordure marine + `--marine-ring`. Montant : aligné à droite, unité « € » dans le champ. Case à cocher : 18 px, `accent-color` marine.
+
+### Choix segmenté — `.seg`
+Fond `--neutral-soft`, padding 3 px, coins 10 px ; options 34 px, 12/700 ; option active : fond blanc, ombre légère, texte marine. Sert aux statuts (À faire / En cours / Terminé) et aux filtres simples.
+
+### Cellule modifiable — `.cell-edit` (composant JS commun, voir § 6)
+
+## 6. Cellule modifiable (saisie directe dans les tableaux de gestion)
+
+Un seul composant (`static/js/cellule.js` + un point d'entrée serveur commun) pour toutes les pages de gestion : TVA (CA3M, CA3T, CA12), URSSAF, DES/DEB, Dividendes, et toute autre page de gestion à montants.
+
+- **Montant** : double-clic (ou Entrée sur la cellule sélectionnée) → champ ; Entrée enregistre, Échap annule, Tab enregistre et passe à la cellule suivante. Saisie à la française (« 1 240,50 »). Les initiales de l'utilisateur sont enregistrées automatiquement avec la valeur.
+- **Pastille de statut** : simple clic → petite palette des pastilles (couleurs seules, nom au survol) ; un clic sur une couleur enregistre.
+- Enregistrement immédiat en POST (jeton CSRF), réponse JSON. Indication « enregistrement… », puis « enregistré » discret sur la cellule ; message clair en cas d'erreur, la valeur précédente est rétablie.
+- Conflit : si la valeur a changé entre l'affichage et l'enregistrement (version), refus avec message, sans écraser.
+- Refus pour un client archivé hors de son année, et pour tout utilisateur non autorisé.
+- Chaque modification est inscrite dans le journal d'audit.
+- Aucune ligne n'est créée en base avant un enregistrement.
+- Une page de détail n'est gardée que si la déclaration a des champs qui ne tiennent pas dans le tableau (acomptes, N-1…), accessible depuis le nom du client.
+
+## 7. Décisions par page (pour la phase 4)
+
+- **TVA (CA3M, CA3T, CA12)** : 1re colonne = statut du suivi comptable ; colonnes fixes : statut, Resp., N°, Client, Échéance. Cellules blanches : montant + pastille + initiales. Pas de colonne Total. Tri : **jour d'échéance, puis ordre alphabétique**. Indicateurs simples (clients, acceptées du mois, attente client, à faire du mois). Cellule modifiable.
+- **Suivi comptable (liste)** : toutes les colonnes actuelles (N°, Nom, Périodicité, Forme juridique, Date de clôture, Régime TVA, Échéance TVA, MAJ compta, Dernier mois **(mois + année)**, Saisi par, Vérif., Commentaires) ; statut en 1re colonne (icône) ; 4 cartes-filtres : Tous / Terminés / En cours / À faire. Le statut est celui saisi dans la fiche (pas calculé).
+- **Fiche du suivi comptable** : lien « Retour au suivi comptable » ; carte « Informations du client » (lecture) + boutons Notes privées / Fiche client ; carte « Mise à jour comptable » : choix segmenté du statut (À faire / En cours / Terminé, à la place des deux cases « Saisie en cours » et « Saisie terminée »), Date MAJ, Dernier mois saisi, Saisi par, CA actuel, Vérification effectuée, Commentaire (visible par tout le cabinet).
+- **Suivi Clôture** : 1re colonne = icône de statut général ; puis N°, Client, Forme, Date de clôture (fixes) ; puis les 17 colonnes. Pas de colonne « Statut général » en fin de ligne. Cartes-filtres. Palette de couleurs sans libellés. Le libellé de la colonne est « LAB/Maintien ».
+- **Juridique** : même présentation que le Suivi Clôture.
+- **Gestion de la paie** : mêmes informations qu'aujourd'hui, sans indicateurs ; étiquettes CL, BV/BAV, BS, DSN de couleurs distinctes ; légende en tête de carte. (Page appelée à disparaître début 2027.)
+- **Facturation sociale (gestion)** : navigation par mois ; « Reste à facturer » en indicateur mis en avant + 3 indicateurs simples ; tableau par client (Total, Déjà facturé, Reste, Coût, Marge, Statut, Actions) ; « Détail » déplie les prestations du client ; case « Seulement les clients avec un reste à facturer ».
+- **Facturation sociale (saisie)** : la liste des clients se filtre en tapant le nom ; « Client paie uniquement » coché par défaut.
+- **DES/DEB, Dividendes, URSSAF** : cellule modifiable ; statut du suivi comptable en 1re colonne.
+- **Tableau de bord** : refait en dernier, sur une maquette à part.
