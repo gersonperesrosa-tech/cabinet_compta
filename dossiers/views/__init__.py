@@ -103,6 +103,7 @@ from .tva import (
 )
 from .tva_gestion import (
     tva_gestion_ca12,
+    tva_ca3m_cellule,
     tva_gestion_ca3m,
     tva_gestion_ca3t,
     tva_gestion_exo,
@@ -191,6 +192,7 @@ __all__ = [
     "tva_exoneres",
     "tva_franchise",
     "tva_gestion_ca12",
+    "tva_ca3m_cellule",
     "tva_gestion_ca3m",
     "tva_gestion_ca3t",
     "tva_gestion_exo",

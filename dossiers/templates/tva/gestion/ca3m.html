@@ -1,241 +1,152 @@
-{% extends "base.html" %}
-{% load custom_filters %}
-{% load dossiers_tags %}
-{% block content %}
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Gestion TVA mensuelle (CA3M), nouveau thème : docs/theme.md § 6 et § 7.
+  Colonnes fixes : 44 + 56 + 64 + 230 + 90 px (--left = somme des précédentes).
+  Les cellules des clients non archivés sont modifiables (static/js/cellule.js).
+{% endcomment %}
 
-<section class="section">
+{% block titre_onglet %}TVA mensuelle (CA3M) · Gestion Expertea{% endblock %}
+{% block surtitre %}Fiscal · Déclarations TVA{% if annee %} · {{ annee.annee }}{% endif %}{% endblock %}
+{% block titre %}TVA mensuelle (CA3M){% endblock %}
 
-<!-- HEADER -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+{% block actions %}
+{% if annee %}
+<form method="get">
+    <label class="sr-only" for="annee">Année</label>
+    <select class="select-inline" id="annee" name="annee" data-envoi-auto>
+        {% for a in annees %}
+        <option value="{{ a.id }}"{% if a.id == annee.id %} selected{% endif %}>{{ a.annee }}</option>
+        {% endfor %}
+    </select>
+</form>
+<form method="post" action="{% url 'tva_valider_ca3m' annee.id %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary" title="Tous les mois « Télétransmis » passent à « Accepté »">Valider les télétransmissions</button>
+</form>
+{% endif %}
+{% endblock %}
 
-    <h1 class="m-0" style="line-height: 1;">Gestion TVA – Régime Mensuel (CA3M)</h1>
+{% block contenu %}
 
-    <div class="d-flex align-items-center gap-3">
+{% if not annee %}
+<div class="notice">Aucune année de TVA n'est créée. Créez-la dans Gestion annuelle, Modules TVA.</div>
+{% else %}
 
-        <!-- Recherche -->
-        <input type="text"
-               id="searchInput"
-               class="form-control"
-               placeholder="Rechercher un client…"
-               style="width: 220px; height: 38px;">
-
-        <!-- Sélecteur d'année -->
-        <form method="GET" class="m-0">
-            <select name="annee"
-                    class="form-select"
-                    style="height: 38px;"
-                    onchange="this.form.submit()">
-                {% for a in annees %}
-                    <option value="{{ a.id }}" {% if a.id == annee.id %}selected{% endif %}>
-                        {{ a.annee }}
-                    </option>
-                {% endfor %}
-            </select>
-        </form>
-
-        <!-- Valider télétransmissions -->
-        <form method="POST" action="{% url 'tva_valider_ca3m' annee.id %}" class="m-0">
-            {% csrf_token %}
-            <button class="btn btn-outline-success" style="height: 38px;">
-                Valider télétransmissions
-            </button>
-        </form>
-
+<div class="grid-4">
+    <div class="kpi">
+        <span class="kpi-label">Clients CA3M</span>
+        <span class="kpi-value num">{{ indicateurs.clients }}</span>
+        <span class="kpi-note">Hors clients archivés</span>
     </div>
-</div>
-
-<!-- Colonnes fixes pendant le défilement horizontal -->
-<style>
-#tvaTable { border-collapse: separate; border-spacing: 0; }
-#tvaTable th, #tvaTable td { background-clip: padding-box; }
-#tvaTable tr > :nth-child(1),
-#tvaTable tr > :nth-child(2),
-#tvaTable tr > :nth-child(3),
-#tvaTable tr > :nth-child(4) {
-    position: sticky;
-    z-index: 2;
-    background-color: #fff;
-}
-#tvaTable thead tr > :nth-child(-n+4) { z-index: 3; background-color: #f8f9fa; }
-#tvaTable tr > :nth-child(4) { box-shadow: 3px 0 5px -3px rgba(0,0,0,.28); }
-#tvaTable .archived-row > :nth-child(-n+4) { background-color: #f4f4f4; }
-</style>
-<!-- TABLEAU -->
-<div style="width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;">
-<table class="table table-bordered align-middle" id="tvaTable" style="width:max-content; min-width:100%; white-space:nowrap;">
-    <thead class="table-light">
-        <tr>
-            <th>Resp.</th>
-            <th>N°</th>
-            <th>Client</th>
-            <th>Échéance</th>
-
-            <th>Jan</th>
-            <th>Fév</th>
-            <th>Mar</th>
-            <th>Avr</th>
-            <th>Mai</th>
-            <th>Juin</th>
-            <th>Juil</th>
-            <th>Août</th>
-            <th>Sep</th>
-            <th>Oct</th>
-            <th>Nov</th>
-            <th>Déc</th>
-
-            <th>Total</th>
-
-            <th>Suivi comptable</th>
-        </tr>
-    </thead>
-
-<tbody>
-{% for tca in tca_list %}
-
-    <tr class="{% if tca.client.archive %}archived-row{% endif %}">
-
-        <td>{{ tca.declaration_obj.responsable_declaration|default:"" }}</td>
-
-        <!-- N° -->
-        <td>{{ tca.client.numero }}</td>
-
-        <!-- Client -->
-        <td class="client-name">
-            {% if tca.client.archive %}
-                <span class="fw-semibold text-muted">{{ tca.client.nom }}</span>
-            {% else %}
-                <a href="{% url 'tva_saisie_ca3m' tca.id %}"
-                   class="text-decoration-none fw-semibold">
-                    {{ tca.client.nom }}
-                </a>
-            {% endif %}
-        </td>
-
-        <!-- Échéance -->
-        <td>{{ tca.client.jour_echeance_tva|default_if_none:"" }}</td>
-
-<!-- Colonnes mensuelles -->
-{% with decl=tca.declaration_obj %}
-    {% if decl %}
-        {% for montant, statut, user in decl.get_mensuels %}
-            <td>
-                <div class="d-flex align-items-center justify-content-end gap-2">
-
-                    <span class="text-end" style="min-width:70px; display:inline-block;">
-                        {{ montant|format_tva|default:" " }}
-                    </span>
-
-                    {% include "tva/partials/statut_badge_mini.html" with statut=statut %}
-
-                    {% if user %}
-                        <span class="badge bg-light text-muted">{{ user }}</span>
-                    {% endif %}
-
-                </div>
-            </td>
-        {% endfor %}
+    {% if indicateurs.mois %}
+    <div class="kpi">
+        <span class="kpi-label">Acceptées · {{ indicateurs.mois|capfirst }}</span>
+        <span class="kpi-value num">{{ indicateurs.acceptees }}</span>
+        <span class="kpi-note">Dernier mois échu</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-label">En attente client · {{ indicateurs.mois|capfirst }}</span>
+        <span class="kpi-value num">{{ indicateurs.attente_client }}</span>
+        <span class="kpi-note">À envoyer + envoyé client</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-label">À faire · {{ indicateurs.mois|capfirst }}</span>
+        <span class="kpi-value num">{{ indicateurs.a_faire }}</span>
+        <span class="kpi-note">Dernier mois échu</span>
+    </div>
     {% else %}
-        {% for _ in "123456789012" %}
-            <td></td>
-        {% endfor %}
+    <div class="kpi"><span class="kpi-label">Acceptées</span><span class="kpi-value">—</span><span class="kpi-note">Aucun mois échu</span></div>
+    <div class="kpi"><span class="kpi-label">En attente client</span><span class="kpi-value">—</span><span class="kpi-note">Aucun mois échu</span></div>
+    <div class="kpi"><span class="kpi-label">À faire</span><span class="kpi-value">—</span><span class="kpi-note">Aucun mois échu</span></div>
     {% endif %}
-{% endwith %}
-
-
-        <!-- Total TVA -->
-        <td style="background:#e9fbe8;">
-            {% if tca.total_tva %}
-                {{ tca.total_tva|format_tva }}
-            {% else %}
-                —
-            {% endif %}
-        </td>
-
-        <!-- Suivi comptable -->
-        <td>
-            {% include "tva/partials/pastille_suivi.html" with suivi=tca.suivi %}
-        </td>
-            </tr>
-
-   {% endfor %}
-</tbody>
-
-</table>
 </div>
 
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">Clients</h2>
+        <p class="cell-annonce" data-cell-annonce role="status" aria-live="polite"></p>
+        <div class="field field-filtre">
+            <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+            <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-ca3m">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="tableau-ca3m">
+            <thead>
+                <tr>
+                    <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="col-fixe" style="--w: 56px; --left: 44px">Resp.</th>
+                    <th class="col-fixe num" style="--w: 64px; --left: 100px">N°</th>
+                    <th class="col-fixe" style="--w: 230px; --left: 164px">Client</th>
+                    <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px">Échéance</th>
+                    {% for m in mois %}<th class="num{% if m.courant %} is-current{% endif %}" title="{{ m.nom|capfirst }}">{{ m.court }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                {% with client=ligne.client %}
+                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
+                    <td class="col-fixe center" style="--w: 44px; --left: 0px">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
+                    <td class="col-fixe" style="--w: 56px; --left: 44px">{{ ligne.responsable }}</td>
+                    <td class="col-fixe num" style="--w: 64px; --left: 100px">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-fixe strong" style="--w: 230px; --left: 164px" title="{{ client.nom }}">
+                        {% if client.archive %}{{ client.nom }}{% else %}<a href="{% url 'tva_saisie_ca3m' ligne.tca.pk %}">{{ client.nom }}</a>{% endif %}
+                    </td>
+                    <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px">
+                        {% if client.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ client.jour_echeance_tva|default_if_none:"" }}{% endif %}
+                    </td>
+                    {% for c in ligne.cellules %}
+                    {% if client.archive %}
+                    <td class="cell-edit{% if c.courant %} is-current{% endif %}">
+                        <span class="cell-content">
+                            <span class="cell-montant num">{{ c.montant }}</span>
+                            <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut de {{ c.nom }} : {{ c.libelle }}"></span>
+                            <span class="cell-ini">{{ c.initiales }}</span>
+                        </span>
+                    </td>
+                    {% else %}
+                    <td class="cell-edit{% if c.courant %} is-current{% endif %}" data-cell data-url="{% url 'tva_ca3m_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="{{ c.cle }}">
+                        <span class="cell-content">
+                            <span class="cell-montant num" data-cell-montant data-valeur="{{ c.montant_brut }}" tabindex="0"
+                                  title="Montant de {{ c.nom }} : double-clic ou Entrée pour modifier"><span data-cell-texte>{{ c.montant }}</span></span>
+                            <button type="button" class="dot cell-dot {{ c.classe }}" data-cell-statut data-valeur="{{ c.statut }}" data-classe="{{ c.classe }}"
+                                    data-palette="palette-tva" data-prefixe="Statut de {{ c.nom }}" title="{{ c.libelle }}" aria-label="Statut de {{ c.nom }} : {{ c.libelle }}"></button>
+                            <span class="cell-ini" data-cell-initiales>{{ c.initiales }}</span>
+                        </span>
+                    </td>
+                    {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr><td class="muted" colspan="17">Aucun client inscrit à la TVA mensuelle pour {{ annee.annee }}.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="tableau-ca3m" hidden>Aucun client ne correspond au filtre.</p>
+    </div>
+    <div class="card-foot">
+        <div class="legend">
+            {% for code, classe, libelle in pastilles %}
+            <span class="legend-item"><span class="dot {{ classe }}"></span>{{ libelle }}</span>
+            {% endfor %}
+        </div>
+    </div>
 </section>
 
-<!-- Calcul des décalages selon la largeur réelle des colonnes fixes -->
-<script>
-(function () {
-    const table = document.getElementById('tvaTable');
-    const wrapper = table.parentElement;
-    function updateStickyOffsets() {
-        const headers = Array.from(table.tHead.rows[0].cells).slice(0, 4);
-        let left = 0;
-        headers.forEach((header, index) => {
-            table.querySelectorAll('tr').forEach(row => {
-                if (row.cells[index]) row.cells[index].style.left = left + 'px';
-            });
-            left += header.getBoundingClientRect().width;
-        });
-    }
-    updateStickyOffsets();
-    window.addEventListener('resize', updateStickyOffsets);
-    if (window.ResizeObserver) {
-        const observer = new ResizeObserver(updateStickyOffsets);
-        Array.from(table.tHead.rows[0].cells).slice(0, 4).forEach(th => observer.observe(th));
-    }
-})();
-</script>
-<!-- Recherche dynamique -->
-<script>
-document.getElementById("searchInput").addEventListener("keyup", function () {
-    const filter = this.value.toLowerCase();
-    const rows = document.querySelectorAll("#tvaTable tbody tr");
+{# Palette des pastilles, recopiée par cellule.js dans la cellule cliquée #}
+<div class="cell-palette" id="palette-tva" hidden>
+    {% for code, classe, libelle in pastilles %}
+    <button type="button" class="cell-palette-choix" data-valeur="{{ code }}" data-classe="{{ classe }}" title="{{ libelle }}" aria-label="{{ libelle }}"><span class="dot {{ classe }}"></span></button>
+    {% endfor %}
+</div>
 
-    rows.forEach(row => {
-        const numero = row.children[1].textContent.toLowerCase();
-        const nom = row.querySelector(".client-name").textContent.toLowerCase();
-        const echeance = row.children[3].textContent.toLowerCase();
-        const responsable = row.children[0].textContent.toLowerCase();
+{% endif %}
+{% endblock %}
 
-        row.style.display =
-            responsable.includes(filter) ||
-            numero.includes(filter) ||
-            nom.includes(filter) ||
-            echeance.includes(filter)
-            ? ""
-            : "none";
-    });
-});
-</script>
-
-<!-- Tri dynamique sur toutes les colonnes -->
-<script>
-document.querySelectorAll("#tvaTable thead th").forEach((header, index) => {
-    header.style.cursor = "pointer";
-
-    header.addEventListener("click", () => {
-        const table = header.closest("table");
-        const tbody = table.querySelector("tbody");
-        const rows = Array.from(tbody.querySelectorAll("tr"));
-
-        const isAsc = header.classList.toggle("asc");
-
-        rows.sort((a, b) => {
-            const aVal = (a.cells[index].innerText || "").toLowerCase();
-            const bVal = (b.cells[index].innerText || "").toLowerCase();
-
-            if (aVal < bVal) return isAsc ? -1 : 1;
-            if (aVal > bVal) return isAsc ? 1 : -1;
-            return 0;
-        });
-
-        rows.forEach(row => tbody.appendChild(row));
-    });
-});
-</script>
-
-
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
+<script src="{% static 'js/cellule.js' %}"></script>
 {% endblock %}

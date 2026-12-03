@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
+from dossiers import tva_statuts
 from dossiers.brouillon import ligne_ou_brouillon
 
 from ..models import TVAClientAnnee, TVADeclaration
@@ -70,6 +71,7 @@ def tva_saisie_ca3m(request, tva_client_annee_id):
     return render(request, "tva/tva_saisie_ca3m.html", {
         "tca": tca,
         "declaration": declaration,
+        "statuts_tva": tva_statuts.PASTILLES,
     })
 
 

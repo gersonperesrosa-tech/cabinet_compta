@@ -165,6 +165,10 @@ class TVATests(BaseOuverture):
         for regime, _, gestion, _, _ in REGIMES_TVA:
             with self.subTest(regime=regime):
                 ligne = "".join(self.ligne_du_client(self.ouvrir(reverse(gestion))))
+                if regime == "CA3M":
+                    # Nouveau thème : 12 pastilles « À faire » (docs/theme.md § 5).
+                    self.assertEqual(ligne.count('data-valeur="BLANC"'), 12)
+                    continue
                 self.assertIn("background:#ffffff", ligne)
                 # Gris : pastille d'un statut inconnu
                 self.assertNotIn("background:#bdbdbd", ligne)

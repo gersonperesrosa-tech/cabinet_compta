@@ -309,7 +309,8 @@ class PageThemeTests(TestCase):
         for classe in ("btn btn-primary", "kpi kpi-main", "kpi kpi-filter", "status is-doing",
                        "badge neutral", "dot accepte", "tag-paie dsn", "cell-color vert-fonce",
                        "palette-swatch", "col-fixe col-fixe-fin", "is-current", "is-archived",
-                       "field-amount", "seg", "notice ok"):
+                       "field-amount", "seg", "notice ok", "cell-edit is-error",
+                       "cell-palette-choix", "cell-input", "select-inline", "field-filtre"):
             self.assertIn(classe, html)
 
     def test_refusee_au_personnel_du_cabinet(self):
@@ -428,7 +429,8 @@ class GardeDuThemeTests(SimpleTestCase):
         noms = set(templates_migres())
         for attendu in ("layout/app.html", "layout/menu_lateral.html",
                         "layout/barre_du_haut.html", "layout/messages.html",
-                        "layout/retour.html", "administration/theme.html"):
+                        "layout/retour.html", "administration/theme.html",
+                        "tva/gestion/ca3m.html", "composants/statut_suivi.html"):
             self.assertIn(attendu, noms)
         # Les anciennes pages ne sont pas concernées tant qu'elles ne sont pas migrées.
         self.assertNotIn("base.html", noms)

@@ -113,6 +113,7 @@ urlpatterns = [
 
     # ---- TVA : gestion par régime ----
     path("tva/gestion/ca3m/", views.tva_gestion_ca3m, name="tva_gestion_ca3m"),
+    path("tva/gestion/ca3m/cellule/", views.tva_ca3m_cellule, name="tva_ca3m_cellule"),
     path("tva/gestion/ca3t/", views.tva_gestion_ca3t, name="tva_gestion_ca3t"),
     path("tva/gestion/ca12/", views.tva_gestion_ca12, name="tva_gestion_ca12"),
     path("tva/gestion/fr/", views.tva_gestion_fr, name="tva_gestion_fr"),

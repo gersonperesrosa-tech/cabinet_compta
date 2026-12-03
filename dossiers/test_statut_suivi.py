@@ -286,7 +286,7 @@ class RemiseAZeroSupprimeeTests(TestCase):
         SuiviComptable.objects.create(client=fiche, annee=2026, statut="termine",
                                       statut_mois=CE_MOIS)
         self.client.force_login(staff)
-        self.assertEqual(self.client.post("/suivi-comptable/reset/2026/").status_code, 404)
+        self.assertEqual(self.client.post("/dossiers/suivi-comptable/reset/2026/").status_code, 404)
         self.assertEqual(SuiviComptable.objects.get().statut, "termine")
 
     def test_bouton_absent_des_pages_tva(self):
