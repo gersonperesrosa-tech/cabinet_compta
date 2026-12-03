@@ -1,22 +1,16 @@
 import json
 from datetime import date
 
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.test import Client as DjangoClient, TestCase
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from dossiers.models import Client
 from .models import (
     ClotureAnnee,
     ClotureExperimentaleCellule,
     ClotureExperimentaleLigne,
-    ModuleCA12,
-    ModuleDeclarations,
-    ModuleISCI,
-    ModuleJuridique,
-    ModuleMission,
-    ModulePlaquettesLiasse,
-    ModuleRevision,
 )
 from .views import EXPERIMENTAL_COLUMNS, JURIDIQUE_COLUMNS, _experimental_status
 
@@ -353,10 +347,24 @@ class DeuxTableauxTests(TestCase):
         self.assertEqual(reponse.json()["statut_code"], "termine")
 
 
-class MenuClotureTests(TestCase):
-    ANCIENNES_PAGES = (
-        "gestion_revisions", "gestion_plaquettes_liasse", "gestion_ca12", "gestion_isci",
-        "gestion_declarations", "gestion_mission", "gestion_juridique", "gestion_globale_cloture",
+class AnciennesPagesTests(TestCase):
+    """Push 2 de la phase 2c : seuls le Suivi Clôture et le Juridique restent."""
+
+    ANCIENNES_ADRESSES = (
+        "/cloture/revisions/", "/cloture/revision/1/",
+        "/cloture/plaquettes-liasse/", "/cloture/plaquettes-liasse/1/",
+        "/cloture/ca12/", "/cloture/ca12/1/",
+        "/cloture/isci/", "/cloture/isci/1/",
+        "/cloture/declarations/", "/cloture/declarations/1/",
+        "/cloture/mission/", "/cloture/mission/1/",
+        "/cloture/juridique/1/",
+        "/cloture/global/",
+    )
+    ANCIENS_NOMS = (
+        "gestion_revisions", "revision_detail", "gestion_plaquettes_liasse",
+        "plaquettes_liasse_detail", "gestion_ca12", "ca12_detail", "gestion_isci", "isci_detail",
+        "gestion_declarations", "declarations_detail", "gestion_mission", "mission_detail",
+        "gestion_juridique", "juridique_detail", "gestion_globale_cloture",
     )
 
     def setUp(self):
@@ -367,26 +375,33 @@ class MenuClotureTests(TestCase):
         page = self.client.get(reverse("cloture_home"))
         self.assertContains(page, f'href="{reverse("tableau_experimental_cloture")}?annee=2026"')
         self.assertContains(page, f'href="{reverse("suivi_juridique")}?annee=2026"')
-        for nom in self.ANCIENNES_PAGES:
-            self.assertNotContains(page, f'href="{reverse(nom)}', msg_prefix=nom)
         # La gestion des années reste (choix des clients)
         self.assertContains(page, f'href="{reverse("cloture_create")}"')
 
-    def test_anciennes_pages_toujours_accessibles_par_leur_adresse(self):
-        for nom in self.ANCIENNES_PAGES:
-            self.assertEqual(self.client.get(reverse(nom), {"annee": 2026}).status_code, 200, nom)
+    def test_anciennes_adresses_supprimees(self):
+        for chemin in self.ANCIENNES_ADRESSES:
+            with self.subTest(chemin=chemin):
+                self.assertEqual(self.client.get(chemin).status_code, 404)
+        for nom in self.ANCIENS_NOMS:
+            with self.subTest(nom=nom), self.assertRaises(NoReverseMatch):
+                reverse(nom)
+
+    def test_ancienne_adresse_du_juridique_redirige(self):
+        reponse = self.client.get("/cloture/juridique/", {"annee": 2026})
+        self.assertRedirects(reponse, f'{reverse("suivi_juridique")}?annee=2026')
+
+
+def lignes_des_anciens_modules():
+    """Nombre de lignes des modèles de clôture autres que ceux conservés."""
+    gardes = {ClotureAnnee, ClotureExperimentaleLigne, ClotureExperimentaleCellule}
+    return sum(
+        modele.objects.count()
+        for modele in apps.get_app_config("cloture").get_models()
+        if modele not in gardes
+    )
 
 
 class InscriptionClotureJuridiqueTests(TestCase):
-    MODULES_CLOTURE = (
-        ModuleRevision,
-        ModulePlaquettesLiasse,
-        ModuleCA12,
-        ModuleISCI,
-        ModuleDeclarations,
-        ModuleMission,
-    )
-
     def setUp(self):
         self.user = User.objects.create_user("cabinet", password="secret", is_staff=True)
         self.client.force_login(self.user)
@@ -405,12 +420,6 @@ class InscriptionClotureJuridiqueTests(TestCase):
             data["juridique"] = [self.alpha.id]
         return self.client.post(self.add_url, data)
 
-    def _ids_modules_cloture(self):
-        return [
-            list(modele.objects.filter(cloture=self.cloture, client=self.alpha).values_list("id", flat=True))
-            for modele in self.MODULES_CLOTURE
-        ]
-
     def _juridique(self, client=None):
         """Inscrit au juridique = une ligne du tableau Juridique existe."""
         return ClotureExperimentaleLigne.objects.filter(
@@ -419,19 +428,21 @@ class InscriptionClotureJuridiqueTests(TestCase):
     def test_ajout_sans_juridique(self):
         self.assertRedirects(self._inscrire(), self.detail_url)
         self.assertIn(self.alpha, self.cloture.clients.all())
-        self.assertEqual([len(ids) for ids in self._ids_modules_cloture()], [1] * 6)
         self.assertFalse(self._juridique().exists())
+        # Plus aucune ancienne fiche créée ; la ligne du Suivi Clôture attend
+        # la première saisie
+        self.assertEqual(lignes_des_anciens_modules(), 0)
+        self.assertFalse(ClotureExperimentaleLigne.objects.exists())
 
     def test_ajout_avec_juridique(self):
         self._inscrire(juridique=True)
-        self.assertEqual([len(ids) for ids in self._ids_modules_cloture()], [1] * 6)
         self.assertEqual(self._juridique().count(), 1)
+        self.assertEqual(lignes_des_anciens_modules(), 0)
 
     def test_juridique_ignore_sans_cloture(self):
         self.client.post(self.add_url, {"juridique": [self.alpha.id]})
         self.assertNotIn(self.alpha, self.cloture.clients.all())
         self.assertFalse(self._juridique().exists())
-        self.assertFalse(ModuleRevision.objects.exists())
 
     def test_page_ajout_ne_propose_pas_les_clients_inscrits(self):
         self._inscrire()
@@ -442,17 +453,14 @@ class InscriptionClotureJuridiqueTests(TestCase):
         self._inscrire(juridique=True)
         self.assertFalse(self._juridique().exists())
 
-    def test_ajout_puis_retrait_du_juridique_sans_toucher_aux_autres_modules(self):
+    def test_ajout_puis_retrait_du_juridique(self):
         self._inscrire()
-        avant = self._ids_modules_cloture()
-
         self.assertRedirects(self.client.post(self._url("cloture_add_juridique")), self.detail_url)
         self.client.post(self._url("cloture_add_juridique"))
         self.assertEqual(self._juridique().count(), 1)
 
         self.assertRedirects(self.client.post(self._url("cloture_remove_juridique")), self.detail_url)
         self.assertFalse(self._juridique().exists())
-        self.assertEqual(self._ids_modules_cloture(), avant)
         self.assertIn(self.alpha, self.cloture.clients.all())
 
     def test_juridique_refuse_pour_un_client_hors_cloture(self):
@@ -466,7 +474,6 @@ class InscriptionClotureJuridiqueTests(TestCase):
             self.assertEqual(self.client.get(self._url(name)).status_code, 405, name)
         self.assertEqual(self._juridique().count(), 1)
         self.assertIn(self.alpha, self.cloture.clients.all())
-        self.assertEqual([len(ids) for ids in self._ids_modules_cloture()], [1] * 6)
 
     def test_retraits_refuses_sans_jeton_csrf(self):
         self._inscrire(juridique=True)
@@ -475,13 +482,6 @@ class InscriptionClotureJuridiqueTests(TestCase):
         for name in ("cloture_remove_juridique", "cloture_remove_client"):
             self.assertEqual(navigateur.post(self._url(name)).status_code, 403, name)
         self.assertEqual(self._juridique().count(), 1)
-
-    def test_retrait_du_client_supprime_toutes_ses_fiches(self):
-        self._inscrire(juridique=True)
-        self.client.post(self._url("cloture_remove_client"))
-        self.assertNotIn(self.alpha, self.cloture.clients.all())
-        self.assertEqual(self._ids_modules_cloture(), [[]] * 6)
-        self.assertFalse(self._juridique().exists())
 
     def test_confirmation_signale_une_ligne_renseignee(self):
         self._inscrire(juridique=True)
@@ -500,16 +500,6 @@ class InscriptionClotureJuridiqueTests(TestCase):
         cellule.save()
         self.assertNotContains(self.client.get(self.detail_url), alerte)
 
-    def test_l_ancien_juridique_n_est_plus_utilise(self):
-        ModuleJuridique.objects.create(cloture=self.cloture, client=self.beta)
-        self._inscrire(juridique=True)
-        self.client.post(self._url("cloture_add_juridique"))
-        self.assertEqual(list(ModuleJuridique.objects.values_list("client", flat=True)), [self.beta.id])
-        # Une ancienne fiche ne vaut pas inscription au nouveau Juridique
-        self.cloture.clients.add(self.beta)
-        donnees = {d["client"]: d["juridique"] for d in self.client.get(self.detail_url).context["clients_data"]}
-        self.assertEqual(donnees, {self.alpha: True, self.beta: False})
-
     def test_retrait_du_juridique_supprime_ses_cellules_pas_le_suivi_cloture(self):
         self._inscrire(juridique=True)
         ClotureExperimentaleCellule.objects.create(ligne=self._juridique().get(), colonne="envoi_greffe")
@@ -524,6 +514,7 @@ class InscriptionClotureJuridiqueTests(TestCase):
         self._inscrire(juridique=True)
         suivi = ClotureExperimentaleLigne.objects.create(cloture=self.cloture, client=self.alpha)
         self.client.post(self._url("cloture_remove_client"))
+        self.assertNotIn(self.alpha, self.cloture.clients.all())
         self.assertFalse(self._juridique().exists())
         self.assertTrue(ClotureExperimentaleLigne.objects.filter(pk=suivi.pk).exists())
 
@@ -531,13 +522,3 @@ class InscriptionClotureJuridiqueTests(TestCase):
         self._inscrire(juridique=True)
         rows = self.client.get(reverse("suivi_juridique"), {"annee": 2026}).context["table_rows"]
         self.assertEqual([r["client"] for r in rows], ["Alpha"])
-
-    def test_vue_globale_sans_juridique(self):
-        self._inscrire()
-        for modele in (ModuleRevision, ModuleDeclarations, ModuleMission):
-            modele.objects.update(statut_general="termine")
-        response = self.client.get(reverse("gestion_globale_cloture"), {"annee": 2026})
-        ligne = response.context["data"][0]
-        self.assertIsNone(ligne["juridique"])
-        self.assertEqual(ligne["statut_global"], "termine")
-        self.assertContains(response, "—")

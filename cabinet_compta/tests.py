@@ -126,7 +126,8 @@ class BaseAcces(TestCase):
 class ToutesLesUrlsTests(BaseAcces):
     def test_le_parcours_trouve_bien_les_urls(self):
         urls = toutes_les_urls()
-        self.assertGreater(len(urls), 180)
+        # 172 depuis la phase 2c (15 routes des anciens modules de clôture retirées)
+        self.assertGreater(len(urls), 165)
         publics = [public for _, _, public in urls]
         self.assertEqual(publics.count("public"), len(CHEMINS_PUBLICS))
         self.assertEqual(publics.count("connecte"), len(CHEMINS_CONNECTES))
