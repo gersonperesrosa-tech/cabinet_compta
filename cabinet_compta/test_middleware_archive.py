@@ -4,7 +4,6 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import URLResolver, get_resolver, reverse
 
-from cloture.models import ClotureAnnee, ModuleRevision
 from dossiers.middleware import CLIENT_PAR_PARAMETRE
 from dossiers.models import (
     AnneeFiscale, Client, ClientModuleFiscal, ModuleFiscal, TVAAnnee, TVAClientAnnee, TVAModule,
@@ -23,21 +22,32 @@ class BugTVSTests(TestCase):
     """Bug signalé le 03/12/2026 : impossible d'ajouter un client au module
     TVS, « client archivé » alors qu'il ne l'est pas. Le module_id de
     l'adresse (un module fiscal) était pris pour l'id d'une fiche Révision
-    de clôture, dont le client était archivé."""
+    de clôture, dont le client était archivé.
+
+    Les fiches Révision n'existent plus (cloture/0015) : le test garde le même
+    piège avec ce qui existe encore. Un client, une inscription fiscale et une
+    inscription TVA archivés portent le même numéro que le module ; aucun ne
+    doit être pris pour le client de la page."""
 
     @classmethod
     def setUpTestData(cls):
         cls.staff = User.objects.create_user("staff", is_staff=True)
-        cls.actif = Client.objects.create(nom="Actif", forme_juridique="SARL")
-        cls.archive = Client.objects.create(
-            nom="Archivé", forme_juridique="SARL", archive=True, module_paie=True)
         cls.annee = AnneeFiscale.objects.create(annee=2026)
         cls.tvs = ModuleFiscal.objects.create(nom="TVS")
         cls.tva = TVAModule.objects.create(annee=TVAAnnee.objects.create(annee=2026), type="CA3M")
-        cloture = ClotureAnnee.objects.create(annee=2025)
-        # Fiches Révision d'un client archivé portant les mêmes numéros
-        for numero in {cls.tvs.pk, cls.tva.pk}:
-            ModuleRevision.objects.create(pk=numero, cloture=cloture, client=cls.archive)
+        numeros = {cls.tvs.pk, cls.tva.pk}
+        for numero in numeros:
+            archive = Client.objects.create(
+                pk=numero, nom=f"Archivé {numero}", forme_juridique="SARL",
+                archive=True, module_paie=True)
+            ClientModuleFiscal.objects.create(
+                pk=numero, client=archive, module=ModuleFiscal.objects.create(nom=f"Autre {numero}"),
+                annee=cls.annee)
+            TVAClientAnnee.objects.create(
+                pk=numero, client=archive, annee=cls.tva.annee,
+                module=TVAModule.objects.create(annee=cls.tva.annee, type="CA3T"))
+        cls.archive = Client.objects.get(pk=cls.tvs.pk)
+        cls.actif = Client.objects.create(pk=max(numeros) + 100, nom="Actif", forme_juridique="SARL")
 
     def setUp(self):
         self.client.force_login(self.staff)

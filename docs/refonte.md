@@ -67,7 +67,7 @@ Décision du cabinet, 01/12/2026, précisée le 03/12/2026. Trois push.
 - Vues, routes, templates, admin et templatetags des anciens modules et de la vue globale supprimés. L'inscription d'un client ne crée plus les 6 anciennes fiches. `/cloture/juridique/` redirige vers le nouveau Juridique.
 - **Bug TVS** (signalé le 03/12/2026). Cause : `ClientArchiveMiddleware` prenait tout `module_id` d'une adresse pour une fiche Révision (puis Plaquettes, CA12…). Sur les pages d'ajout de clients d'un module fiscal (TVS, IS, CFE…) ou TVA, `module_id` est celui du module : si la fiche de clôture portant ce numéro appartenait à un client archivé, l'ajout était refusé (« client archivé ») et ce client perdait `module_paie` à la simple ouverture de la page. Corrigé : le client n'est déduit que de `client_id`, `tva_client_annee_id` et `client_module_id` (`CLIENT_PAR_PARAMETRE`). Toutes les routes portant ces paramètres sont figées dans `cabinet_compta/test_middleware_archive.py`.
 
-**Push 3** (accord explicite requis) : migration avec uniquement des `DeleteModel` pour les 7 anciens modèles. Adapter alors le test du bug TVS, qui crée une fiche Révision.
+**Push 3** (préparé le 03/12/2026, accord de Gerson) : migration `cloture/0015`, uniquement des `DeleteModel` pour les 7 anciens modèles, avec leurs données. Test du bug TVS adapté. Après ce push, la phase 2c est terminée.
 
 ### Phase 3 · Thème unique
 CSS maison, police hébergée localement, un seul layout de base décliné en cabinet / client / partenaire, `docs/theme.md`.

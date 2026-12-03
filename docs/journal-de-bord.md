@@ -2,6 +2,19 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 2c, push 3 (suppression des anciens modèles de clôture)
+
+**Migration** : `cloture/0015_supprimer_anciens_modules` (validée par Gerson). Uniquement des `DeleteModel` : ModuleRevision, ModulePlaquettesLiasse, ModuleCA12, ModuleISCI, ModuleDeclarations, ModuleMission, ModuleJuridique, avec leurs données. Irréversible.
+
+**Fait** (branche `refonte-phase-2c-push3`)
+- Anciens modèles et `ClotureStatus` retirés de `cloture/models.py`. Conservés : `ClotureAnnee`, `ClotureExperimentaleLigne`, `ClotureExperimentaleCellule`.
+- Essai sur une copie de la base locale : 7 tables supprimées, nombres de lignes des tables conservées identiques.
+- Test du bug TVS adapté (il créait une fiche Révision) : même piège avec un client, une inscription fiscale et une inscription TVA archivés.
+- Note phase 4 sur les notes corrigée : notes personnelles, commentaires de la fiche client et du suivi comptable partagés (échappés, vérifié).
+- Tests : 208, tous passés. `makemigrations --check` et `manage.py check` propres.
+
+**Phase 2c terminée** après ce push.
+
 ## 2026-12-03 · Refonte, phase 2c, push 2 (anciens modules de clôture, bug TVS)
 
 **Migration** : aucune.

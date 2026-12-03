@@ -26,7 +26,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
   - `dossiers/` : le cœur (`views/` et `models/`, un fichier par domaine). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
   - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
   - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
-  - `cloture/` : années de clôture, tableaux **Suivi Clôture** et **Juridique** (même moteur, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) n'ont plus de code : leurs tables seront supprimées au push 3 de la phase 2c.
+  - `cloture/` : années de clôture, tableaux **Suivi Clôture** et **Juridique** (même moteur, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) sont supprimés, tables comprises (migration `cloture/0015`).
   - `administration/` : utilisateurs, groupes, logs e-mail (`/admin-panel/`).
 - Templates globaux dans `templates/` (login, e-mails, reset de mot de passe).
 - Middlewares maison : `ClientArchiveMiddleware` (bloque l'accès aux clients archivés) et `AuditMiddleware`.
@@ -90,6 +90,10 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 ## Journal des décisions
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-12-03 · Refonte phase 2c, push 3 : anciens modèles de clôture supprimés
+- Migration `cloture/0015` (accord de Gerson, irréversible) : uniquement des `DeleteModel` pour les 7 anciens modules, avec leurs données. Restent `ClotureAnnee`, `ClotureExperimentaleLigne`, `ClotureExperimentaleCellule`.
+- Comme en 2a : le code d'abord (push 2), la migration ensuite (push 3).
 
 ### 2026-12-03 · Sécurité : jamais de texte saisi inséré comme HTML
 - Un texte saisi s'affiche toujours comme du texte : pas de `|safe`, `mark_safe` ni `innerHTML` sur une donnée saisie.
