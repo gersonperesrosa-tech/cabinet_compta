@@ -17,10 +17,26 @@ class SuiviComptable(models.Model):
 
     commentaire = models.TextField(null=True, blank=True)
 
-    # 🔥 NOUVEAUX CHAMPS
     ca_actuel = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+    # Anciennes cases, remplacées par « statut » (phase 4.1a, migration 0030).
+    # Plus lues ni écrites par le code ; supprimées plus tard, après vérification.
     saisie_en_cours = models.BooleanField(default=False)
     saisie_terminee = models.BooleanField(default=False)
+
+    # Statut du suivi comptable, mensuel : il ne vaut que pour le mois où il a
+    # été posé (statut_mois = 1er jour de ce mois). Lecture : toujours par
+    # dossiers/statut_suivi.py, jamais directement.
+    A_FAIRE = "a_faire"
+    EN_COURS = "en_cours"
+    TERMINE = "termine"
+    STATUTS = [
+        (A_FAIRE, "À faire"),
+        (EN_COURS, "En cours"),
+        (TERMINE, "Terminé"),
+    ]
+    statut = models.CharField(max_length=10, choices=STATUTS, default=A_FAIRE)
+    statut_mois = models.DateField(null=True, blank=True)
 
     class Meta:
         unique_together = ('client', 'annee')
