@@ -59,6 +59,10 @@ Décision du cabinet, 01/12/2026, précisée le 03/12/2026. Trois push.
 - La sauvegarde de cellule refuse un client archivé.
 - Menu : « Suivi Clôture » et « Juridique ». Les anciennes pages restent accessibles par leur adresse.
 
+**Push « archivage »** (préparé le 03/12/2026, avant le push 2)
+- Migration `dossiers/0029` : `Client.date_archivage`, rempli par `Client.save()`. Clients déjà archivés datés du 03/12/2026 (date conventionnelle, tous archivés en 2026).
+- Règle du cabinet : dans le Suivi Clôture et le Juridique, un client archivé reste visible jusqu'à l'année de son archivage incluse (grisé, « Archivé »), saisie comprise. Il disparaît ensuite.
+
 **Push 2** (à faire, sans migration)
 - Supprimer vues, routes, templates, formulaires, admin et templatetags des anciens modules et de la vue globale ; ne plus créer les 6 anciennes fiches à l'inscription d'un client. Envisager une redirection de `/cloture/juridique/` vers le nouveau Juridique (favoris).
 - `ClientArchiveMiddleware` prend tout `module_id` d'une adresse pour une fiche Révision (puis Plaquettes, CA12…), même sur les pages Juridique, Mission, TVA et fiscal. Il peut viser le mauvais client : refuser un enregistrement à tort, ou laisser modifier un client archivé.

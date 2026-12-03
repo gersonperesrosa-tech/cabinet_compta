@@ -2,6 +2,15 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 2c, push « archivage » (clients archivés en clôture)
+
+**Migration** : `dossiers/0029_client_date_archivage` (validée par Gerson). Ajoute `Client.date_archivage` et met la date conventionnelle 03/12/2026 aux clients déjà archivés. Ne touche que ce champ, et seulement pour `archive=True`.
+
+**Fait** (branche `refonte-phase-2c-archivage`)
+- `Client.save()` pose la date du jour à l'archivage et la vide à la restauration. Date en lecture sur la fiche d'un client archivé et dans `/admin/`, jamais en saisie.
+- Suivi Clôture et Juridique : un client archivé reste visible (grisé, mention « Archivé ») jusqu'à l'année de son archivage incluse, puis disparaît. Saisie autorisée tant qu'il est visible.
+- Tests : 200, tous passés (dont la migration). `makemigrations --check` et `manage.py check` propres.
+
 ## 2026-12-03 · Refonte, phase 2c, push 1 (nouveau Juridique et Suivi Clôture)
 
 **Migration** : `cloture/0014_ligne_tableau` (validée par Gerson). Champ `tableau` (« cloture » / « juridique », défaut « cloture » aussi en base) sur `ClotureExperimentaleLigne`, unicité passée à (clôture, client, tableau). Les lignes existantes deviennent « cloture ». Aucune donnée supprimée.

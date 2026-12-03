@@ -90,12 +90,17 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-03 · Clients archivés et date d'archivage
+- `Client.date_archivage` (migration `dossiers/0029`) : posée par `Client.save()` quand `archive` passe à vrai, vidée à la restauration. Jamais saisie (`editable=False`), affichée en lecture. Un `QuerySet.update(archive=...)` ne la met pas à jour : ne pas archiver par `update()`.
+- Clients archivés avant le champ : date conventionnelle 03/12/2026.
+- **Suivi Clôture et Juridique** : un client archivé reste visible jusqu'à l'année de son archivage incluse (`Client.visible_en_cloture`), grisé avec « Archivé », et **la saisie y reste autorisée** (exception à la lecture seule, vérifiée dans `sauvegarder_cellule_experimentale`). Partout ailleurs, un client archivé reste en lecture seule.
+
 ### 2026-12-03 · Refonte phase 2c, push 1 : Suivi Clôture et Juridique
 - Le « tableau expérimental » s'appelle **Suivi Clôture** à l'écran. Les noms de modèles (`ClotureExperimentale*`), de tables et d'URL ne changent pas.
 - **Un seul moteur pour deux tableaux** : champ `tableau` (« cloture » / « juridique ») sur `ClotureExperimentaleLigne`, migration `cloture/0014`. Colonnes de chaque tableau dans `TABLEAUX` (`cloture/views.py`). Un nouveau tableau du même genre = une entrée dans `TABLEAUX`, pas un nouveau moteur.
 - **Inscrit au juridique = une ligne « juridique » existe**, créée par « Ajouter le juridique » (page d'une année). Le tableau Juridique n'affiche que ces lignes. Jamais de juridique sans clôture. Retirer le client de l'année supprime sa ligne Juridique, pas sa ligne Suivi Clôture.
 - Ancien Juridique (`ModuleJuridique`) : 5 fiches non reprises (Gerson ressaisit). Plus lu ni créé ; table supprimée au push 3.
-- La sauvegarde de cellule refuse un client archivé (le middleware ne lit pas le corps JSON).
+- La sauvegarde de cellule refuse un client archivé (le middleware ne lit pas le corps JSON). Remplacé le même jour : voir « Clients archivés et date d'archivage ».
 
 ### 2026-12-03 · Refonte phase 2b : découpage en packages
 - Une nouvelle vue ou un nouveau modèle va dans le fichier de son domaine, **et doit être réexporté** dans le `__init__.py` du package.
