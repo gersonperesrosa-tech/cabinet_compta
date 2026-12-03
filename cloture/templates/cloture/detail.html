@@ -39,7 +39,7 @@
                         <span class="badge bg-success">Oui</span>
                         <form method="POST" class="m-0 js-confirm"
                               action="{% url 'cloture_remove_juridique' cloture.id item.client.id %}"
-                              data-confirm="Retirer le juridique de {{ item.client.nom }} pour {{ cloture.annee }} ?{% if item.juridique_renseigne %} ATTENTION : la fiche juridique contient déjà des informations, elles seront définitivement supprimées.{% endif %}">
+                              data-confirm="Retirer le juridique de {{ item.client.nom }} pour {{ cloture.annee }} ?{% if item.juridique_renseigne %} ATTENTION : le tableau Juridique contient déjà des informations pour ce client, elles seront définitivement supprimées.{% endif %}">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-outline-danger">Retirer le juridique</button>
                         </form>
@@ -58,7 +58,7 @@
             <td>
                 <form method="POST" class="m-0 js-confirm"
                       action="{% url 'cloture_remove_client' cloture.id item.client.id %}"
-                      data-confirm="Retirer {{ item.client.nom }} ? Cela supprime toutes les fiches de clôture et juridique de ce client pour {{ cloture.annee }}.">
+                      data-confirm="Retirer {{ item.client.nom }} de {{ cloture.annee }} ? Cela supprime ses anciennes fiches de clôture et sa ligne du tableau Juridique.{% if item.juridique_renseigne %} ATTENTION : le tableau Juridique contient déjà des informations pour ce client.{% endif %} Sa ligne du Suivi Clôture est conservée.">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
                 </form>

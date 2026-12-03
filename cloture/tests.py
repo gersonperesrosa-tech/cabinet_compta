@@ -337,7 +337,9 @@ class InscriptionClotureJuridiqueTests(TestCase):
         ]
 
     def _juridique(self, client=None):
-        return ModuleJuridique.objects.filter(cloture=self.cloture, client=client or self.alpha)
+        """Inscrit au juridique = une ligne du tableau Juridique existe."""
+        return ClotureExperimentaleLigne.objects.filter(
+            cloture=self.cloture, client=client or self.alpha, tableau="juridique")
 
     def test_ajout_sans_juridique(self):
         self.assertRedirects(self._inscrire(), self.detail_url)
@@ -406,16 +408,54 @@ class InscriptionClotureJuridiqueTests(TestCase):
         self.assertEqual(self._ids_modules_cloture(), [[]] * 6)
         self.assertFalse(self._juridique().exists())
 
-    def test_confirmation_signale_une_fiche_renseignee(self):
+    def test_confirmation_signale_une_ligne_renseignee(self):
         self._inscrire(juridique=True)
-        alerte = "la fiche juridique contient déjà des informations"
+        alerte = "le tableau Juridique contient déjà des informations"
         self.assertNotContains(self.client.get(self.detail_url), alerte)
 
-        self._juridique().update(juridique_fait="Fait le 12/03")
+        cellule = ClotureExperimentaleCellule.objects.create(
+            ligne=self._juridique().get(), colonne="juridique_fait", texte="Fait le 12/03")
         self.assertContains(self.client.get(self.detail_url), alerte)
 
-        self._juridique().update(juridique_fait="", statut_envoi_greffe="en_cours")
+        cellule.texte, cellule.couleur = "", "yellow"
+        cellule.save()
         self.assertContains(self.client.get(self.detail_url), alerte)
+
+        cellule.couleur = "none"
+        cellule.save()
+        self.assertNotContains(self.client.get(self.detail_url), alerte)
+
+    def test_l_ancien_juridique_n_est_plus_utilise(self):
+        ModuleJuridique.objects.create(cloture=self.cloture, client=self.beta)
+        self._inscrire(juridique=True)
+        self.client.post(self._url("cloture_add_juridique"))
+        self.assertEqual(list(ModuleJuridique.objects.values_list("client", flat=True)), [self.beta.id])
+        # Une ancienne fiche ne vaut pas inscription au nouveau Juridique
+        self.cloture.clients.add(self.beta)
+        donnees = {d["client"]: d["juridique"] for d in self.client.get(self.detail_url).context["clients_data"]}
+        self.assertEqual(donnees, {self.alpha: True, self.beta: False})
+
+    def test_retrait_du_juridique_supprime_ses_cellules_pas_le_suivi_cloture(self):
+        self._inscrire(juridique=True)
+        ClotureExperimentaleCellule.objects.create(ligne=self._juridique().get(), colonne="envoi_greffe")
+        suivi = ClotureExperimentaleLigne.objects.create(cloture=self.cloture, client=self.alpha)
+        ClotureExperimentaleCellule.objects.create(ligne=suivi, colonne="liasse")
+
+        self.client.post(self._url("cloture_remove_juridique"))
+        self.assertFalse(self._juridique().exists())
+        self.assertEqual(list(ClotureExperimentaleCellule.objects.values_list("ligne", flat=True)), [suivi.id])
+
+    def test_retrait_du_client_garde_sa_ligne_du_suivi_cloture(self):
+        self._inscrire(juridique=True)
+        suivi = ClotureExperimentaleLigne.objects.create(cloture=self.cloture, client=self.alpha)
+        self.client.post(self._url("cloture_remove_client"))
+        self.assertFalse(self._juridique().exists())
+        self.assertTrue(ClotureExperimentaleLigne.objects.filter(pk=suivi.pk).exists())
+
+    def test_inscription_visible_dans_le_tableau_juridique(self):
+        self._inscrire(juridique=True)
+        rows = self.client.get(reverse("suivi_juridique"), {"annee": 2026}).context["table_rows"]
+        self.assertEqual([r["client"] for r in rows], ["Alpha"])
 
     def test_vue_globale_sans_juridique(self):
         self._inscrire()

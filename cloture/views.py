@@ -33,28 +33,18 @@ MODULES_CLOTURE = (
     ModuleMission,
 )
 
-CHAMPS_JURIDIQUE_TEXTE = (
-    "juridique_fait",
-    "juridique_envoi_client",
-    "retour_client",
-    "envoi_greffe",
-    "validation_greffe",
-)
-CHAMPS_JURIDIQUE_STATUT = (
-    "statut_juridique_fait",
-    "statut_juridique_envoi_client",
-    "statut_retour_client",
-    "statut_envoi_greffe",
-    "statut_validation_greffe",
-    "statut_general",
-)
+def _lignes_juridique(cloture, client=None):
+    """Inscription au juridique = une ligne du tableau Juridique existe."""
+    lignes = ClotureExperimentaleLigne.objects.filter(
+        cloture=cloture, tableau=ClotureExperimentaleLigne.TABLEAU_JURIDIQUE)
+    return lignes.filter(client=client) if client is not None else lignes
 
 
-def _juridique_contient_infos(module):
-    """Vrai si un champ texte est rempli ou un statut a été modifié."""
-    return (
-        any(getattr(module, champ) for champ in CHAMPS_JURIDIQUE_TEXTE)
-        or any(getattr(module, champ) != "non_commence" for champ in CHAMPS_JURIDIQUE_STATUT)
+def _inscrire_juridique(cloture, client):
+    ClotureExperimentaleLigne.objects.get_or_create(
+        cloture=cloture,
+        client=client,
+        tableau=ClotureExperimentaleLigne.TABLEAU_JURIDIQUE,
     )
 
 
@@ -176,17 +166,18 @@ def cloture_create(request):
 def cloture_detail(request, cloture_id):
     cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
 
-    juridiques = {}
-    for module in ModuleJuridique.objects.filter(cloture=cloture):
-        juridiques.setdefault(module.client_id, []).append(module)
+    # client_id -> vrai si une cellule a un texte ou une couleur
+    juridiques = {
+        ligne.client_id: any(c.texte or c.couleur != "none" for c in ligne.cellules.all())
+        for ligne in _lignes_juridique(cloture).prefetch_related("cellules")
+    }
 
     clients_data = []
     for client in cloture.clients.order_by("nom"):
-        modules = juridiques.get(client.id, [])
         clients_data.append({
             "client": client,
-            "juridique": bool(modules),
-            "juridique_renseigne": any(_juridique_contient_infos(m) for m in modules),
+            "juridique": client.id in juridiques,
+            "juridique_renseigne": juridiques.get(client.id, False),
         })
 
     return render(request, "cloture/detail.html", {
@@ -229,11 +220,7 @@ def cloture_add_clients(request, cloture_id):
                     )
 
                 if str(client.id) in ids_juridique:
-                    ModuleJuridique.objects.get_or_create(
-                        cloture=cloture,
-                        client=client,
-                        defaults={"statut_general": "non_commence"}
-                    )
+                    _inscrire_juridique(cloture, client)
 
         return redirect("cloture_detail", cloture_id=cloture.id)
 
@@ -254,11 +241,7 @@ def cloture_add_juridique(request, cloture_id, client_id):
     # 404 si le client n'est pas inscrit en clôture cette année
     client = get_object_or_404(cloture.clients, id=client_id)
 
-    ModuleJuridique.objects.get_or_create(
-        cloture=cloture,
-        client=client,
-        defaults={"statut_general": "non_commence"}
-    )
+    _inscrire_juridique(cloture, client)
 
     return redirect("cloture_detail", cloture_id=cloture.id)
 
@@ -269,7 +252,8 @@ def cloture_remove_juridique(request, cloture_id, client_id):
     cloture = get_object_or_404(ClotureAnnee, id=cloture_id)
     client = get_object_or_404(Client, id=client_id)
 
-    ModuleJuridique.objects.filter(cloture=cloture, client=client).delete()
+    # La ligne et ses cellules (confirmation demandée dans la page)
+    _lignes_juridique(cloture, client).delete()
 
     return redirect("cloture_detail", cloture_id=cloture.id)
 
@@ -289,6 +273,8 @@ def cloture_remove_client(request, cloture_id, client_id):
 
         for modele in (*MODULES_CLOTURE, ModuleJuridique):
             modele.objects.filter(cloture=cloture, client=client).delete()
+        # Le Juridique part avec le client ; sa ligne du Suivi Clôture reste.
+        _lignes_juridique(cloture, client).delete()
 
     return redirect("cloture_detail", cloture_id=cloture.id)
 
