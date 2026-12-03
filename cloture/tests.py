@@ -57,6 +57,45 @@ class TableauExperimentalClotureTests(TestCase):
         line = ClotureExperimentaleLigne(cloture=self.cloture, client=self.included_client)
         self.assertEqual(str(line), f"Suivi Clôture — {self.included_client} (2026)")
 
+    def test_texte_saisi_jamais_interprete_comme_html(self):
+        """Faille corrigée en phase 2c : un texte de cellule contenant du code
+        s'exécutait dans le navigateur des collègues (formatteur renvoyant une
+        chaîne, insérée comme HTML par Tabulator)."""
+        pieges = {
+            "pre_revision": "<script>alert('cellule')</script>",
+            "relance_pieces": '<img src=x onerror="alert(1)">',
+        }
+        version = 0
+        for colonne, texte in pieges.items():
+            reponse = self._save(column=colonne, text=texte, version=version)
+            self.assertEqual(reponse.status_code, 200)
+            version = reponse.json()["version"]
+
+        # Enregistré tel quel
+        self.assertEqual(
+            dict(ClotureExperimentaleCellule.objects.values_list("colonne", "texte")), pieges)
+
+        page = self.client.get(self.page_url, {"annee": 2026})
+        ligne = page.context["table_rows"][0]
+        self.assertEqual({k: ligne[k] for k in pieges}, pieges)
+        html = page.content.decode()
+        # Au rechargement, les données arrivent échappées (json_script)…
+        for texte in pieges.values():
+            self.assertNotIn(texte, html)
+        inferieur = "\\" + "u003C"  # « < » échappé par json_script
+        self.assertIn(inferieur + "script" + "\\" + "u003Ealert(", html)
+        self.assertIn(inferieur + "img src=x onerror=", html)
+        # …et chaque formatteur renvoie un élément rempli par textContent,
+        # jamais une chaîne (que Tabulator insérerait comme HTML). Le collé
+        # et la mise à jour après un conflit passent par ces mêmes formatteurs.
+        self.assertIn("element.textContent = value", html)
+        self.assertNotIn("return cell.getValue()", html)
+        self.assertEqual(html.count("return texteSeul(cell.getValue());"), 2)  # couleur, statut
+        self.assertIn("const wrapper = texteSeul(cell.getValue());", html)    # N° et client
+        script_du_tableau = html.split("const rows = JSON.parse")[1].split("})();")[0]
+        self.assertNotIn("innerHTML", script_du_tableau)
+        self.assertNotIn("insertAdjacentHTML", script_du_tableau)
+
     def test_saved_line_of_a_removed_client_is_still_shown(self):
         self._save()
         self.cloture.clients.clear()

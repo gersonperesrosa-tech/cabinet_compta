@@ -116,7 +116,13 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
 
 ### Repéré pendant la phase 2c
-- Suivi Clôture et Juridique : le texte des cellules est inséré comme du HTML par Tabulator (le formatteur des colonnes de suivi renvoie le texte brut). Un texte contenant `<` peut s'afficher de travers. Les colonnes N° et Client sont protégées depuis la 2c ; les cellules restent à corriger.
+- **Corrigé (push 2)** : Suivi Clôture et Juridique insèraient le texte des cellules comme du HTML (faille : un texte contenant du code s'exécutait chez les collègues, vérifié dans Chromium). Tous les formatteurs Tabulator renvoient désormais un élément rempli par `textContent`.
+- **Même risque ailleurs, non corrigé** (inventaire du 03/12/2026, à décider) :
+  - `dossiers/templatetags/dossiers_tags.py`, `seuil_style` : quand le montant n'est pas un nombre, le texte saisi (champs texte `is_n_1`, `is_n_2`, `cfe_n_1`, `cvae_n_1`) est renvoyé via `mark_safe` sans échappement. Pages de gestion IS, CFE, CVAE, vues par tout le cabinet. **Le plus urgent.**
+  - Notes (`ClientNote`, `UserNote`) : `note.contenu|safe` (HTML de l'éditeur Quill, enregistré tel quel) dans `client_notes_page.html`, `view_note.html`, `edit_note.html`, `user_notes_list.html`, `view_user_note.html`, `edit_user_note.html`. Chaque note n'est affichée qu'à son auteur : risque limité à lui-même, mais aucun nettoyage du HTML.
+  - `dashboard/dashboard.html` : `graph1|safe`, `graph2|safe`, `calendar|safe` ; la vue ne fournit aucune de ces variables (code mort, rien d'affiché).
+  - `base.html` et `archives_clients.html` : la popup client insère par `innerHTML` une page rendue par Django (déjà échappée) : pas de risque tant que cette page échappe ses données.
+  - Sans risque : `tbody.innerHTML = ""` (pages de gestion), lecture de `quill.root.innerHTML`, ligne modèle des véhicules TVS (`insertAdjacentHTML` d'une ligne vide), formulaire vide et texte fixe en facturation sociale.
 - `ClientArchiveMiddleware` ne voit pas les paramètres hors de l'adresse (ex. `client_annee_id` de `tva_clients_module_supprimer`, corps JSON) : chaque vue concernée doit faire sa propre vérification.
 
 ### Repéré pendant la phase 2b

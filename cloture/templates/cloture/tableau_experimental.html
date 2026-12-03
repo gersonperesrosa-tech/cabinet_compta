@@ -185,17 +185,24 @@
             element.style.removeProperty("color");
         }
     }
+    // SÉCURITÉ : Tabulator insère comme du HTML une chaîne renvoyée par un
+    // formatteur. Tous les formatteurs renvoient donc un élément dont le texte
+    // est posé par textContent : un texte saisi ou collé (« <script> »,
+    // « <img onerror=…> ») s'affiche tel quel, sans jamais être interprété.
+    function texteSeul(value) {
+        const element = document.createElement("span");
+        element.textContent = value ?? "";
+        return element;
+    }
     function colorFormatter(cell) {
         const field = cell.getField();
         setCellColor(cell, cell.getRow().getData().colors[field] || "none");
-        return cell.getValue();
+        return texteSeul(cell.getValue());
     }
     function identityFormatter(cell) {
         const data = cell.getRow().getData();
         cell.getElement().classList.toggle("cx-archive", Boolean(data.archive));
-        // Éléments construits un par un : le nom n'est jamais lu comme du HTML.
-        const wrapper = document.createElement("span");
-        wrapper.textContent = cell.getValue() ?? "";
+        const wrapper = texteSeul(cell.getValue());
         if (cell.getField() === "client" && data.archive) {
             const mention = document.createElement("span");
             mention.className = "cx-archive-mention";
@@ -207,7 +214,7 @@
     function statusFormatter(cell) {
         const code = cell.getRow().getData().statut_code;
         setCellColor(cell, code === "termine" ? "dark_green" : (code === "en_cours" ? "yellow" : "none"));
-        return cell.getValue();
+        return texteSeul(cell.getValue());
     }
     function getActiveCell() {
         if (!activeCellKey) return null;

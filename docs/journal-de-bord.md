@@ -10,7 +10,8 @@ Ce qui a été fait à chaque session, la plus récente en haut. Les décisions 
 - Bug TVS : `ClientArchiveMiddleware` lisait le `module_id` des pages d'ajout de clients (module fiscal ou TVA) comme l'id d'une fiche Révision de clôture. Si cette fiche appartenait à un client archivé, l'ajout était refusé et ce client perdait `module_paie`. Le client n'est plus déduit que de `client_id`, `tva_client_annee_id` et `client_module_id` ; routes concernées figées dans `cabinet_compta/test_middleware_archive.py`, avec un test qui reproduit le bug.
 - Code supprimé : vues, routes, templates, admin et templatetags de Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique et vue globale. L'inscription d'un client ne crée plus d'anciennes fiches. `/cloture/juridique/` redirige vers le nouveau Juridique.
 - Modèles gardés jusqu'au push 3. grep : plus aucune référence hors `cloture/models.py`, migrations et tests.
-- Tests : 204, tous passés. `makemigrations --check` et `manage.py check` propres.
+- Faille corrigée (demande de Gerson) : le texte des cellules du Suivi Clôture et du Juridique était inséré comme du HTML. Vérifié dans Chromium sans interface : un `<img onerror=…>` s'exécutait avec l'ancien template, s'affiche tel quel avec le nouveau. Test ajouté. Inventaire des autres cas dans `docs/refonte.md` (non corrigés).
+- Tests : 205, tous passés. `makemigrations --check` et `manage.py check` propres.
 
 ## 2026-12-03 · Refonte, phase 2c, push « archivage » (clients archivés en clôture)
 
