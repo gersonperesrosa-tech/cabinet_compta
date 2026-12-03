@@ -40,7 +40,7 @@ Anciennes routes TVA, code lié aux modèles vides, puis migration `dossiers/002
 Trois push, sans aucune migration :
 - **Push A1** (fait le 01/12/2026) : actions en POST, vues appelées par rien supprimées, bugs corrigés.
 - **Push A2** (fait le 01/12/2026) : les pages de consultation ne créent plus de ligne en base à l'ouverture. La ligne est créée à « Enregistrer ». Les pages de gestion affichent toujours tous les clients concernés, même sans déclaration.
-- **Push B** : `dossiers/views.py` et `dossiers/models.py` deviennent des packages, **sans changer les noms d'URL ni les tables**. `cloture/views.py` n'est pas découpé (voir phase 2c).
+- **Push B** (préparé le 03/12/2026) : `dossiers/views.py`, `dossiers/models.py`, `paie/views_cabinet.py` et `facturation_sociale/views.py` deviennent des packages, **sans changer les noms d'URL ni les tables**. `cloture/views.py` n'est pas découpé (voir phase 2c).
 
 Laissés tels quels, par décision : les consultations inscrites au journal d'audit, et la déconnexion par lien (à revoir en phase 3).
 
@@ -91,7 +91,6 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - Dossier `staticfiles/` commité.
 - `CSRF_TRUSTED_ORIGINS` (Render) obsolète.
 - `ALLOWED_HOSTS = ["*"]`.
-- Conflit de nom des templatetags `custom_tags` entre `dossiers` et `paie`.
 - `data/clients.csv` reste dans l'historique git. Décision : on ne réécrit pas l'historique.
 
 ### Comportement
@@ -105,8 +104,9 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 
 ### Repéré pendant la phase 2b
 - `base.css` : `.table a { color: #000 !important }` met en noir tous les liens des tableaux, boutons compris. En attendant la phase 3, les boutons concernés ont `text-black`.
-- `seuil_style` affiche « None » pour un N-1 jamais renseigné (gestion IS, CFE, CVAE, lignes déjà en base).
-- `suivi_comptable.html` : `{{ suivi.commentaire }}` affiche « None » pour un nouveau suivi, et l'enregistre si on ne l'efface pas.
+- Les deux affichages « None » (N-1 en gestion, commentaire du suivi comptable) sont corrigés (push B). Un « None » déjà **enregistré** comme texte dans un commentaire reste affiché : à effacer à la main.
+- La colonne « N° client » des pages de gestion affiche « None » pour un client sans numéro (non corrigé).
+- Routes en double gardées telles quelles : `suivi_comptable` a deux chemins, `clients/ajouter/` est déclaré deux fois.
 - Les lignes vides créées par l'ancien fonctionnement restent en base (statut gris « — » dans les pages de gestion).
 
 ### Repéré pendant la phase 2a

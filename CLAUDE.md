@@ -12,7 +12,7 @@ Gestion Expertea est le logiciel interne du cabinet d'expertise comptable **Expe
 
 Modules : gestion des clients, suivi comptable, suivi fiscal (TVA, IS, CFE, CVAE, TVS, DES/DEB, dividendes, DP, URSSAF), suivi social (paie, facturation sociale), clôture et juridique, plus des outils internes (notes, todo, notifications e-mail, journal d'audit).
 
-Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py`) :
+Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/comptes.py`) :
 - **Personnel du cabinet** (`is_staff` / superuser) : accès à tout le logiciel.
 - **Partenaires** (groupe Django « Partenaire ») : voient les clients qui ont de la paie et récupèrent les variables de paie (`paie/views_partenaire.py`, `base_partenaire.html`).
 - **Clients** (groupe « Client ») : clients avec salariés, ils transmettent leurs variables de paie (`paie/views_client.py`, `base_paie_client.html`).
@@ -23,7 +23,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 - Langue `fr`, fuseau `Europe/Paris`.
 - Apps :
   - `cabinet_compta/` : settings, urls racine, context processors (rôle utilisateur, dernière année de clôture).
-  - `dossiers/` : le cœur, très gros (`views.py` ≈ 3 900 lignes, `models.py` ≈ 1 600). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
+  - `dossiers/` : le cœur (`views/` et `models/`, un fichier par domaine). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
   - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
   - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
   - `cloture/` : années de clôture et 7 modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, Juridique) + un tableau expérimental.
@@ -66,7 +66,6 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 ## Problèmes connus (pour la refonte)
 
 - Code décousu, fait avec plusieurs IA : **beaucoup de doublons** et de code obsolète.
-- `dossiers/views.py` et `dossiers/models.py` sont énormes et mélangent tout.
 - Dossier `staticfiles/` commité alors que `STATIC_ROOT` pointe vers `static/` (ignoré par git).
 - **CSS énorme et conflictuel** (`base.css` ≈ 1 400 lignes, `dashboard.css`) : certaines pages s'affichent mal.
 - **z-index de 9999 à 99999 un peu partout** : les modales, dropdowns et tooltips se chevauchent ou passent dessous. D'où la règle 7.
@@ -90,6 +89,12 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views.py
 ## Journal des décisions
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-12-03 · Refonte phase 2b : découpage en packages
+- Une nouvelle vue ou un nouveau modèle va dans le fichier de son domaine, **et doit être réexporté** dans le `__init__.py` du package.
+- `dossiers/models/__init__.py` : l'ordre des imports compte (`Client` avant `notifications`, qui importe `paie.models`).
+- Fonctions partagées entre vues de `dossiers` : `dossiers/views/commun.py`.
+- URL sans namespace dans `dossiers/urls.py` ; l'ordre des routes compte.
 
 ### 2026-12-01 · Refonte phase 2b : actions en POST
 - Toute action qui modifie la base est en `require_POST`, avec un formulaire. **Toute nouvelle action doit être ajoutée à `cabinet_compta/test_actions_post.py`.**

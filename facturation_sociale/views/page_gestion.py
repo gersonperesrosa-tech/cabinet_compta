@@ -6,7 +6,6 @@ from ..decorators import acces_cabinet
 from ..models import PrestationSociale
 
 
-
 @acces_cabinet
 def gestion(request):
     from datetime import date

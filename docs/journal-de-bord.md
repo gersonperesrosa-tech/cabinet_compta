@@ -2,6 +2,19 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 2b, push B (découpage)
+
+**Migration** : aucune.
+
+**Fait** (branche `refonte-phase-2b`, un commit par point)
+- Plus de « None » dans le commentaire d'un nouveau suivi comptable ni dans N-1 et N-2 (gestion IS, CFE, CVAE).
+- `dossiers/models.py`, `dossiers/views.py`, `paie/views_cabinet.py` et `facturation_sociale/views.py` deviennent des packages par domaine. Code déplacé, pas modifié : chaque classe et fonction comparée à l'originale, identique.
+- `dossiers/urls.py` : sections commentées. Les 186 routes (chemin, nom, vue) sont identiques et dans le même ordre.
+- `paie/templatetags/custom_tags` renommé `paie_tags` ; celui de `dossiers`, jamais atteint, supprimé. `manage.py check` ne signale plus rien.
+- Tests : 174, tous passés. `makemigrations --check` propre.
+
+**Reste à faire** : pousser le push B après vérification, puis phase 2c (clôture).
+
 ## 2026-12-01 · Refonte, phase 2b, push A2 (rien en base à l'ouverture)
 
 **Migration** : aucune.
