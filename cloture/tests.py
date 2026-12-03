@@ -561,3 +561,9 @@ class InscriptionClotureJuridiqueTests(TestCase):
         self._inscrire(juridique=True)
         rows = self.client.get(reverse("suivi_juridique"), {"annee": 2026}).context["table_rows"]
         self.assertEqual([r["client"] for r in rows], ["Alpha"])
+
+
+class LibellesColonnesTests(TestCase):
+    def test_lab_maintien(self):
+        # Libellé corrigé (phase 3) ; la clé, enregistrée dans les cellules, ne change pas.
+        self.assertIn(("lab_maintien", "LAB/Maintien"), EXPERIMENTAL_COLUMNS)

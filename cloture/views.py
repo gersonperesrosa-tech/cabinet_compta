@@ -44,7 +44,7 @@ EXPERIMENTAL_COLUMNS = (
     ("decloyer", "DECLOYER"),
     ("das2", "DAS2"),
     ("dri", "DRI"),
-    ("lab_maintien", "LAB/Laintien"),
+    ("lab_maintien", "LAB/Maintien"),
     ("dossier_travail", "Dossier travail"),
     ("attestation", "Attestation"),
     ("cr_mission", "CR Mission"),
