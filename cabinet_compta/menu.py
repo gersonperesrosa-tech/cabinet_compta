@@ -102,7 +102,7 @@ MENU_CABINET = (
         Lien("Administration", "engrenage", "admin_dashboard",
              ("admin_users_list", "admin_user_add", "admin_user_edit",
               "admin_groups_list", "admin_group_edit", "email_logs_list",
-              "etat_donnees", "seuils_list", "seuils_add",
+              "etat_donnees", "admin_theme", "seuils_list", "seuils_add",
               "seuils_edit", "notification_email_settings"),
              superuser=True),
     )),

@@ -14,6 +14,7 @@ urlpatterns = [
     path("emails/", views.email_logs_list, name="email_logs_list"),
     path("etat-donnees/", views.etat_donnees, name="etat_donnees"),
     path("etat-donnees/export/", views.etat_donnees_export, name="etat_donnees_export"),
+    path("theme/", views.theme, name="admin_theme"),
 
     
 ]

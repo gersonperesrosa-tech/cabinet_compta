@@ -216,3 +216,57 @@ class LayoutTests(TestCase):
         self.assertIn("js/theme-menu.js", html)
         self.assertIn('localStorage.getItem("menu-replie")', html)
         self.assertIn("fonts/manrope-latin.woff2", html)
+
+
+# ----------------------------------------------------
+#   PAGE « THÈME » (/admin-panel/theme/)
+# ----------------------------------------------------
+
+class PageThemeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.superuser = User.objects.create_user("super", password="x", is_superuser=True)
+        cls.staff = User.objects.create_user("staff", password="x", is_staff=True)
+        cls.client_user = User.objects.create_user("alpha", password="x")
+        cls.client_user.groups.add(Group.objects.create(name="Client"))
+        cls.partenaire = User.objects.create_user("partenaire", password="x")
+        cls.partenaire.groups.add(Group.objects.create(name="Partenaire"))
+
+    def test_superutilisateur(self):
+        self.client.force_login(self.superuser)
+        reponse = self.client.get(reverse("admin_theme"))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertTemplateUsed(reponse, "layout/app.html")
+        self.assertTemplateNotUsed(reponse, "base.html")
+        html = reponse.content.decode()
+        self.assertEqual(
+            re.findall(r'class="nav-link is-active"[^>]*data-label="([^"]+)"', html),
+            ["Administration"],
+        )
+        self.assertIn(f'href="{reverse("admin_dashboard")}"', html)
+        self.assertRegex(html, r"</svg>Retour à l(&#x27;|')administration</a>")
+        for classe in ("btn btn-primary", "kpi kpi-main", "kpi kpi-filter", "status is-doing",
+                       "badge neutral", "dot accepte", "tag-paie dsn", "cell-color vert-fonce",
+                       "palette-swatch", "col-fixe col-fixe-fin", "is-current", "is-archived",
+                       "field-amount", "seg", "notice ok"):
+            self.assertIn(classe, html)
+
+    def test_refusee_au_personnel_du_cabinet(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse("admin_theme")).status_code, 403)
+
+    def test_refusee_aux_clients_et_partenaires(self):
+        for user, accueil in ((self.client_user, "paie:paie_client_dashboard"),
+                              (self.partenaire, "paie:partenaire_dashboard")):
+            self.client.force_login(user)
+            reponse = self.client.get(reverse("admin_theme"))
+            self.assertRedirects(reponse, reverse(accueil), fetch_redirect_response=False)
+
+    def test_anonyme_renvoye_a_la_connexion(self):
+        reponse = self.client.get(reverse("admin_theme"))
+        self.assertTrue(reponse.url.startswith("/login/?next="))
+
+    def test_lien_dans_le_tableau_de_bord_d_administration(self):
+        self.client.force_login(self.superuser)
+        reponse = self.client.get(reverse("admin_dashboard"))
+        self.assertContains(reponse, f'href="{reverse("admin_theme")}"')

@@ -211,3 +211,102 @@ def etat_donnees_export(request):
     reponse = HttpResponse(contenu, content_type="application/gzip")
     reponse["Content-Disposition"] = f'attachment; filename="{nom}"'
     return reponse
+
+
+# ----------------------------------------------------
+#   PLANCHE DU THÈME (phase 3)
+# ----------------------------------------------------
+
+MOIS_COURTS = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin",
+               "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."]
+
+# Pastilles de déclaration (docs/theme.md § 5) : (classe CSS, libellé)
+PASTILLES = [
+    ("", "À faire"),
+    ("a-envoyer", "À envoyer client"),
+    ("envoye", "Envoyé client"),
+    ("teletransmis", "Télétransmis"),
+    ("accepte", "Accepté"),
+    ("rejete", "Rejeté"),
+    ("non-concerne", "Non concerné"),
+]
+
+# Cellules colorées : (classe CSS, nom, exemple de texte)
+CELLULES_COLOREES = [
+    ("", "Vide", ""),
+    ("gris", "Gris", "N/A"),
+    ("jaune", "Jaune", "En cours"),
+    ("orange", "Orange", "Relance"),
+    ("vert-clair", "Vert clair", "Envoyé"),
+    ("vert-fonce", "Vert foncé", "Fait"),
+    ("rouge", "Rouge", "Bloqué"),
+]
+
+
+def _lignes_de_demonstration(mois_courant):
+    """Fausses lignes de TVA mensuelle pour la planche : aucune donnée réelle."""
+    clients = [
+        ("is-done", "Terminé", "MD", "1042", "Boulangerie des Oliviers", "15"),
+        ("is-doing", "En cours", "JB", "1107", "Cabinet Médical du Port", "19"),
+        ("is-todo", "À faire", "MD", "1153", "Transports Lavande et Fils, société au nom très long", "21"),
+        ("is-done", "Terminé", "SL", "1201", "Atelier Calanques", "24"),
+    ]
+    lignes = []
+    for i, (statut, statut_libelle, resp, numero, nom, echeance) in enumerate(clients):
+        cellules = []
+        for m in range(12):
+            if m < mois_courant:
+                pastille = PASTILLES[4] if (m + i) % 5 else PASTILLES[3]
+                montant = f"{(i + 1) * 1000 + m * 137:,}".replace(",", " ") + ",50"
+                initiales = resp
+            elif m == mois_courant:
+                pastille = PASTILLES[(i + 1) % 4]
+                montant = "" if i == 2 else f"{(i + 2) * 640:,}".replace(",", " ") + ",00"
+                initiales = "" if i == 2 else resp
+            else:
+                pastille, montant, initiales = PASTILLES[0], "", ""
+            cellules.append({
+                "pastille": pastille[0], "pastille_libelle": pastille[1],
+                "montant": montant, "initiales": initiales, "courant": m == mois_courant,
+            })
+        lignes.append({
+            "statut": statut, "statut_libelle": statut_libelle, "resp": resp,
+            "numero": numero, "nom": nom, "echeance": echeance, "archive": False,
+            "cellules": cellules,
+        })
+    lignes.append({
+        "statut": "is-todo", "statut_libelle": "À faire", "resp": "JB", "numero": "0987",
+        "nom": "Ancienne SCI du Vallon", "echeance": "15", "archive": True,
+        "cellules": [{"pastille": "non-concerne", "pastille_libelle": "Non concerné",
+                      "montant": "", "initiales": "", "courant": m == mois_courant}
+                     for m in range(12)],
+    })
+    return lignes
+
+
+@superutilisateur_requis
+def theme(request):
+    """Planche de référence du nouveau thème (docs/theme.md), avec de fausses données."""
+    from dossiers.templatetags.theme import ICONES
+
+    mois_courant = timezone.localdate().month - 1
+    return render(request, "administration/theme.html", {
+        "mois": [{"nom": nom, "courant": i == mois_courant} for i, nom in enumerate(MOIS_COURTS)],
+        "lignes": _lignes_de_demonstration(mois_courant),
+        "pastilles": PASTILLES,
+        "cellules_colorees": CELLULES_COLOREES,
+        "icones": sorted(ICONES),
+        "couleurs_base": [
+            "marine", "marine-hover", "marine-soft", "text", "text-2", "muted", "faint",
+            "page", "card", "head", "hover", "current-col", "line", "line-soft",
+            "field-line", "neutral-soft",
+        ],
+        # (nom, classe de badge, variables texte / fond pâle / fort)
+        "etats": [
+            ("ok", "ok", ["ok-text", "ok-soft", "ok-strong"]),
+            ("attente", "wait", ["wait-text", "wait-soft", "wait-strong"]),
+            ("relance", "warn", ["warn-text", "warn-soft", "warn-strong"]),
+            ("bloqué", "bad", ["bad-text", "bad-soft", "bad-strong"]),
+            ("neutre", "neutral", ["neutral-text", "neutral-pale", "neutral-strong"]),
+        ],
+    })

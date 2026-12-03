@@ -1,0 +1,314 @@
+{% extends "layout/app.html" %}
+{% load theme %}
+
+{% block titre_onglet %}Thème · Gestion Expertea{% endblock %}
+
+{% block retour %}{% url 'admin_dashboard' as parent %}{% include "layout/retour.html" with url=parent libelle="à l'administration" %}{% endblock %}
+{% block surtitre %}Administration · Refonte{% endblock %}
+{% block titre %}Planche du thème{% endblock %}
+
+{% block actions %}
+<button type="button" class="btn btn-secondary">{% icone "telecharger" %}Exporter</button>
+<button type="button" class="btn btn-primary">{% icone "plus" %}Nouvelle déclaration</button>
+{% endblock %}
+
+{% block contenu %}
+
+<div class="notice">Page de référence : chaque composant de docs/theme.md, avec de fausses données. Rien n'est enregistré.</div>
+
+{# ---------------------------------------------------------------- #}
+<section class="card card-pad">
+    <h2 class="card-title">1. Police et textes</h2>
+    <div class="stack">
+        <div>
+            <p class="page-eyebrow">Surtitre · 11 px / 700</p>
+            <p class="page-title">Titre de page · 26 px / 800</p>
+        </div>
+        <p class="section-title">Titre de carte · 16 px / 800</p>
+        <p>Texte courant · 13 px / 500. Manrope, hébergée dans le projet.</p>
+        <p class="muted">Texte secondaire (--muted) · <span class="text-faint">texte grisé (--faint)</span></p>
+        <p>Montants (.num) : <span class="num">1 240,50 €</span> · <span class="num">98 765,00 €</span> · <span class="num">7,10 €</span></p>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<section class="card card-pad">
+    <h2 class="card-title">2. Couleurs</h2>
+    <div class="stack">
+        <div class="swatch-list">
+            {% for nom in couleurs_base %}
+            <div class="swatch"><span class="swatch-color" style="--c: var(--{{ nom }})"></span>--{{ nom }}</div>
+            {% endfor %}
+        </div>
+        <div class="swatch-list">
+            {% for nom, badge, variables in etats %}
+            <div class="swatch">
+                {% for variable in variables %}<span class="swatch-color" style="--c: var(--{{ variable }})" title="--{{ variable }}"></span>{% endfor %}
+                {{ nom }}
+            </div>
+            {% endfor %}
+        </div>
+        <p class="muted">Le rouge du logo n'apparaît que dans le logo, jamais dans l'interface.</p>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<section class="card card-pad">
+    <h2 class="card-title">3. Boutons</h2>
+    <div class="stack">
+        <div class="row">
+            <button type="button" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-secondary">Annuler</button>
+            <button type="button" class="btn btn-soft">{% icone "note" %}Notes privées</button>
+            <button type="button" class="btn btn-danger">Supprimer</button>
+            <button type="button" class="btn btn-primary" disabled>Désactivé</button>
+        </div>
+        <div class="row">
+            <button type="button" class="btn btn-primary btn-sm">Petit principal</button>
+            <button type="button" class="btn btn-secondary btn-sm">Petit secondaire</button>
+            <button type="button" class="btn btn-soft btn-sm">Petit doux</button>
+            <button type="button" class="btn btn-danger btn-sm">Petit danger</button>
+        </div>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<section class="stack">
+    <h2 class="section-title">4. Indicateurs</h2>
+    <div class="grid-4">
+        <div class="kpi kpi-main">
+            <span class="kpi-label">Reste à facturer</span>
+            <span class="kpi-value num">12 480,50 €</span>
+            <span class="kpi-note">Novembre 2026 · 18 clients</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Total du mois</span>
+            <span class="kpi-value num">31 205,00 €</span>
+            <span class="kpi-note">42 prestations</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Déjà facturé</span>
+            <span class="kpi-value num">18 724,50 €</span>
+            <span class="kpi-note">60 % du total</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Marge</span>
+            <span class="kpi-value num">9 310,00 €</span>
+            <span class="kpi-note">29,8 %</span>
+        </div>
+    </div>
+    <div class="grid-4">
+        <button type="button" class="kpi kpi-filter" aria-pressed="true">
+            <span class="kpi-icon info">{% icone "utilisateurs" %}</span>
+            <span><span class="kpi-value">128</span><span class="kpi-label">Tous</span></span>
+        </button>
+        <button type="button" class="kpi kpi-filter" aria-pressed="false">
+            <span class="kpi-icon ok"><span class="status is-done" role="img" aria-label="Terminé" title="Terminé"></span></span>
+            <span><span class="kpi-value">74</span><span class="kpi-label">Terminés</span></span>
+        </button>
+        <button type="button" class="kpi kpi-filter" aria-pressed="false">
+            <span class="kpi-icon wait"><span class="status is-doing" role="img" aria-label="En cours" title="En cours"></span></span>
+            <span><span class="kpi-value">31</span><span class="kpi-label">En cours</span></span>
+        </button>
+        <button type="button" class="kpi kpi-filter" aria-pressed="false">
+            <span class="kpi-icon neutral"><span class="status is-todo" role="img" aria-label="À faire" title="À faire"></span></span>
+            <span><span class="kpi-value">23</span><span class="kpi-label">À faire</span></span>
+        </button>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<div class="grid-2">
+    <section class="card card-pad">
+        <h2 class="card-title">5. Icônes de statut</h2>
+        <div class="legend">
+            <span class="legend-item"><span class="status is-todo" role="img" aria-label="À faire" title="À faire"></span>À faire</span>
+            <span class="legend-item"><span class="status is-doing" role="img" aria-label="En cours" title="En cours"></span>En cours</span>
+            <span class="legend-item"><span class="status is-done" role="img" aria-label="Terminé" title="Terminé"></span>Terminé</span>
+        </div>
+    </section>
+
+    <section class="card card-pad">
+        <h2 class="card-title">6. Badges</h2>
+        <div class="row">
+            <span class="badge ok">Accepté</span>
+            <span class="badge wait">Attente client</span>
+            <span class="badge warn">À relancer</span>
+            <span class="badge bad">Rejeté</span>
+            <span class="badge info">Mensuelle</span>
+            <span class="badge neutral">Archivé</span>
+        </div>
+    </section>
+
+    <section class="card card-pad">
+        <h2 class="card-title">7. Pastilles de déclaration</h2>
+        <div class="legend">
+            {% for classe, libelle in pastilles %}
+            <span class="legend-item"><span class="dot {{ classe }}" role="img" aria-label="{{ libelle }}" title="{{ libelle }}"></span>{{ libelle }}</span>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card card-pad">
+        <h2 class="card-title">8. Étiquettes de paie</h2>
+        <div class="row">
+            <span class="tag-paie cl">CL</span>
+            <span class="tag-paie bv">BV</span>
+            <span class="tag-paie bav">BAV</span>
+            <span class="tag-paie bs">BS</span>
+            <span class="tag-paie dsn">DSN</span>
+            <span class="tag-vide" title="Aucune étape faite">—</span>
+        </div>
+    </section>
+</div>
+
+{# ---------------------------------------------------------------- #}
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">9. Cellules colorées (Suivi Clôture, Juridique)</h2>
+        <div class="palette" aria-label="Palette de couleurs">
+            {% for classe, nom, texte in cellules_colorees %}
+            <button type="button" class="palette-swatch {{ classe }}" title="{{ nom }}" aria-label="{{ nom }}"></button>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>{% for classe, nom, texte in cellules_colorees %}<th class="center">{{ nom }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+                <tr>{% for classe, nom, texte in cellules_colorees %}<td class="cell-color {{ classe }}">{{ texte }}</td>{% endfor %}</tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">10. Tableau avec colonnes fixes</h2>
+        <div class="seg" role="group" aria-label="Filtre">
+            <button type="button" aria-pressed="true">Tous</button>
+            <button type="button" aria-pressed="false">À faire</button>
+            <button type="button" aria-pressed="false">Attente client</button>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="col-fixe" style="--w: 64px; --left: 44px">Resp.</th>
+                    <th class="col-fixe" style="--w: 72px; --left: 108px">N°</th>
+                    <th class="col-fixe" style="--w: 220px; --left: 180px">Client</th>
+                    <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 400px">Échéance</th>
+                    {% for m in mois %}<th class="num{% if m.courant %} is-current{% endif %}">{{ m.nom }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                <tr{% if ligne.archive %} class="is-archived"{% endif %}>
+                    <td class="col-fixe center" style="--w: 44px; --left: 0px"><span class="status {{ ligne.statut }}" role="img" aria-label="{{ ligne.statut_libelle }}" title="{{ ligne.statut_libelle }}"></span></td>
+                    <td class="col-fixe" style="--w: 64px; --left: 44px">{{ ligne.resp }}</td>
+                    <td class="col-fixe num" style="--w: 72px; --left: 108px">{{ ligne.numero }}</td>
+                    <td class="col-fixe strong" style="--w: 220px; --left: 180px" title="{{ ligne.nom }}">{{ ligne.nom }}</td>
+                    <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 400px">{% if ligne.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ ligne.echeance }}{% endif %}</td>
+                    {% for c in ligne.cellules %}
+                    <td class="{% if c.courant %}is-current{% endif %}">
+                        <span class="row">
+                            <span class="dot {{ c.pastille }}" role="img" aria-label="{{ c.pastille_libelle }}" title="{{ c.pastille_libelle }}"></span>
+                            {% if c.montant %}<span class="num">{{ c.montant }}</span>{% endif %}
+                            {% if c.initiales %}<span class="muted">{{ c.initiales }}</span>{% endif %}
+                        </span>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">
+        <div class="legend">
+            {% for classe, libelle in pastilles %}
+            <span class="legend-item"><span class="dot {{ classe }}"></span>{{ libelle }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<section class="card card-pad">
+    <h2 class="card-title">11. Champs</h2>
+    <div class="stack">
+    <div class="grid-4">
+        <div class="field">
+            <label class="field-label" for="demo-nom">Nom du client</label>
+            <input class="field-input" id="demo-nom" type="text" value="Atelier Calanques">
+        </div>
+        <div class="field">
+            <label class="field-label" for="demo-regime">Régime de TVA</label>
+            <select id="demo-regime">
+                <option>Mensuel (CA3M)</option>
+                <option>Trimestriel (CA3T)</option>
+                <option>Annuel (CA12)</option>
+            </select>
+        </div>
+        <div class="field">
+            <label class="field-label" for="demo-ca">CA actuel</label>
+            <div class="field-amount"><input class="field-input" id="demo-ca" type="text" inputmode="decimal" value="1 240,50"></div>
+        </div>
+        <div class="field">
+            <label class="field-label" for="demo-date">Date de mise à jour</label>
+            <input class="field-input" id="demo-date" type="date">
+        </div>
+    </div>
+    <div class="stack">
+        <div class="field">
+            <label class="field-label" for="demo-commentaire">Commentaire (visible par tout le cabinet)</label>
+            <textarea id="demo-commentaire">Relevés de banque reçus le 2 décembre.</textarea>
+            <span class="field-help">Aide sous le champ, 12 px.</span>
+        </div>
+        <label class="check"><input type="checkbox" checked>Vérification effectuée</label>
+    </div>
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<div class="grid-2">
+    <section class="card card-pad">
+        <h2 class="card-title">12. Choix segmenté</h2>
+        <div class="seg" role="radiogroup" aria-label="Statut">
+            <input type="radio" name="demo-statut" id="demo-statut-todo"><label for="demo-statut-todo"><span class="status is-todo"></span>À faire</label>
+            <input type="radio" name="demo-statut" id="demo-statut-doing" checked><label for="demo-statut-doing"><span class="status is-doing"></span>En cours</label>
+            <input type="radio" name="demo-statut" id="demo-statut-done"><label for="demo-statut-done"><span class="status is-done"></span>Terminé</label>
+        </div>
+    </section>
+
+    <section class="card card-pad">
+        <h2 class="card-title">13. Messages</h2>
+        <div class="stack">
+            <div class="notice ok">Suivi comptable enregistré.</div>
+            <div class="notice warn">Vous n'avez pas accès à cette page.</div>
+            <div class="notice bad">La valeur a été modifiée par quelqu'un d'autre.</div>
+        </div>
+    </section>
+</div>
+
+{# ---------------------------------------------------------------- #}
+<section class="card card-pad">
+    <h2 class="card-title">14. Icônes</h2>
+    <div class="swatch-list">
+        {% for nom in icones %}
+        <div class="swatch">{% icone nom %}{{ nom }}</div>
+        {% endfor %}
+    </div>
+</section>
+
+{# ---------------------------------------------------------------- #}
+<section class="card card-pad">
+    <h2 class="card-title">15. Cellule modifiable</h2>
+    <p class="muted">Composant construit en phase 4.1 (TVA mensuelle), voir docs/theme.md § 6.</p>
+</section>
+
+{% endblock %}
