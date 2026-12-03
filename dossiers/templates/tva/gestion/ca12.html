@@ -42,13 +42,6 @@
                 </button>
             </form>
 
-            <!-- Reset suivi comptable -->
-            <button id="resetSuiviBtn"
-                    class="btn btn-outline-danger"
-                    style="height: 38px;">
-                Réinitialiser le suivi comptable
-            </button>
-
         </div>
     </div>
 
@@ -189,29 +182,6 @@ document.getElementById("searchInput").addEventListener("keyup", function () {
             echeance.includes(filter)
             ? ""
             : "none";
-    });
-});
-</script>
-
-<!-- RESET SUIVI COMPTABLE -->
-<script>
-document.getElementById("resetSuiviBtn").addEventListener("click", function () {
-    if (!confirm("Voulez-vous vraiment réinitialiser le suivi comptable pour toute l'année ?")) {
-        return;
-    }
-
-    fetch("{% url 'reset_suivi_comptable' annee.annee %}", {
-        method: "POST",
-        headers: {
-            "X-CSRFToken": "{{ csrf_token }}"
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert("Suivi comptable réinitialisé !");
-            location.reload();
-        }
     });
 });
 </script>

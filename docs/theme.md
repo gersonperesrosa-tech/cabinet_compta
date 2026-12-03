@@ -121,6 +121,8 @@ Toujours avec un nom accessible (`aria-label`) et le libellé au survol (`title`
 
 **Règle** : sur toute page qui affiche le statut du suivi comptable d'un client (suivi comptable, TVA, fiscal, clôture…), ce statut est la **première colonne** du tableau, avec ces icônes.
 
+Le statut du suivi comptable est **mensuel** : posé un mois précédent, il s'affiche « À faire ». Il se lit toujours par `dossiers/statut_suivi.py` (`statut_suivi_comptable`, `statuts_suivi_comptable` pour un tableau), jamais dans les champs du modèle. Icône : `{% include "composants/statut_suivi.html" with statut=… %}`.
+
 ### Badges — `.badge` (+ `.ok`, `.wait`, `.warn`, `.bad`, `.info`, `.neutral`)
 Pilule 11/700, padding 3 px 9 px, fond pâle + texte de l'état.
 
@@ -174,8 +176,8 @@ Un seul composant (`static/js/cellule.js` + un point d'entrée serveur commun) p
 ## 7. Décisions par page (pour la phase 4)
 
 - **TVA (CA3M, CA3T, CA12)** : 1re colonne = statut du suivi comptable ; colonnes fixes : statut, Resp., N°, Client, Échéance. Cellules blanches : montant + pastille + initiales. Pas de colonne Total. Tri : **jour d'échéance, puis ordre alphabétique**. Indicateurs simples (clients, acceptées du mois, attente client, à faire du mois). Cellule modifiable.
-- **Suivi comptable (liste)** : toutes les colonnes actuelles (N°, Nom, Périodicité, Forme juridique, Date de clôture, Régime TVA, Échéance TVA, MAJ compta, Dernier mois **(mois + année)**, Saisi par, Vérif., Commentaires) ; statut en 1re colonne (icône) ; 4 cartes-filtres : Tous / Terminés / En cours / À faire. Le statut est celui saisi dans la fiche (pas calculé).
-- **Fiche du suivi comptable** : lien « Retour au suivi comptable » ; carte « Informations du client » (lecture) + boutons Notes privées / Fiche client ; carte « Mise à jour comptable » : choix segmenté du statut (À faire / En cours / Terminé, à la place des deux cases « Saisie en cours » et « Saisie terminée »), Date MAJ, Dernier mois saisi, Saisi par, CA actuel, Vérification effectuée, Commentaire (visible par tout le cabinet).
+- **Suivi comptable (liste)** : toutes les colonnes actuelles (N°, Nom, Périodicité, Forme juridique, Date de clôture, Régime TVA, Échéance TVA, MAJ compta, Dernier mois **(mois + année)**, Saisi par, Vérif., Commentaires) ; statut en 1re colonne (icône) ; 4 cartes-filtres : Tous / Terminés / En cours / À faire. Le statut est celui saisi dans la fiche, avec la règle mensuelle (§ 5, Icônes de statut).
+- **Fiche du suivi comptable** : lien « Retour au suivi comptable » ; carte « Informations du client » (lecture) + boutons Notes privées / Fiche client ; carte « Mise à jour comptable » : choix segmenté du statut du mois (À faire / En cours / Terminé, champ `statut` depuis la 4.1a), Date MAJ, Dernier mois saisi, Saisi par, CA actuel, Vérification effectuée, Commentaire (visible par tout le cabinet).
 - **Suivi Clôture** : 1re colonne = icône de statut général ; puis N°, Client, Forme, Date de clôture (fixes) ; puis les 17 colonnes. Pas de colonne « Statut général » en fin de ligne. Cartes-filtres. Palette de couleurs sans libellés. Le libellé de la colonne est « LAB/Maintien ».
 - **Juridique** : même présentation que le Suivi Clôture.
 - **Gestion de la paie** : mêmes informations qu'aujourd'hui, sans indicateurs ; étiquettes CL, BV/BAV, BS, DSN de couleurs distinctes ; légende en tête de carte. (Page appelée à disparaître début 2027.)

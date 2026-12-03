@@ -57,7 +57,7 @@ MENU_CABINET = (
     )),
     Section("Comptabilité", (
         Lien("Suivi comptable", "liste_suivi_comptable",
-             ("suivi_comptable", "reset_suivi_comptable"), icone="livre"),
+             ("suivi_comptable",), icone="livre"),
     )),
     Section("Clients", (
         Lien("Clients", "liste_clients",

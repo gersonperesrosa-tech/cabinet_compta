@@ -1,0 +1,5 @@
+{% comment %}
+Icône du statut du suivi comptable (pages au nouveau thème, docs/theme.md § 5).
+Paramètre : statut = « a_faire », « en_cours » ou « termine », donné par
+dossiers/statut_suivi.py (ou le filtre statut_suivi sur une ligne SuiviComptable).
+{% endcomment %}{% load suivi_tags %}{% with libelle=statut|libelle_statut_suivi %}<span class="status {{ statut|classe_statut_suivi }}" role="img" aria-label="Suivi comptable : {{ libelle }}" title="Suivi comptable : {{ libelle }}"></span>{% endwith %}

@@ -101,6 +101,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-03 · Refonte phase 4.1a : statut du suivi comptable mensuel
+- Migration `dossiers/0030` (accord de Gerson) : `SuiviComptable.statut` (a_faire / en_cours / termine) et `statut_mois`. Les cases `saisie_en_cours` / `saisie_terminee` restent en base, **plus lues ni écrites** ; suppression plus tard, après vérification et accord.
+- **Le statut ne vaut que pour le mois où il a été posé** : un statut posé un mois précédent s'affiche « À faire », quelle que soit l'année du suivi (en janvier, on continue parfois l'année précédente). Règle appliquée à la lecture, sans tâche programmée ni bouton.
+- **Une seule règle** : `dossiers/statut_suivi.py` (`statut_suivi_comptable`, `statuts_suivi_comptable` en une requête, `compter_statuts`, `nouveau_statut`). Jamais de lecture directe de `statut` dans une page ; filtres `suivi_tags` et composant `templates/composants/statut_suivi.html`.
+- Fiche : le statut est reposé pour le mois en cours seulement s'il diffère du statut **affiché**.
+- « Réinitialiser le suivi comptable » supprimé (vue, route, boutons CA3M/CA3T/CA12).
+- Phase 4.1 en deux push : 4.1a (ce statut), 4.1b (page CA3M et cellule modifiable). Montants TVA et fiscalité : **euros entiers**.
+
 ### 2026-12-03 · Refonte phase 3 : base du thème
 - Référence : `docs/theme.md`. Tout passe par `dossiers/static/css/theme.css` (couleurs uniquement dans `:root`) et le layout `templates/layout/app.html`. Règle 11 « Thème unique ».
 - Menu : une seule définition, `cabinet_compta/menu.py` (cabinet, client, partenaire). Un lien n'apparaît que si `acces.peut_ouvrir` l'autorise ; une nouvelle page du menu = une entrée `Lien`, avec les pages filles dans `actif_aussi`. Les pages qui vont ensemble forment un `Groupe` (sous-menu dépliable, une icône par groupe) ; une section de deux pages n'a pas besoin de groupe.

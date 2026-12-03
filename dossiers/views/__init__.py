@@ -73,7 +73,6 @@ from .seuils import (
 )
 from .suivi import (
     liste_suivi_comptable,
-    reset_suivi_comptable,
     suivi_comptable,
 )
 from .tableau_de_bord import (
@@ -169,7 +168,6 @@ __all__ = [
     "notification_email_delete",
     "notification_email_settings",
     "notification_paie_lu",
-    "reset_suivi_comptable",
     "restaurer_client",
     "seuils_add",
     "seuils_delete",

@@ -5,6 +5,8 @@ from datetime import date
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
+from dossiers.statut_suivi import EN_COURS, TERMINE, compter_statuts
+
 from ..models import (
     Client,
     NotificationPaie,
@@ -67,8 +69,9 @@ def user_space(request):
         client__in=clients_concernes_qs
     )
     
-    kpi_terminees = suivis_qs.filter(saisie_terminee=True).count()
-    kpi_en_cours = suivis_qs.filter(saisie_en_cours=True, saisie_terminee=False).count()
+    compte = compter_statuts(suivis_qs)
+    kpi_terminees = compte[TERMINE]
+    kpi_en_cours = compte[EN_COURS]
     
     # Non commencée
     kpi_non_commencees = kpi_total_clients - kpi_terminees - kpi_en_cours
@@ -106,11 +109,9 @@ def user_space(request):
             client__in=clients_ca3m_qs.values("client")
         )
 
-        ca3m_terminees = suivis_ca3m.filter(saisie_terminee=True).count()
-        ca3m_en_cours = suivis_ca3m.filter(
-            saisie_en_cours=True,
-            saisie_terminee=False
-        ).count()
+        compte_ca3m = compter_statuts(suivis_ca3m)
+        ca3m_terminees = compte_ca3m[TERMINE]
+        ca3m_en_cours = compte_ca3m[EN_COURS]
 
         ca3m_non_commencees = total_ca3m - ca3m_terminees - ca3m_en_cours
         if ca3m_non_commencees < 0:

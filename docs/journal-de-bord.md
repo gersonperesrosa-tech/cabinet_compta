@@ -2,6 +2,22 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 4.1a (statut du suivi comptable)
+
+**Migration** : `dossiers/0030_suivicomptable_statut` (validée par Gerson). Ajoute `SuiviComptable.statut` (a_faire / en_cours / termine, défaut a_faire) et `statut_mois` (1er jour du mois où le statut a été posé). Reprise figée : case « terminée » → termine, sinon « en cours » → en_cours, sinon a_faire ; `statut_mois` = 01/12/2026 pour les statuts repris. Les anciennes cases `saisie_en_cours` / `saisie_terminee` restent en base, plus lues ni écrites.
+
+**Fait** (branche `refonte-phase-4-1`)
+- Règle commune `dossiers/statut_suivi.py` : `statut_suivi_comptable(client, annee)`, version groupée `statuts_suivi_comptable` (une requête), `statut_affiche(suivi)`, `compter_statuts`, `nouveau_statut`. Statut **mensuel** : posé un mois précédent, il s'affiche « À faire », quelle que soit l'année du suivi. Appliqué à la lecture, sans tâche programmée.
+- Filtres de template `suivi_tags` (`statut_suivi`, `libelle_statut_suivi`, `classe_statut_suivi`) et composant `templates/composants/statut_suivi.html` (icône `.status`, `aria-label` et `title` « Suivi comptable : … ») pour les pages au nouveau thème (utilisé à partir de la 4.1b).
+- Utilisent la règle commune : pastille des pages TVA (`tva/partials/pastille_suivi.html`, aussi Franchise et Exonérés), liste du suivi comptable (badge et filtre, « Non commencé » devient « À faire »), tableau de bord (indicateurs comptabilité et CA3M, « Non commencée » devient « À faire »), et la synthèse de la fiche client (`client_hub.html`, une colonne « Statut » à la place des deux cases).
+- Fiche du suivi comptable : trois boutons radio À faire | En cours | Terminé (choix segmenté Bootstrap, en attendant la 4.3). Le statut est reposé pour le mois en cours seulement s'il diffère de celui **affiché** (on peut ainsi reposer « Terminé » ce mois-ci sur un « Terminé » du mois dernier).
+- Bouton « Réinitialiser le suivi comptable » retiré des pages CA3M, CA3T et CA12 ; vue `reset_suivi_comptable` et sa route supprimées (devenues inutiles avec la règle mensuelle).
+- Tests : `dossiers/test_statut_suivi.py` (migration et ses 4 combinaisons, règle mensuelle, version groupée, fiche, liste, pastilles, composant, tableau de bord, route disparue). 262 tests, tous passés. `makemigrations --check` et `manage.py check` propres.
+
+**À savoir**
+- Après la mise en production, les statuts repris s'affichent jusqu'au 31/12/2026, puis « À faire » à partir de janvier 2027 (règle mensuelle).
+- Restent avec « Non commencé », hors sujet de ce push : le Suivi Clôture (statut général, phase 4.5), la saisie du Dossier permanent et la légende TVA du tableau de bord.
+
 ## 2026-12-03 · Refonte, phase 3 (base du thème)
 
 **Migration** : aucune.

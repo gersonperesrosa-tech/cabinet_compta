@@ -75,7 +75,9 @@ CSS maison (`dossiers/static/css/theme.css`), police Manrope hébergée dans le 
 ### Phase 4 · Refonte page par page
 Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2026). Chaque page migrée étend `layout/app.html` et respecte la règle 11 de `CLAUDE.md` (le test de garde la vérifie automatiquement).
 
-1. **4.1 TVA CA3M** : page pilote, et construction du composant **cellule modifiable** (`docs/theme.md` § 6).
+1. **4.1 TVA CA3M**, en deux push :
+   - **4.1a** (préparé le 03/12/2026) : statut du suivi comptable à trois valeurs, mensuel (migration `dossiers/0030`), règle commune `dossiers/statut_suivi.py`, remise à zéro supprimée. Les anciennes cases `saisie_en_cours` / `saisie_terminee` restent en base : **à supprimer plus tard**, après vérification en production et accord de Gerson.
+   - **4.1b** : page pilote CA3M au nouveau thème, et construction du composant **cellule modifiable** (`docs/theme.md` § 6). Montants TVA et fiscalité en euros entiers.
 2. **4.2** CA3T, CA12, franchise, exonérés.
 3. **4.3** Suivi comptable (liste + fiche).
 4. **4.4** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.

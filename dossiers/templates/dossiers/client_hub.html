@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load custom_filters %}
+{% load suivi_tags %}
 
 {% block content %}
 
@@ -80,8 +81,7 @@
                 <th>Périodicité</th>
                 <th>Vérifié</th>
                 <th>CA actuel</th>
-                <th>Saisie en cours</th>
-                <th>Saisie terminée</th>
+                <th>Statut</th>
             </tr>
         </thead>
         <tbody>
@@ -92,11 +92,10 @@
                 <td>{{ client.periodicite }}</td>
                 <td>{{ suivi_comptable.verifie|yesno:"Oui,Non" }}</td>
                 <td>{{ suivi_comptable.ca_actuel|default:"—" }} €</td>
-                <td>{{ suivi_comptable.saisie_en_cours|yesno:"Oui,Non" }}</td>
-                <td>{{ suivi_comptable.saisie_terminee|yesno:"Oui,Non" }}</td>
+                <td>{{ suivi_comptable|statut_suivi|libelle_statut_suivi }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="7"><em>Aucune donnée</em></td></tr>
+            <tr><td colspan="6"><em>Aucune donnée</em></td></tr>
             {% endif %}
         </tbody>
     </table>

@@ -4,8 +4,9 @@ from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.db.models.functions import Lower
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+
+from dossiers.statut_suivi import nouveau_statut, statut_affiche
 
 from ..forms import SuiviComptableForm
 from ..models import Client, SuiviComptable, TVAClientAnnee
@@ -131,8 +132,9 @@ def suivi_comptable(request, client_id, annee):
 
             # Champs supplémentaires
             obj.ca_actuel = clean_decimal(request.POST.get("ca_actuel"))
-            obj.saisie_en_cours = "saisie_en_cours" in request.POST
-            obj.saisie_terminee = "saisie_terminee" in request.POST
+            # Statut mensuel (dossiers/statut_suivi.py) : posé pour le mois
+            # en cours seulement s'il change.
+            nouveau_statut(obj, request.POST.get("statut"))
 
             obj.saisi_par = request.POST.get("saisi_par") or request.user.username
             obj.save()
@@ -148,20 +150,6 @@ def suivi_comptable(request, client_id, annee):
         "suivi": suivi,
         "annee": annee,
         "annees_disponibles": annees_disponibles,
+        "statut_actuel": statut_affiche(suivi),
+        "statuts": SuiviComptable.STATUTS,
     })
-
-
-# ----------------------------------------------------
-#   SUIVI COMPTABLE : RESET GLOBAL
-# ----------------------------------------------------
-
-@login_required
-def reset_suivi_comptable(request, annee):
-    if request.method == "POST":
-        SuiviComptable.objects.filter(annee=annee).update(
-            saisie_en_cours=False,
-            saisie_terminee=False
-        )
-        return JsonResponse({"success": True})
-
-    return JsonResponse({"error": "Méthode non autorisée"}, status=405)

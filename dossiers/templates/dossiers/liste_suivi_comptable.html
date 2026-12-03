@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% load dict_extras %}
+{% load suivi_tags %}
 
 {% block title %}Suivi comptable{% endblock %}
 
@@ -17,7 +18,7 @@
         <div class="d-flex gap-2 mb-3">
     <button class="btn btn-sm btn-outline-success" id="filterTermine">Terminé</button>
     <button class="btn btn-sm btn-outline-warning" id="filterEnCours">En cours</button>
-    <button class="btn btn-sm btn-outline-secondary" id="filterNonCommence">Non commencé</button>
+    <button class="btn btn-sm btn-outline-secondary" id="filterAFaire">À faire</button>
     <button class="btn btn-sm btn-outline-dark" id="filterTous">Tous</button>
 </div>
 
@@ -64,15 +65,8 @@
             {% with annee=annees|get_item:client.id %}
 
             <tr>
-                <td class="statut-saisie d-none">
-                    {% if suivi.saisie_terminee %}
-                        termine
-                    {% elif suivi.saisie_en_cours %}
-                        en_cours
-                    {% else %}
-                        non_commence
-                    {% endif %}
-                </td>
+                {% with statut=suivi|statut_suivi %}
+                <td class="statut-saisie d-none">{{ statut }}</td>
                 <td data-sort="numero">{{ client.numero }}</td>
 
                 <td data-sort="nom">
@@ -105,14 +99,15 @@
 
                 <!-- 🟩 BADGE STATUT -->
                 <td>
-                    {% if suivi.saisie_terminee %}
+                    {% if statut == "termine" %}
                         <span class="badge bg-success">Terminé</span>
-                    {% elif suivi.saisie_en_cours %}
+                    {% elif statut == "en_cours" %}
                         <span class="badge bg-warning text-dark">En cours</span>
                     {% else %}
-                        <span class="badge bg-secondary">Non commencé</span>
+                        <span class="badge bg-secondary">À faire</span>
                     {% endif %}
                 </td>
+                {% endwith %}
 
                 <td data-sort="commentaire" class="text-muted small">
                     {{ suivi.commentaire|default:"—" }}
@@ -182,7 +177,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const filterTermineBtn = document.getElementById("filterTermine");
     const filterEnCoursBtn = document.getElementById("filterEnCours");
-    const filterNonCommenceBtn = document.getElementById("filterNonCommence");
+    const filterAFaireBtn = document.getElementById("filterAFaire");
     const filterTousBtn = document.getElementById("filterTous");
 
     function applyFilter(statut) {
@@ -194,7 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     filterTermineBtn.addEventListener("click", () => applyFilter("termine"));
     filterEnCoursBtn.addEventListener("click", () => applyFilter("en_cours"));
-    filterNonCommenceBtn.addEventListener("click", () => applyFilter("non_commence"));
+    filterAFaireBtn.addEventListener("click", () => applyFilter("a_faire"));
 
     filterTousBtn.addEventListener("click", () => {
         rows.forEach(row => row.style.display = "");

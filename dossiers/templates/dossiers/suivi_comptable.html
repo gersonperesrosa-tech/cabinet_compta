@@ -133,16 +133,17 @@
                                        value="{{ suivi.ca_actuel|default:'' }}">
                             </div>
 
-                            <div class="col-md-6 d-flex align-items-center">
-                                <input class="form-check-input me-2" type="checkbox" name="saisie_en_cours"
-                                       {% if suivi.saisie_en_cours %}checked{% endif %}>
-                                <label class="form-check-label">Saisie en cours</label>
-                            </div>
-
-                            <div class="col-md-6 d-flex align-items-center">
-                                <input class="form-check-input me-2" type="checkbox" name="saisie_terminee"
-                                       {% if suivi.saisie_terminee %}checked{% endif %}>
-                                <label class="form-check-label">Saisie terminée</label>
+                            <!-- Statut du mois (règle mensuelle : dossiers/statut_suivi.py) -->
+                            <div class="col-md-12">
+                                <span class="form-label d-block" id="statutLabel">Statut du suivi comptable (ce mois-ci)</span>
+                                <div class="btn-group" role="radiogroup" aria-labelledby="statutLabel">
+                                    {% for valeur, libelle in statuts %}
+                                        <input type="radio" class="btn-check" name="statut"
+                                               id="statut_{{ valeur }}" value="{{ valeur }}" autocomplete="off"
+                                               {% if valeur == statut_actuel %}checked{% endif %}>
+                                        <label class="btn btn-outline-primary" for="statut_{{ valeur }}">{{ libelle }}</label>
+                                    {% endfor %}
+                                </div>
                             </div>
 
                             <div class="col-md-12 d-flex align-items-center">

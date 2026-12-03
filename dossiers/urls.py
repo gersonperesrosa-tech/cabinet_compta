@@ -118,9 +118,6 @@ urlpatterns = [
     path("tva/gestion/fr/", views.tva_gestion_fr, name="tva_gestion_fr"),
     path("tva/gestion/exo/", views.tva_gestion_exo, name="tva_gestion_exo"),
 
-    # ---- Suivi comptable : remise à zéro ----
-    path("suivi-comptable/reset/<int:annee>/", views.reset_suivi_comptable, name="reset_suivi_comptable"),
-
     # ---- TVA : validations ----
     path("tva/ca3m/valider/<int:annee_id>/", views.tva_valider_ca3m, name="tva_valider_ca3m"),
     path("tva/ca3t/valider/<int:annee_id>/", views.tva_valider_ca3t, name="tva_valider_ca3t"),
