@@ -23,7 +23,7 @@
      15. Choix segmenté             .seg
      16. Messages                   .notice
      17. Icônes                     .icon
-     18. Cellule modifiable         .cell-edit (réservée, phase 4)
+     18. Cellule modifiable         .cell-edit, .cell-palette, .cell-annonce
      19. Échantillons               .swatch (planche Thème)
    ===================================================================== */
 
@@ -1248,6 +1248,32 @@ body.theme {
   color: var(--muted);
 }
 
+/* Sélecteur compact (année, période) dans l'en-tête de page */
+.select-inline {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--marine);
+  cursor: pointer;
+}
+
+.select-inline:focus {
+  outline: none;
+  border-color: var(--marine);
+  box-shadow: var(--marine-ring);
+}
+
+/* Filtre d'un tableau (en tête de carte) */
+.field-filtre {
+  width: 320px;
+  max-width: 100%;
+}
+
 .check {
   display: inline-flex;
   align-items: center;
@@ -1357,9 +1383,179 @@ body.theme {
 
 /* =====================================================================
    18. Cellule modifiable — .cell-edit
-   Réservée : construite en phase 4.1 (TVA CA3M), avec static/js/cellule.js.
-   Voir docs/theme.md § 6.
+   Saisie directe dans les tableaux de gestion, avec static/js/cellule.js
+   (comportement piloté par les attributs data-). Voir docs/theme.md § 6.
    ===================================================================== */
+
+.table td.cell-edit {
+  min-width: 124px;
+  padding: 6px 10px;
+}
+
+/* Montant + pastille + initiales, sur une ligne */
+.cell-content {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cell-content[hidden] {
+  display: none;
+}
+
+.cell-montant {
+  flex: 1;
+  min-width: 56px;
+  min-height: 24px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: right;
+  color: var(--text);
+}
+
+.table tr.is-archived .cell-montant {
+  color: inherit;
+}
+
+/* Montant modifiable : survol, sélection au clavier */
+[data-cell] .cell-montant {
+  cursor: text;
+  user-select: none;
+}
+
+[data-cell] .cell-montant:hover {
+  background: var(--marine-soft);
+}
+
+.theme [data-cell] .cell-montant:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 0;
+  background: var(--marine-soft);
+}
+
+/* Pastille cliquable (un <button class="dot cell-dot …">) */
+.cell-dot {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  cursor: pointer;
+}
+
+button.cell-dot:hover {
+  box-shadow: var(--marine-ring);
+}
+
+.cell-ini {
+  min-width: 18px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Champ de saisie ouvert dans la cellule */
+.cell-input {
+  width: 100%;
+  min-width: 64px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--marine);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: var(--marine-ring);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+}
+
+.cell-input:focus {
+  outline: none;
+}
+
+/* États : enregistrement en cours, enregistré, erreur */
+.cell-edit.is-saving .cell-content {
+  opacity: 0.45;
+}
+
+.table tbody tr td.cell-edit.is-saved {
+  animation: cell-enregistree 1.4s ease-out;
+}
+
+@keyframes cell-enregistree {
+  from { background: var(--ok-soft); }
+}
+
+.table tbody tr td.cell-edit.is-error {
+  background: var(--bad-soft);
+}
+
+/* Palette des pastilles : couleurs seules, nom au survol (title), dans la cellule */
+.cell-palette {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--card);
+}
+
+.cell-palette[hidden] {
+  display: none;
+}
+
+.cell-palette-choix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.cell-palette-choix[aria-pressed="true"] {
+  border-color: var(--field-line);
+  background: var(--head);
+}
+
+.cell-palette-choix:hover,
+.theme .cell-palette-choix:focus-visible {
+  outline: none;
+  border-color: var(--marine);
+  box-shadow: var(--marine-ring);
+}
+
+/* Message de la dernière saisie (role="status"), en tête de carte */
+.cell-annonce {
+  min-height: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cell-annonce.is-ok { color: var(--ok-text); }
+.cell-annonce.is-error { color: var(--bad-text); }
+
+/* Ligne « aucun résultat » d'un filtre de tableau */
+.table-empty {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.table-empty[hidden] {
+  display: none;
+}
 
 
 /* =====================================================================

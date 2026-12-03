@@ -306,9 +306,42 @@
 </section>
 
 {# ---------------------------------------------------------------- #}
-<section class="card card-pad">
-    <h2 class="card-title">15. Cellule modifiable</h2>
-    <p class="muted">Composant construit en phase 4.1 (TVA mensuelle), voir docs/theme.md § 6.</p>
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">15. Cellule modifiable</h2>
+        <p class="cell-annonce is-error">Message de la dernière saisie (ici : une erreur).</p>
+        <div class="field field-filtre">
+            <label class="sr-only" for="demo-filtre">Filtrer</label>
+            <input class="field-input" id="demo-filtre" type="search" placeholder="Filtrer : nom ou n° du client">
+        </div>
+        <label class="sr-only" for="demo-annee">Année</label>
+        <select class="select-inline" id="demo-annee"><option>2026</option><option>2025</option></select>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th class="num">Normal</th><th class="num">Enregistrement…</th><th class="num">Enregistré</th><th class="num">Erreur</th><th class="num">Saisie</th><th class="num">Palette</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="cell-edit"><span class="cell-content"><span class="cell-montant num">1 240</span><span class="dot accepte cell-dot"></span><span class="cell-ini">MD</span></span></td>
+                    <td class="cell-edit is-saving"><span class="cell-content"><span class="cell-montant num">980</span><span class="dot envoye cell-dot"></span><span class="cell-ini">JB</span></span></td>
+                    <td class="cell-edit is-saved"><span class="cell-content"><span class="cell-montant num">3 105</span><span class="dot teletransmis cell-dot"></span><span class="cell-ini">MD</span></span></td>
+                    <td class="cell-edit is-error" title="Montant en euros entiers"><span class="cell-content"><span class="cell-montant num">412</span><span class="dot a-envoyer cell-dot"></span><span class="cell-ini">SL</span></span></td>
+                    <td class="cell-edit"><span class="cell-content"><span class="cell-montant num"><input class="cell-input" type="text" value="1 240,50" aria-label="Exemple de saisie"></span><span class="dot cell-dot"></span><span class="cell-ini"></span></span></td>
+                    <td class="cell-edit">
+                        <div class="cell-palette" role="group" aria-label="Exemple de palette">
+                            {% for classe, libelle in pastilles %}
+                            <button type="button" class="cell-palette-choix" title="{{ libelle }}" aria-label="{{ libelle }}" aria-pressed="{% if forloop.counter == 5 %}true{% else %}false{% endif %}"><span class="dot {{ classe }}"></span></button>
+                            {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="table-empty">Aucun client ne correspond au filtre.</p>
+    </div>
+    <div class="card-foot">En service sur la page TVA mensuelle (CA3M). Comportement : static/js/cellule.js, docs/theme.md § 6.</div>
 </section>
 
 {% endblock %}
