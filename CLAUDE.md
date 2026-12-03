@@ -94,7 +94,7 @@ Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nou
 ### 2026-12-03 · Sécurité : jamais de texte saisi inséré comme HTML
 - Un texte saisi s'affiche toujours comme du texte : pas de `|safe`, `mark_safe` ni `innerHTML` sur une donnée saisie.
 - Tabulator (Suivi Clôture, Juridique) : un formatteur ne renvoie **jamais une chaîne** (Tabulator l'insère comme HTML), mais un élément rempli par `textContent` (`texteSeul`). Test : `test_texte_saisi_jamais_interprete_comme_html`.
-- `seuil_style` corrigé aussi (`format_html` / `conditional_escape`). Notes : refonte en phase 4 (types de notes et nettoyage du HTML décidés, voir `docs/refonte.md`). Code mort du tableau de bord supprimé en phase 4.
+- `seuil_style` corrigé aussi (`format_html` / `conditional_escape`). Notes : toutes personnelles ; seuls les commentaires de la fiche client et du suivi comptable sont partagés (texte échappé, jamais de `|safe`). Nettoyage du HTML de l'éditeur = bonne pratique de la phase 4 (voir `docs/refonte.md`). Code mort du tableau de bord supprimé en phase 4.
 - Nouvelle règle n°10 : aucun paquet ajouté à `requirements.txt` sans l'accord de Gerson.
 
 ### 2026-12-03 · Refonte phase 2c, push 2 : anciens modules et middleware d'archivage

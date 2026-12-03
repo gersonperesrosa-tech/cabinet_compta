@@ -78,10 +78,12 @@ Puis suppression de Bootstrap.
 À inclure (décidé le 03/12/2026) :
 - **Refonte des notes.** Constat au 03/12/2026 : une note client (`ClientNote`) n'est visible que par son auteur (liste filtrée sur `user=request.user`, consultation, modification et suppression aussi ; pas dans `/admin/`). Seuls les étiquettes et catégories d'un client sont communes. Le contenu est le HTML de l'éditeur Quill, enregistré tel quel et réaffiché avec `|safe` (6 templates de notes client et personnelles).
 
-  Cible décidée par Gerson (03/12/2026) :
-  - « Notes » : notes privées de chaque auteur.
-  - « Notes privées du client » : chaque utilisateur a ses propres notes sur un client (accessibles depuis la fiche client et le suivi comptable).
-  - « Notes client » : notes ouvertes à tous les utilisateurs du cabinet → le HTML de l'éditeur doit être nettoyé (liste blanche de balises) à l'enregistrement ET à l'affichage, en priorité pour ce type.
+  Organisation confirmée par Gerson (03/12/2026, remplace la précédente) :
+  - « Notes » : notes personnelles de chaque utilisateur.
+  - « Notes client » : notes personnelles de chaque utilisateur sur un client (fiche client, suivi comptable).
+  - Contenus partagés par tout le cabinet : le commentaire de la fiche client (`Client.commentaires`) et le commentaire du suivi comptable (`SuiviComptable.commentaire`). Ce sont des champs texte, échappés automatiquement par Django. Vérifié le 03/12/2026 : aucun `|safe` ne s'y applique, ni aucun filtre maison marqué sûr (`empty_dash`, `default`).
+
+  Le nettoyage du HTML de l'éditeur (liste blanche de balises, à l'enregistrement et à l'affichage) est une **bonne pratique** pour la phase 4, plus une priorité : aucune note n'est vue par un autre que son auteur.
 
   **Point bloquant à vérifier avant la phase 4** : on ne sait pas si le serveur du prestataire installe les nouveaux paquets de `requirements.txt` au déploiement. Ne pas ajouter de dépendance sans l'accord de Gerson ; si besoin, prévoir une solution sans nouvelle dépendance (ex. nettoyage avec `html.parser` de la bibliothèque standard).
 - **Tableau de bord** : supprimer le code mort `graph1|safe`, `graph2|safe`, `calendar|safe` de `dashboard/dashboard.html` (la vue ne fournit aucune de ces variables).
@@ -130,7 +132,7 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - **Corrigé (push 2)** : Suivi Clôture et Juridique insèraient le texte des cellules comme du HTML (faille : un texte contenant du code s'exécutait chez les collègues, vérifié dans Chromium). Tous les formatteurs Tabulator renvoient désormais un élément rempli par `textContent`.
 - **Corrigé (push 2)** : `seuil_style` (`dossiers/templatetags/dossiers_tags.py`) renvoyait via `mark_safe` un montant N-1/N-2 non numérique (champs texte `is_n_1`, `is_n_2`, `cfe_n_1`, `cvae_n_1`) : même faille, pages de gestion IS, CFE, CVAE. Désormais `format_html` / `conditional_escape` ; montants numériques et icône de seuil inchangés (test des sorties exactes).
 - **Même risque ailleurs, non corrigé** (inventaire du 03/12/2026) :
-  - Notes (`ClientNote`, `UserNote`) : `note.contenu|safe` dans 6 templates. Chaque note n'est visible que par son auteur : risque limité à lui-même. À traiter en phase 4 (voir ci-dessus).
+  - Notes (`ClientNote`, `UserNote`) : `note.contenu|safe` dans 6 templates. Chaque note n'est visible que par son auteur : risque limité à lui-même. Nettoyage en phase 4, comme bonne pratique (voir ci-dessus).
   - `dashboard/dashboard.html` : `graph1|safe`, `graph2|safe`, `calendar|safe`, code mort. Suppression en phase 4.
   - `base.html` et `archives_clients.html` : la popup client insère par `innerHTML` une page rendue par Django (déjà échappée) : pas de risque tant que cette page échappe ses données.
   - Sans risque : `tbody.innerHTML = ""` (pages de gestion), lecture de `quill.root.innerHTML`, ligne modèle des véhicules TVS (`insertAdjacentHTML` d'une ligne vide), formulaire vide et texte fixe en facturation sociale.
