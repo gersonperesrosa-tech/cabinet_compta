@@ -1,10 +1,15 @@
+import re
+
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.contrib.auth.models import User
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
-from dossiers.models import AuditLog, Client, TVAAnnee, TVAClientAnnee, TVAModule
+from dossiers.models import (
+    AnneeFiscale, AuditLog, CFEDeclaration, Client, ClientModuleFiscal, CVAEDeclaration,
+    ISDeclaration, ModuleFiscal, SuiviComptable, TVAAnnee, TVAClientAnnee, TVAModule,
+)
 
 AVANT = ("dossiers", "0026_tvadeclaration_responsable_declaration")
 APRES = ("dossiers", "0027_masquer_mots_de_passe_audit")
@@ -132,3 +137,42 @@ class FicheClientTests(TestCase):
                 self.assertEqual(self.client.get(chemin).status_code, 404)
         # La clôture actuelle n'est pas touchée
         self.assertEqual(reverse("cloture_home"), "/cloture/")
+
+
+class AffichageSansNoneTests(TestCase):
+    """Une valeur jamais renseignée s'affiche vide, jamais « None »."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user("staff", password="x", is_staff=True)
+        cls.fiche = Client.objects.create(nom="Alpha", forme_juridique="SARL", numero=101)
+
+    def setUp(self):
+        self.client.force_login(self.staff)
+
+    def test_commentaire_d_un_nouveau_suivi_comptable(self):
+        url = reverse("suivi_comptable", args=[self.fiche.pk, 2026])
+        page = self.client.get(url).content.decode()
+        saisi = re.search(r'<textarea name="commentaire"[^>]*>(.*?)</textarea>', page, re.S).group(1)
+        self.assertEqual(saisi, "")
+        # Enregistrement du formulaire tel qu'il est affiché
+        self.client.post(url, {"annee": "2026", "commentaire": saisi})
+        suivi = SuiviComptable.objects.get()
+        self.assertIn(suivi.commentaire, ("", None))
+        self.assertNotContains(self.client.get(url), ">None</textarea>")
+
+    def test_n_1_dans_les_pages_de_gestion(self):
+        annee = AnneeFiscale.objects.create(annee=2026)
+        for nom, modele, page in (
+            ("IS", ISDeclaration, "is_gestion"),
+            ("CFE", CFEDeclaration, "cfe_gestion"),
+            ("CVAE", CVAEDeclaration, "cvae_gestion"),
+        ):
+            with self.subTest(module=nom):
+                cm = ClientModuleFiscal.objects.create(
+                    client=self.fiche, annee=annee,
+                    module=ModuleFiscal.objects.create(nom=nom))
+                modele.objects.create(client_module=cm)
+                reponse = self.client.get(reverse(page, args=[annee.pk]))
+                self.assertContains(reponse, "Alpha")
+                self.assertNotRegex(reponse.content.decode(), r">\s*None\s*<|\n\s*None\s*\n")

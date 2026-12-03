@@ -161,7 +161,7 @@
                         Commentaire
                     </div>
                     <div class="card-body">
-                        <textarea name="commentaire" class="form-control" rows="4">{{ suivi.commentaire }}</textarea>
+                        <textarea name="commentaire" class="form-control" rows="4">{{ suivi.commentaire|default_if_none:"" }}</textarea>
                     </div>
                 </div>
 

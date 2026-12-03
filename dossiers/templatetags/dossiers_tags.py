@@ -75,6 +75,10 @@ def seuil_style(module, code, valeur):
     from django.utils.safestring import mark_safe
     from dossiers.models import SeuilFiscal
 
+    # Montant jamais renseigné : case vide
+    if valeur is None:
+        return ""
+
     # Formatage du montant
     try:
         val_float = float(str(valeur).replace(" ", "").replace(",", "."))
