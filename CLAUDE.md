@@ -26,7 +26,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
   - `dossiers/` : le cœur (`views/` et `models/`, un fichier par domaine). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
   - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
   - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
-  - `cloture/` : années de clôture, tableaux **Suivi Clôture** et **Juridique** (même moteur, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) sont en cours de suppression (phase 2c).
+  - `cloture/` : années de clôture, tableaux **Suivi Clôture** et **Juridique** (même moteur, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) n'ont plus de code : leurs tables seront supprimées au push 3 de la phase 2c.
   - `administration/` : utilisateurs, groupes, logs e-mail (`/admin-panel/`).
 - Templates globaux dans `templates/` (login, e-mails, reset de mot de passe).
 - Middlewares maison : `ClientArchiveMiddleware` (bloque l'accès aux clients archivés) et `AuditMiddleware`.
@@ -89,6 +89,10 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 ## Journal des décisions
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-12-03 · Refonte phase 2c, push 2 : anciens modules et middleware d'archivage
+- Code des anciens modules de clôture supprimé (modèles gardés jusqu'à la migration du push 3). `/cloture/juridique/` redirige vers `suivi_juridique`.
+- `ClientArchiveMiddleware` ne déduit le client que de `client_id` (Client), `tva_client_annee_id` (TVAClientAnnee) et `client_module_id` (ClientModuleFiscal), voir `CLIENT_PAR_PARAMETRE`. **Ces noms de paramètres ne désignent jamais autre chose.** Toute nouvelle route qui les utilise doit être ajoutée à `cabinet_compta/test_middleware_archive.py`. Un `module_id` ne désigne jamais un client.
 
 ### 2026-12-03 · Clients archivés et date d'archivage
 - `Client.date_archivage` (migration `dossiers/0029`) : posée par `Client.save()` quand `archive` passe à vrai, vidée à la restauration. Jamais saisie (`editable=False`), affichée en lecture. Un `QuerySet.update(archive=...)` ne la met pas à jour : ne pas archiver par `update()`.

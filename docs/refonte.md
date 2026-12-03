@@ -63,12 +63,11 @@ Décision du cabinet, 01/12/2026, précisée le 03/12/2026. Trois push.
 - Migration `dossiers/0029` : `Client.date_archivage`, rempli par `Client.save()`. Clients déjà archivés datés du 03/12/2026 (date conventionnelle, tous archivés en 2026).
 - Règle du cabinet : dans le Suivi Clôture et le Juridique, un client archivé reste visible jusqu'à l'année de son archivage incluse (grisé, « Archivé »), saisie comprise. Il disparaît ensuite.
 
-**Push 2** (à faire, sans migration)
-- Supprimer vues, routes, templates, formulaires, admin et templatetags des anciens modules et de la vue globale ; ne plus créer les 6 anciennes fiches à l'inscription d'un client. Envisager une redirection de `/cloture/juridique/` vers le nouveau Juridique (favoris).
-- `ClientArchiveMiddleware` prend tout `module_id` d'une adresse pour une fiche Révision (puis Plaquettes, CA12…), même sur les pages Juridique, Mission, TVA et fiscal. Il peut viser le mauvais client : refuser un enregistrement à tort, ou laisser modifier un client archivé.
-- **Bug TVS** (signalé le 03/12/2026) : certains clients ne peuvent pas être ajoutés, « client archivé » alors qu'ils ne le sont pas. Cause probable : le middleware déduit le client d'un identifiant de l'adresse qui n'est pas un client. Le middleware ne doit déduire le client que de paramètres sans ambiguïté ; vérifier toutes les routes, test qui reproduit le bug.
+**Push 2** (préparé le 03/12/2026, sans migration)
+- Vues, routes, templates, admin et templatetags des anciens modules et de la vue globale supprimés. L'inscription d'un client ne crée plus les 6 anciennes fiches. `/cloture/juridique/` redirige vers le nouveau Juridique.
+- **Bug TVS** (signalé le 03/12/2026). Cause : `ClientArchiveMiddleware` prenait tout `module_id` d'une adresse pour une fiche Révision (puis Plaquettes, CA12…). Sur les pages d'ajout de clients d'un module fiscal (TVS, IS, CFE…) ou TVA, `module_id` est celui du module : si la fiche de clôture portant ce numéro appartenait à un client archivé, l'ajout était refusé (« client archivé ») et ce client perdait `module_paie` à la simple ouverture de la page. Corrigé : le client n'est déduit que de `client_id`, `tva_client_annee_id` et `client_module_id` (`CLIENT_PAR_PARAMETRE`). Toutes les routes portant ces paramètres sont figées dans `cabinet_compta/test_middleware_archive.py`.
 
-**Push 3** (accord explicite requis) : migration avec uniquement des `DeleteModel` pour les 7 anciens modèles.
+**Push 3** (accord explicite requis) : migration avec uniquement des `DeleteModel` pour les 7 anciens modèles. Adapter alors le test du bug TVS, qui crée une fiche Révision.
 
 ### Phase 3 · Thème unique
 CSS maison, police hébergée localement, un seul layout de base décliné en cabinet / client / partenaire, `docs/theme.md`.
@@ -115,6 +114,10 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `administration/views.py` : imports répétés et trois fonctions identiques pour vérifier le superutilisateur (`admin_required`, `is_admin`, `is_superadmin`).
 - `CLAUDE.md` cite des fichiers `prompts/*.md` qui ne sont pas dans le dépôt.
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
+
+### Repéré pendant la phase 2c
+- Suivi Clôture et Juridique : le texte des cellules est inséré comme du HTML par Tabulator (le formatteur des colonnes de suivi renvoie le texte brut). Un texte contenant `<` peut s'afficher de travers. Les colonnes N° et Client sont protégées depuis la 2c ; les cellules restent à corriger.
+- `ClientArchiveMiddleware` ne voit pas les paramètres hors de l'adresse (ex. `client_annee_id` de `tva_clients_module_supprimer`, corps JSON) : chaque vue concernée doit faire sa propre vérification.
 
 ### Repéré pendant la phase 2b
 - `base.css` : `.table a { color: #000 !important }` met en noir tous les liens des tableaux, boutons compris. En attendant la phase 3, les boutons concernés ont `text-black`.
