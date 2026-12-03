@@ -45,16 +45,26 @@ Trois push, sans aucune migration :
 Laissés tels quels, par décision : les consultations inscrites au journal d'audit, et la déconnexion par lien (à revoir en phase 3).
 
 ### Phase 2c · Clôture réduite à deux écrans (juste après la 2b)
-Décision du cabinet, 01/12/2026. Rien n'est commencé.
+Décision du cabinet, 01/12/2026, précisée le 03/12/2026. Trois push.
 
-- Seuls deux écrans de clôture restent : le tableau expérimental et le Juridique.
-- Le tableau expérimental est renommé « Suivi Clôture » (titre, menu, textes). Retirer le sous-titre « Espace de test indépendant… » et le badge « Prêt ». Ses données sont conservées intégralement.
-- Supprimés avec leurs données : Révision, Plaquettes/Liasses, Déclarations, Mission, CA12 et IS/CI de la clôture (ModuleCA12, ModuleISCI ; ces colonnes existent déjà dans Suivi Clôture), et la vue globale.
-- Le Juridique sera refait en tableau de type tableur, sur le modèle de Suivi Clôture.
+- Seuls deux écrans de clôture restent : le tableau expérimental, renommé « Suivi Clôture », et le Juridique.
+- Le Juridique devient un tableau identique au Suivi Clôture (même moteur), avec ses colonnes : Juridique fait, Envoi client, Retour client, Envoi greffe, Validation greffe. **On repart à vide** : les 5 fiches `ModuleJuridique` ne sont pas reprises, Gerson les ressaisit.
+- Supprimés avec leurs données : Révision, Plaquettes/Liasses, Déclarations, Mission, CA12 et IS/CI de la clôture (ModuleCA12, ModuleISCI ; ces colonnes existent déjà dans Suivi Clôture), la vue globale et l'ancien Juridique (`ModuleJuridique`).
+- Conservés avec toutes leurs données : `cloture.ClotureAnnee`, le Suivi Clôture.
 
-À régler aussi en 2c :
+**Push 1** (préparé le 03/12/2026)
+- Migration `cloture/0014` : champ `tableau` sur `ClotureExperimentaleLigne`, unicité (clôture, client, tableau). Lignes existantes = « cloture ».
+- Colonnes par tableau dans `cloture/views.py` (`TABLEAUX`) ; une vue, un template, une sauvegarde qui vérifie la colonne.
+- Juridique : `/cloture/suivi-juridique/`. Inscrit au juridique = une ligne « juridique » existe, créée par « Ajouter le juridique » sur la page d'une année. Jamais sans clôture.
+- La sauvegarde de cellule refuse un client archivé.
+- Menu : « Suivi Clôture » et « Juridique ». Les anciennes pages restent accessibles par leur adresse.
+
+**Push 2** (à faire, sans migration)
+- Supprimer vues, routes, templates, formulaires, admin et templatetags des anciens modules et de la vue globale ; ne plus créer les 6 anciennes fiches à l'inscription d'un client. Envisager une redirection de `/cloture/juridique/` vers le nouveau Juridique (favoris).
 - `ClientArchiveMiddleware` prend tout `module_id` d'une adresse pour une fiche Révision (puis Plaquettes, CA12…), même sur les pages Juridique, Mission, TVA et fiscal. Il peut viser le mauvais client : refuser un enregistrement à tort, ou laisser modifier un client archivé.
-- Le groupe 3 de la 2b (push A2) aura déjà corrigé le tableau expérimental, qui ne créera plus de lignes à l'ouverture.
+- **Bug TVS** (signalé le 03/12/2026) : certains clients ne peuvent pas être ajoutés, « client archivé » alors qu'ils ne le sont pas. Cause probable : le middleware déduit le client d'un identifiant de l'adresse qui n'est pas un client. Le middleware ne doit déduire le client que de paramètres sans ambiguïté ; vérifier toutes les routes, test qui reproduit le bug.
+
+**Push 3** (accord explicite requis) : migration avec uniquement des `DeleteModel` pour les 7 anciens modèles.
 
 ### Phase 3 · Thème unique
 CSS maison, police hébergée localement, un seul layout de base décliné en cabinet / client / partenaire, `docs/theme.md`.
@@ -69,7 +79,7 @@ Suppression **un par un**, après vérification et accord de Gerson. Les 10 mod�
 
 - **Kanban** supprimé : les pages en phase 1, les tables en phase 2a.
 - **Todo** à refaire en phase 4.
-- Le **tableau expérimental** de clôture est conservé et deviendra définitif.
+- Le **tableau expérimental** de clôture est conservé et devient « Suivi Clôture » (phase 2c) ; le Juridique utilise le même moteur.
 - L'**ancienne clôture** (`dossiers.ClotureClient`, `dossiers.ClotureAnnee`), vide en production, est supprimée en phase 2a.
 - **Bootstrap** retiré à la fin.
 

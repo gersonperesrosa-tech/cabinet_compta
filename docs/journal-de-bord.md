@@ -2,6 +2,19 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 2c, push 1 (nouveau Juridique et Suivi Clôture)
+
+**Migration** : `cloture/0014_ligne_tableau` (validée par Gerson). Champ `tableau` (« cloture » / « juridique », défaut « cloture » aussi en base) sur `ClotureExperimentaleLigne`, unicité passée à (clôture, client, tableau). Les lignes existantes deviennent « cloture ». Aucune donnée supprimée.
+
+**Fait** (branche `refonte-phase-2c`, un commit par point)
+- Un seul moteur (vue, template, sauvegarde) pour deux tableaux. Colonnes par tableau dans `cloture/views.py` (`TABLEAUX`). La sauvegarde refuse une colonne hors du tableau, une saisie juridique sans inscription, et tout client archivé (le middleware ne lit pas le corps JSON).
+- Nouveau Juridique : `/cloture/suivi-juridique/` (`suivi_juridique`), colonnes Juridique fait, Envoi client, Retour client, Envoi greffe, Validation greffe. Inscription par les boutons « Ajouter / Retirer le juridique » de la page d'une année (et la case du formulaire d'ajout) : une ligne vide est créée. Les anciennes fiches `ModuleJuridique` ne sont ni reprises ni lues.
+- « Tableau expérimental » devient « Suivi Clôture » (titre, menu, `/admin/`). Sous-titre et badge « Prêt » retirés.
+- Menu Clôture : « Suivi Clôture » et « Juridique ». Les anciennes pages restent accessibles par leur adresse.
+- Tests : 190, tous passés. `makemigrations --check` et `manage.py check` propres.
+
+**Reste à faire** : push 2 (suppression du code des anciens modules, middleware, bug TVS), puis push 3 (migration de suppression).
+
 ## 2026-12-03 · Refonte, phase 2b, push B (découpage)
 
 **Migration** : aucune.

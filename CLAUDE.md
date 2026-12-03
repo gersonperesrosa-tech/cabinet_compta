@@ -26,7 +26,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
   - `dossiers/` : le cœur (`views/` et `models/`, un fichier par domaine). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
   - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
   - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
-  - `cloture/` : années de clôture et 7 modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, Juridique) + un tableau expérimental.
+  - `cloture/` : années de clôture, tableaux **Suivi Clôture** et **Juridique** (même moteur, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) sont en cours de suppression (phase 2c).
   - `administration/` : utilisateurs, groupes, logs e-mail (`/admin-panel/`).
 - Templates globaux dans `templates/` (login, e-mails, reset de mot de passe).
 - Middlewares maison : `ClientArchiveMiddleware` (bloque l'accès aux clients archivés) et `AuditMiddleware`.
@@ -89,6 +89,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 ## Journal des décisions
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-12-03 · Refonte phase 2c, push 1 : Suivi Clôture et Juridique
+- Le « tableau expérimental » s'appelle **Suivi Clôture** à l'écran. Les noms de modèles (`ClotureExperimentale*`), de tables et d'URL ne changent pas.
+- **Un seul moteur pour deux tableaux** : champ `tableau` (« cloture » / « juridique ») sur `ClotureExperimentaleLigne`, migration `cloture/0014`. Colonnes de chaque tableau dans `TABLEAUX` (`cloture/views.py`). Un nouveau tableau du même genre = une entrée dans `TABLEAUX`, pas un nouveau moteur.
+- **Inscrit au juridique = une ligne « juridique » existe**, créée par « Ajouter le juridique » (page d'une année). Le tableau Juridique n'affiche que ces lignes. Jamais de juridique sans clôture. Retirer le client de l'année supprime sa ligne Juridique, pas sa ligne Suivi Clôture.
+- Ancien Juridique (`ModuleJuridique`) : 5 fiches non reprises (Gerson ressaisit). Plus lu ni créé ; table supprimée au push 3.
+- La sauvegarde de cellule refuse un client archivé (le middleware ne lit pas le corps JSON).
 
 ### 2026-12-03 · Refonte phase 2b : découpage en packages
 - Une nouvelle vue ou un nouveau modèle va dans le fichier de son domaine, **et doit être réexporté** dans le `__init__.py` du package.
