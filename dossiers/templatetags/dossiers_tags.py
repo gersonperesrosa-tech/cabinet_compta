@@ -72,7 +72,7 @@ def seuil_style(module, code, valeur):
     Retourne le HTML du montant avec gras + icône si seuil dépassé,
     mais texte en noir.
     """
-    from django.utils.safestring import mark_safe
+    from django.utils.html import conditional_escape, format_html
     from dossiers.models import SeuilFiscal
 
     # Montant jamais renseigné : case vide
@@ -96,15 +96,19 @@ def seuil_style(module, code, valeur):
     except:
         pass
 
-    # Style si dépassement (texte noir)
+    # SÉCURITÉ : le montant est un champ texte libre. Une valeur non
+    # numérique (ex. « <img onerror=…> ») est échappée, jamais insérée comme
+    # du HTML (faille corrigée en phase 2c).
+    # Style si dépassement (texte noir) : même HTML qu'avant.
     if depasse:
-        html = f"""
+        return format_html(
+            """
             <span class="fw-bold text-dark">
-                {formatted}
+                {}
                 <i class="bi bi-exclamation-triangle-fill text-warning ms-1"></i>
             </span>
-        """
-    else:
-        html = f"{formatted}"
+        """,
+            formatted,
+        )
 
-    return mark_safe(html)
+    return conditional_escape(formatted)

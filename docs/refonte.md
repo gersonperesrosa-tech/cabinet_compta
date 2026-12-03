@@ -75,6 +75,17 @@ CSS maison, police hébergée localement, un seul layout de base décliné en ca
 ### Phase 4 · Refonte page par page
 Puis suppression de Bootstrap.
 
+À inclure (décidé le 03/12/2026) :
+- **Refonte des notes.** Constat au 03/12/2026 : une note client (`ClientNote`) n'est visible que par son auteur (liste filtrée sur `user=request.user`, consultation, modification et suppression aussi ; pas dans `/admin/`). Seuls les étiquettes et catégories d'un client sont communes. Le contenu est le HTML de l'éditeur Quill, enregistré tel quel et réaffiché avec `|safe` (6 templates de notes client et personnelles).
+
+  Cible décidée par Gerson (03/12/2026) :
+  - « Notes » : notes privées de chaque auteur.
+  - « Notes privées du client » : chaque utilisateur a ses propres notes sur un client (accessibles depuis la fiche client et le suivi comptable).
+  - « Notes client » : notes ouvertes à tous les utilisateurs du cabinet → le HTML de l'éditeur doit être nettoyé (liste blanche de balises) à l'enregistrement ET à l'affichage, en priorité pour ce type.
+
+  **Point bloquant à vérifier avant la phase 4** : on ne sait pas si le serveur du prestataire installe les nouveaux paquets de `requirements.txt` au déploiement. Ne pas ajouter de dépendance sans l'accord de Gerson ; si besoin, prévoir une solution sans nouvelle dépendance (ex. nettoyage avec `html.parser` de la bibliothèque standard).
+- **Tableau de bord** : supprimer le code mort `graph1|safe`, `graph2|safe`, `calendar|safe` de `dashboard/dashboard.html` (la vue ne fournit aucune de ces variables).
+
 ### Phase 5 · Modèles obsolètes
 Suppression **un par un**, après vérification et accord de Gerson. Les 10 modèles vides sont traités en phase 2a.
 
@@ -117,10 +128,10 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 
 ### Repéré pendant la phase 2c
 - **Corrigé (push 2)** : Suivi Clôture et Juridique insèraient le texte des cellules comme du HTML (faille : un texte contenant du code s'exécutait chez les collègues, vérifié dans Chromium). Tous les formatteurs Tabulator renvoient désormais un élément rempli par `textContent`.
-- **Même risque ailleurs, non corrigé** (inventaire du 03/12/2026, à décider) :
-  - `dossiers/templatetags/dossiers_tags.py`, `seuil_style` : quand le montant n'est pas un nombre, le texte saisi (champs texte `is_n_1`, `is_n_2`, `cfe_n_1`, `cvae_n_1`) est renvoyé via `mark_safe` sans échappement. Pages de gestion IS, CFE, CVAE, vues par tout le cabinet. **Le plus urgent.**
-  - Notes (`ClientNote`, `UserNote`) : `note.contenu|safe` (HTML de l'éditeur Quill, enregistré tel quel) dans `client_notes_page.html`, `view_note.html`, `edit_note.html`, `user_notes_list.html`, `view_user_note.html`, `edit_user_note.html`. Chaque note n'est affichée qu'à son auteur : risque limité à lui-même, mais aucun nettoyage du HTML.
-  - `dashboard/dashboard.html` : `graph1|safe`, `graph2|safe`, `calendar|safe` ; la vue ne fournit aucune de ces variables (code mort, rien d'affiché).
+- **Corrigé (push 2)** : `seuil_style` (`dossiers/templatetags/dossiers_tags.py`) renvoyait via `mark_safe` un montant N-1/N-2 non numérique (champs texte `is_n_1`, `is_n_2`, `cfe_n_1`, `cvae_n_1`) : même faille, pages de gestion IS, CFE, CVAE. Désormais `format_html` / `conditional_escape` ; montants numériques et icône de seuil inchangés (test des sorties exactes).
+- **Même risque ailleurs, non corrigé** (inventaire du 03/12/2026) :
+  - Notes (`ClientNote`, `UserNote`) : `note.contenu|safe` dans 6 templates. Chaque note n'est visible que par son auteur : risque limité à lui-même. À traiter en phase 4 (voir ci-dessus).
+  - `dashboard/dashboard.html` : `graph1|safe`, `graph2|safe`, `calendar|safe`, code mort. Suppression en phase 4.
   - `base.html` et `archives_clients.html` : la popup client insère par `innerHTML` une page rendue par Django (déjà échappée) : pas de risque tant que cette page échappe ses données.
   - Sans risque : `tbody.innerHTML = ""` (pages de gestion), lecture de `quill.root.innerHTML`, ligne modèle des véhicules TVS (`insertAdjacentHTML` d'une ligne vide), formulaire vide et texte fixe en facturation sociale.
 - `ClientArchiveMiddleware` ne voit pas les paramètres hors de l'adresse (ex. `client_annee_id` de `tva_clients_module_supprimer`, corps JSON) : chaque vue concernée doit faire sa propre vérification.

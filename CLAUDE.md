@@ -62,6 +62,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 7. **Éviter les modales et les éléments superposés** (voir z-index plus bas). Préférer un panneau qui s'ouvre sous la ligne, et l'attribut HTML `title` pour les infobulles.
 8. Ne travailler que sur l'app concernée par la demande, sauf accord.
 9. **`settings.py`** : aucune modification concernant les fichiers statiques, `ALLOWED_HOSTS` ou la base de données sans la proposer d'abord.
+10. Ne jamais ajouter de paquet à requirements.txt sans l'accord de Gerson : on ne sait pas si le serveur l'installe au déploiement.
 
 ## Problèmes connus (pour la refonte)
 
@@ -93,7 +94,8 @@ Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nou
 ### 2026-12-03 · Sécurité : jamais de texte saisi inséré comme HTML
 - Un texte saisi s'affiche toujours comme du texte : pas de `|safe`, `mark_safe` ni `innerHTML` sur une donnée saisie.
 - Tabulator (Suivi Clôture, Juridique) : un formatteur ne renvoie **jamais une chaîne** (Tabulator l'insère comme HTML), mais un élément rempli par `textContent` (`texteSeul`). Test : `test_texte_saisi_jamais_interprete_comme_html`.
-- Cas existants recensés dans `docs/refonte.md` (« Repéré pendant la phase 2c »), à corriger sur décision.
+- `seuil_style` corrigé aussi (`format_html` / `conditional_escape`). Notes : refonte en phase 4 (types de notes et nettoyage du HTML décidés, voir `docs/refonte.md`). Code mort du tableau de bord supprimé en phase 4.
+- Nouvelle règle n°10 : aucun paquet ajouté à `requirements.txt` sans l'accord de Gerson.
 
 ### 2026-12-03 · Refonte phase 2c, push 2 : anciens modules et middleware d'archivage
 - Code des anciens modules de clôture supprimé (modèles gardés jusqu'à la migration du push 3). `/cloture/juridique/` redirige vers `suivi_juridique`.
