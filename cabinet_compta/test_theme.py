@@ -270,3 +270,135 @@ class PageThemeTests(TestCase):
         self.client.force_login(self.superuser)
         reponse = self.client.get(reverse("admin_dashboard"))
         self.assertContains(reponse, f'href="{reverse("admin_theme")}"')
+
+
+# ----------------------------------------------------
+#   GARDE DU THÈME : pages migrées (layout/app.html)
+# ----------------------------------------------------
+
+from django.apps import apps  # noqa: E402
+from django.template.loader import get_template  # noqa: E402
+
+EXTENDS_LAYOUT = re.compile(r"""\{%\s*extends\s+["']layout/app\.html["']\s*%\}""")
+INCLUDE = re.compile(r"""\{%\s*include\s+["']([^"']+)["']""")
+STYLE_ATTR = re.compile(r"""\sstyle\s*=\s*(["'])(.*?)\1""", re.S)
+BALISE_STYLE = re.compile(r"<style[\s>]", re.I)
+HEX = re.compile(r"#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b")
+ANCRE = re.compile(r"""href\s*=\s*["']#[^"']*["']""")
+CLASS_ATTR = re.compile(r"""\sclass\s*=\s*(["'])(.*?)\1""", re.S)
+BALISE_DJANGO = re.compile(r"\{%.*?%\}|\{\{.*?\}\}", re.S)
+COMMENTAIRES = re.compile(r"\{#.*?#\}|\{%\s*comment\s*%\}.*?\{%\s*endcomment\s*%\}|<!--.*?-->", re.S)
+
+# Classes Bootstrap courantes (préfixe ou nom exact). Celles que theme.css
+# redéfinit exprès (.btn-primary, .badge, .card, .table…) restent permises.
+BOOTSTRAP = re.compile(
+    r"^(col(-\w+)*|row-cols-.*|container(-\w+)?|d-.*|flex-.*|justify-content-.*|"
+    r"align-(items|self|content)-.*|g[xy]?-\d|gap-\d|[mp][tbsexy]?-(\d|auto)|w-\d+|h-\d+|"
+    r"text-.*|bg-.*|fw-.*|fs-\d|border(-.*)?|rounded(-.*)?|shadow(-.*)?|"
+    r"form-(control|select|check|label|floating|text|group).*|input-group.*|"
+    r"btn-outline-.*|btn-(success|warning|info|light|dark|link|lg)|"
+    r"table-(striped|hover|bordered|sm|light|dark|responsive)|"
+    r"alert(-.*)?|modal(-.*)?|dropdown(-.*)?|navbar(-.*)?|nav-(tabs|pills)|"
+    r"collapse|show|fade|visually-hidden|list-group.*|bi|bi-.*)$"
+)
+
+
+def classes_du_theme():
+    css = sans_commentaires(THEME_CSS.read_text(encoding="utf-8"))
+    return set(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", css))
+
+
+def dossiers_de_templates():
+    dossiers = [Path(d) for config in settings.TEMPLATES for d in config.get("DIRS", [])]
+    dossiers += [Path(app.path) / "templates" for app in apps.get_app_configs()]
+    return [d for d in dossiers if d.is_dir()]
+
+
+def templates_migres():
+    """{nom: chemin} des templates qui étendent layout/app.html, de leurs
+    includes (récursivement) et des fichiers du layout lui-même."""
+    trouves = {}
+    for dossier in dossiers_de_templates():
+        for chemin in dossier.rglob("*.html"):
+            nom = chemin.relative_to(dossier).as_posix()
+            if nom.startswith("layout/") or EXTENDS_LAYOUT.search(
+                    chemin.read_text(encoding="utf-8")):
+                trouves.setdefault(nom, chemin)
+    a_lire = list(trouves.values())
+    while a_lire:
+        texte = a_lire.pop().read_text(encoding="utf-8")
+        for nom in INCLUDE.findall(texte):
+            if nom not in trouves:
+                trouves[nom] = Path(get_template(nom).origin.name)
+                a_lire.append(trouves[nom])
+    return trouves
+
+
+def ecarts_au_theme(texte, classes_permises):
+    """Liste des écarts au thème trouvés dans le texte d'un template."""
+    texte = COMMENTAIRES.sub("", texte)
+    ecarts = []
+    for _, contenu in STYLE_ATTR.findall(texte):
+        declarations = [d for d in contenu.split(";") if d.strip()]
+        if not declarations or any(not d.strip().startswith("--") for d in declarations):
+            ecarts.append(f'style="{contenu}"')
+    if BALISE_STYLE.search(texte):
+        ecarts.append("bloc <style>")
+    ecarts += [f"couleur {c}" for c in HEX.findall(ANCRE.sub("", texte))]
+    if "bootstrap" in texte.lower():
+        ecarts.append("fichier Bootstrap")
+    for _, valeur in CLASS_ATTR.findall(texte):
+        for classe in BALISE_DJANGO.sub(" ", valeur).split():
+            if BOOTSTRAP.match(classe) and classe not in classes_permises:
+                ecarts.append(f"classe Bootstrap {classe}")
+            elif classe not in classes_permises:
+                ecarts.append(f"classe absente de theme.css : {classe}")
+    return ecarts
+
+
+class GardeDuThemeTests(SimpleTestCase):
+    def test_pages_migrees_conformes(self):
+        permises = classes_du_theme()
+        for nom, chemin in sorted(templates_migres().items()):
+            with self.subTest(template=nom):
+                self.assertEqual(ecarts_au_theme(chemin.read_text(encoding="utf-8"), permises), [])
+
+    def test_le_parcours_trouve_les_pages_migrees(self):
+        noms = set(templates_migres())
+        for attendu in ("layout/app.html", "layout/menu_lateral.html",
+                        "layout/barre_du_haut.html", "layout/messages.html",
+                        "layout/retour.html", "administration/theme.html"):
+            self.assertIn(attendu, noms)
+        # Les anciennes pages ne sont pas concernées tant qu'elles ne sont pas migrées.
+        self.assertNotIn("base.html", noms)
+
+    def test_la_garde_detecte_les_ecarts(self):
+        permises = classes_du_theme()
+        mauvais = {
+            '<p style="color: red">': 'style="color: red"',
+            '<p style="--w: 10px; margin: 0">': 'style="--w: 10px; margin: 0"',
+            "<style>p {}</style>": "bloc <style>",
+            '<p title="#E4003A">': "couleur #E4003A",
+            '<link href="/static/bootstrap.min.css">': "fichier Bootstrap",
+            '<div class="d-flex">': "classe Bootstrap d-flex",
+            '<input class="form-control">': "classe Bootstrap form-control",
+            '<table class="table table-striped">': "classe Bootstrap table-striped",
+            '<div class="col-md-6">': "classe Bootstrap col-md-6",
+            '<i class="bi bi-house">': "classe Bootstrap bi",
+            '<div class="fs-cadre">': "classe absente de theme.css : fs-cadre",
+        }
+        for texte, ecart in mauvais.items():
+            with self.subTest(texte=texte):
+                self.assertIn(ecart, ecarts_au_theme(texte, permises))
+
+    def test_la_garde_accepte_le_theme(self):
+        permises = classes_du_theme()
+        bons = (
+            '<td class="col-fixe" style="--w: 90px; --left: {{ gauche }}px">',
+            '<a class="btn btn-primary" href="#contenu">',
+            '<span class="dot {{ statut }}{% if x %} is-current{% endif %}">',
+            "{# couleur #013363 citée dans un commentaire #}",
+        )
+        for texte in bons:
+            with self.subTest(texte=texte):
+                self.assertEqual(ecarts_au_theme(texte, permises), [])
