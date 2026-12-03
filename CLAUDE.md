@@ -19,7 +19,8 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 ## Stack et structure
 
-- Python, **Django 6.0**, PostgreSQL (psycopg2), gunicorn, whitenoise, dj-database-url, python-dotenv, django-widget-tweaks. Front : templates Django + Bootstrap + JS natif.
+- Python, **Django 6.0**, PostgreSQL (psycopg2), gunicorn, whitenoise, dj-database-url, python-dotenv, django-widget-tweaks. Front : templates Django + JS natif ; nouveau thème maison (`docs/theme.md`, règle 11), Bootstrap seulement dans les pages pas encore migrées.
+- Fichiers statiques : dans `dossiers/static/` (et `static/` de chaque app). Le `.gitignore` ignore tout dossier `static/` : un **nouveau** fichier statique s'ajoute avec `git add -f`.
 - Langue `fr`, fuseau `Europe/Paris`.
 - Apps :
   - `cabinet_compta/` : settings, urls racine, context processors (rôle utilisateur, dernière année de clôture).
@@ -63,6 +64,15 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 8. Ne travailler que sur l'app concernée par la demande, sauf accord.
 9. **`settings.py`** : aucune modification concernant les fichiers statiques, `ALLOWED_HOSTS` ou la base de données sans la proposer d'abord.
 10. Ne jamais ajouter de paquet à requirements.txt sans l'accord de Gerson : on ne sait pas si le serveur l'installe au déploiement.
+11. **Thème unique.** Toute page migrée étend `templates/layout/app.html` et n'utilise **que** `docs/theme.md` et `theme.css` (`dossiers/static/css/theme.css`).
+   - **Interdits** dans une page migrée (et ses includes) : couleurs en dur, `style="…"` (sauf une variable CSS dynamique, ex. `style="--pct: 62%"`), blocs `<style>`, styles propres à une page, Bootstrap (classes et fichiers). Un test les cherche : `cabinet_compta/test_theme.py`.
+   - Un nouvel élément devient **d'abord un composant commun** : ajouté dans `theme.css` **et** décrit dans `docs/theme.md`.
+   - Menu : une seule définition, `cabinet_compta/menu.py` (droits lus dans `acces.py`). Icônes : `{% icone "nom" %}` (`dossiers/templatetags/theme.py`), jamais d'emoji ni de bibliothèque d'icônes.
+   - Vocabulaire des statuts, partout et exactement : **À faire / En cours / Terminé** (plus de « Non commencé » ; le statut « Blanc » s'affiche « À faire »).
+   - Le lien de retour mène toujours à la **page parente nommée** (« Retour au suivi comptable »), jamais à l'historique du navigateur (`layout/retour.html`).
+   - Là où il apparaît, le **statut du suivi comptable est la 1re colonne** du tableau, avec les icônes de statut.
+   - Affichage correct à **100 % de zoom** (Chrome, écran de bureau de 1366 px de large et plus) : c'est ainsi que Gerson vérifie.
+   - Les pages pas encore migrées gardent `base.html` et Bootstrap jusqu'à leur tour en phase 4.
 
 ## Problèmes connus (pour la refonte)
 
