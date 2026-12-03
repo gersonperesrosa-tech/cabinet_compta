@@ -1,0 +1,58 @@
+{% load static theme %}<!DOCTYPE html>
+{% comment %}
+  Layout du nouveau thème (docs/theme.md). Sans Bootstrap.
+  Blocs :
+    titre_onglet  titre de l'onglet du navigateur
+    retour        lien de retour : {% include "layout/retour.html" with url=... libelle="..." %}
+    surtitre      petit texte en majuscules au-dessus du titre
+    titre         titre de la page
+    actions       boutons et sélecteurs à droite du titre
+    largeur       « is-form » pour une page de formulaire (1180 px)
+    contenu       le contenu de la page
+    head, scripts ajouts dans <head> et en fin de <body> (fichiers statiques uniquement)
+{% endcomment %}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titre_onglet %}Gestion Expertea{% endblock %}</title>
+    <link rel="icon" href="{% static 'img/logo.png' %}">
+    <link rel="preload" href="{% static 'fonts/manrope-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    <script>
+        // Appliqué avant l'affichage pour éviter que le menu « saute ».
+        try {
+            if (localStorage.getItem("menu-replie") === "1") {
+                document.documentElement.classList.add("menu-replie");
+            }
+        } catch (e) {}
+    </script>
+    {% block head %}{% endblock %}
+</head>
+<body class="theme">
+<div class="app">
+    {% menu_lateral %}
+
+    <div class="app-main">
+        {% barre_du_haut %}
+
+        <main class="content {% block largeur %}{% endblock %}" id="contenu">
+            {% include "layout/messages.html" %}
+
+            <header class="page-head">
+                <div>
+                    {% block retour %}{% endblock %}
+                    <p class="page-eyebrow">{% block surtitre %}{% endblock %}</p>
+                    <h1 class="page-title">{% block titre %}{% endblock %}</h1>
+                </div>
+                <div class="page-actions">{% block actions %}{% endblock %}</div>
+            </header>
+
+            {% block contenu %}{% endblock %}
+        </main>
+    </div>
+</div>
+<script src="{% static 'js/theme-menu.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,27 @@
+{% load static theme %}
+<aside class="sidebar" aria-label="Menu principal">
+    <a class="sidebar-logo" href="{{ menu.accueil }}" title="Accueil">
+        <img class="logo-complet" src="{% static 'img/logo_gestion.png' %}" alt="Gestion Expertea Provence">
+        <img class="logo-replie" src="{% static 'img/logo.png' %}" alt="Gestion Expertea Provence">
+    </a>
+
+    <nav class="sidebar-nav">
+        {% for section in menu.sections %}
+        <div class="nav-section">
+            {% if section.titre %}<div class="nav-section-title">{{ section.titre }}</div>{% endif %}
+            {% for lien in section.liens %}
+            <a class="nav-link{% if lien.actif %} is-active{% endif %}" href="{{ lien.href }}"
+               data-label="{{ lien.libelle }}"{% if lien.actif %} aria-current="page"{% endif %}>
+                {% icone lien.icone %}<span class="nav-label">{{ lien.libelle }}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </nav>
+
+    <div class="sidebar-foot">
+        <button type="button" class="sidebar-toggle" data-menu-toggle aria-expanded="true">
+            {% icone "replier" %}<span class="nav-label">Réduire le menu</span>
+        </button>
+    </div>
+</aside>

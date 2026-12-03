@@ -1,0 +1,38 @@
+{% load theme %}
+<header class="topbar">
+    {% if barre.recherche %}
+    <form class="topbar-search" method="get" action="{{ barre.recherche }}" role="search">
+        {% icone "recherche" %}
+        <label class="sr-only" for="recherche-client">Rechercher un client</label>
+        <input id="recherche-client" type="search" name="q" placeholder="Rechercher un client…" autocomplete="off">
+    </form>
+    {% endif %}
+
+    <div class="topbar-actions">
+        {% if barre.notes %}
+        <a class="topbar-link" href="{{ barre.notes }}">{% icone "note" %}Notes</a>
+        {% endif %}
+
+        {% if barre.taches %}
+        <a class="topbar-link" href="{{ barre.taches }}">
+            {% icone "taches" %}Tâches
+            {% if barre.nb_taches %}<span class="topbar-count" title="Tâches à faire">{{ barre.nb_taches }}</span>{% endif %}
+        </a>
+        {% endif %}
+
+        <a class="topbar-user" href="{{ barre.profil }}" title="Mon profil">
+            <span class="avatar" aria-hidden="true">{{ barre.initiales }}</span>
+            <span>
+                <span class="topbar-user-name">{{ barre.nom }}</span>
+                <span class="topbar-user-role">{{ barre.role }}</span>
+            </span>
+        </a>
+
+        <form method="post" action="{{ barre.deconnexion }}">
+            {% csrf_token %}
+            <button type="submit" class="topbar-link" title="Déconnexion" aria-label="Déconnexion">
+                {% icone "deconnexion" %}
+            </button>
+        </form>
+    </div>
+</header>

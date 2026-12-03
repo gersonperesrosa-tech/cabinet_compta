@@ -1,0 +1,5 @@
+{% load theme %}{% comment %}
+  Lien de retour vers la page PARENTE, nommée (jamais l'historique du navigateur).
+  {% url 'liste_suivi_comptable' as parent %}
+  {% include "layout/retour.html" with url=parent libelle="au suivi comptable" %}
+{% endcomment %}<a class="back-link" href="{{ url }}">{% icone "retour" %}Retour {{ libelle }}</a>

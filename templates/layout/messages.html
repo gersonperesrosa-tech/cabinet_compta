@@ -1,0 +1,5 @@
+{% if messages %}
+{% for message in messages %}
+<div class="notice {% if message.level_tag == 'success' %}ok{% elif message.level_tag == 'warning' %}warn{% elif message.level_tag == 'error' %}{% if 'acces' in message.tags %}warn{% else %}bad{% endif %}{% else %}info{% endif %}" role="status">{{ message }}</div>
+{% endfor %}
+{% endif %}

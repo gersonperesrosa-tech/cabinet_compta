@@ -1,10 +1,20 @@
 """Tests du thème unique (docs/theme.md, dossiers/static/css/theme.css)."""
 
 import re
+from datetime import date
 from pathlib import Path
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.contrib.auth.models import Group, User
+from django.template.loader import render_to_string
+from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.urls import resolve, reverse
+
+from cabinet_compta import acces, menu
+from cabinet_compta.tests import toutes_les_urls
+from cloture.models import ClotureAnnee
+from dossiers.models import AnneeFiscale, Client, Todo
+from dossiers.templatetags.theme import ICONES
 
 
 THEME_CSS = Path(settings.BASE_DIR) / "dossiers" / "static" / "css" / "theme.css"
@@ -37,3 +47,172 @@ class ThemeCssTests(SimpleTestCase):
 
     def test_aucun_mode_sombre(self):
         self.assertNotIn("prefers-color-scheme", self.css)
+
+
+# ----------------------------------------------------
+#   DÉFINITION DU MENU (cabinet_compta/menu.py)
+# ----------------------------------------------------
+
+def tous_les_liens():
+    for nom_role, sections in menu.MENUS.items():
+        for section in sections:
+            for lien in section.liens:
+                yield nom_role, lien
+
+
+class DefinitionMenuTests(SimpleTestCase):
+    def test_noms_d_url_existants(self):
+        noms = {nom for _, nom, _ in toutes_les_urls()}
+        for nom_role, lien in tous_les_liens():
+            with self.subTest(role=nom_role, lien=lien.libelle):
+                self.assertEqual(set(lien.noms_actifs) - noms, set())
+
+    def test_icones_existantes(self):
+        for nom_role, lien in tous_les_liens():
+            with self.subTest(role=nom_role, lien=lien.libelle):
+                self.assertIn(lien.icone, ICONES)
+
+    def test_menus_client_et_partenaire_dans_leurs_listes_d_acces(self):
+        listes = {"client": acces.URLS_CLIENT, "partenaire": acces.URLS_PARTENAIRE}
+        for nom_role, lien in tous_les_liens():
+            if nom_role in listes:
+                with self.subTest(role=nom_role, lien=lien.libelle):
+                    self.assertIn(lien.url, listes[nom_role])
+
+    def test_un_nom_d_url_n_active_qu_un_seul_lien_par_menu(self):
+        for nom_role, sections in menu.MENUS.items():
+            vus = [nom for s in sections for lien in s.liens for nom in lien.noms_actifs]
+            self.assertEqual(len(vus), len(set(vus)), nom_role)
+
+    def test_sections_du_menu_cabinet(self):
+        titres = [s.titre for s in menu.MENU_CABINET if s.titre]
+        self.assertEqual(
+            titres, ["Comptabilité", "Clients", "Fiscal", "Social", "Clôture", "Gestion"],
+        )
+
+
+# ----------------------------------------------------
+#   LAYOUT POUR CHAQUE RÔLE (templates/layout/app.html)
+# ----------------------------------------------------
+
+class LayoutTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        groupe_client = Group.objects.create(name="Client")
+        groupe_partenaire = Group.objects.create(name="Partenaire")
+        cls.staff = User.objects.create_user(
+            "staff", password="x", is_staff=True, first_name="Marie", last_name="Durand",
+        )
+        cls.superuser = User.objects.create_user("super", password="x", is_superuser=True)
+        cls.client_user = User.objects.create_user("alpha", password="x")
+        cls.client_user.groups.add(groupe_client)
+        cls.fiche = Client.objects.create(
+            nom="Alpha", forme_juridique="SARL", user=cls.client_user, module_paie=True,
+        )
+        cls.partenaire = User.objects.create_user("partenaire", password="x")
+        cls.partenaire.groups.add(groupe_partenaire)
+
+    def rendre(self, user, chemin):
+        request = RequestFactory().get(chemin)
+        request.user = user
+        request.resolver_match = resolve(chemin)
+        return render_to_string("layout/app.html", request=request)
+
+    def liens_actifs(self, html):
+        return re.findall(r'class="nav-link is-active"[^>]*data-label="([^"]+)"', html)
+
+    def assert_actif(self, user, chemin, libelle):
+        html = self.rendre(user, chemin)
+        self.assertEqual(self.liens_actifs(html), [libelle], chemin)
+        self.assertEqual(html.count('aria-current="page"'), 1)
+        return html
+
+    def test_cabinet(self):
+        html = self.assert_actif(self.staff, reverse("liste_suivi_comptable"), "Suivi comptable")
+        for texte in ("Rechercher un client", "Notes", "Tâches", "Marie Durand", ">MD<", "Cabinet", "Réduire le menu"):
+            self.assertIn(texte, html)
+        self.assertIn(f'action="{reverse("client_search")}"', html)
+        self.assertNotIn("Administration", html)
+        self.assertNotIn("bootstrap", html.lower())
+
+    def test_element_actif_sur_une_page_fille(self):
+        self.assert_actif(
+            self.staff, reverse("suivi_comptable", args=[self.fiche.pk, 2026]), "Suivi comptable",
+        )
+        self.assert_actif(self.staff, reverse("fiche_client", args=[self.fiche.pk]), "Clients")
+        self.assert_actif(
+            self.staff, reverse("facturation_sociale:prestations_par_client"),
+            "Saisie des prestations",
+        )
+
+    def test_page_hors_menu_sans_element_actif(self):
+        html = self.rendre(self.staff, reverse("mon_profil"))
+        self.assertEqual(self.liens_actifs(html), [])
+
+    def test_administration_reservee_au_superutilisateur(self):
+        html = self.assert_actif(self.superuser, reverse("admin_dashboard"), "Administration")
+        self.assertIn("Administrateur", html)
+
+    def test_client(self):
+        html = self.assert_actif(self.client_user, reverse("paie:client_salaries"), "Salariés")
+        self.assert_actif(self.client_user, reverse("paie:paie_client_dashboard"), "Accueil")
+        self.assertIn("Mois de paie", html)
+        self.assertIn(">Client<", html)
+        for absent in ("Rechercher un client", "Tâches", reverse("user_notes"),
+                       reverse("liste_clients"), reverse("paie:partenaire_dashboard")):
+            self.assertNotIn(absent, html)
+
+    def test_partenaire(self):
+        html = self.assert_actif(
+            self.partenaire, reverse("paie:partenaire_mois_client", args=[self.fiche.pk]), "Clients",
+        )
+        self.assertIn(">Partenaire<", html)
+        for absent in ("Rechercher un client", "Tâches", reverse("liste_clients"),
+                       reverse("paie:client_salaries")):
+            self.assertNotIn(absent, html)
+
+    def test_liens_respectent_acces(self):
+        for user in (self.client_user, self.partenaire, self.staff):
+            request = RequestFactory().get("/")
+            request.user = user
+            request.resolver_match = None
+            for section in menu.construire_menu(request)["sections"]:
+                for lien in section["liens"]:
+                    with self.subTest(user=user.username, lien=lien["libelle"]):
+                        nom = resolve(lien["href"].split("?")[0]).view_name
+                        self.assertTrue(acces.peut_ouvrir(user, nom))
+
+    def test_liens_fiscaux_selon_l_annee(self):
+        self.assertNotIn("URSSAF mensuel", self.rendre(self.staff, reverse("liste_clients")))
+        annee = AnneeFiscale.objects.create(annee=date.today().year)
+        html = self.rendre(self.staff, reverse("is_gestion", args=[annee.pk]))
+        self.assertIn(f'href="{reverse("urssaf_mensuel_gestion", args=[annee.pk])}"', html)
+        self.assertEqual(self.liens_actifs(html), ["IS"])
+
+    def test_liens_cloture_avec_la_derniere_annee(self):
+        ClotureAnnee.objects.create(annee=2025)
+        html = self.rendre(self.staff, reverse("liste_clients"))
+        self.assertIn(f'href="{reverse("suivi_juridique")}?annee=2025"', html)
+
+    def test_compteur_de_taches(self):
+        Todo.objects.create(user=self.staff, title="A")
+        Todo.objects.create(user=self.staff, title="B")
+        Todo.objects.create(user=self.staff, title="C", done=True)
+        html = self.rendre(self.staff, reverse("liste_clients"))
+        self.assertRegex(html, r'class="topbar-count"[^>]*>2<')
+
+    def test_deconnexion_en_post(self):
+        html = self.rendre(self.client_user, reverse("paie:client_salaries"))
+        self.assertRegex(
+            html, rf'<form method="post" action="{reverse("logout")}">\s*'
+                  r'<input type="hidden" name="csrfmiddlewaretoken"',
+        )
+        self.assertNotIn(f'href="{reverse("logout")}"', html)
+
+    def test_logos_et_menu_retractable(self):
+        html = self.rendre(self.staff, reverse("liste_clients"))
+        self.assertIn("img/logo_gestion.png", html)
+        self.assertIn("img/logo.png", html)
+        self.assertIn("js/theme-menu.js", html)
+        self.assertIn('localStorage.getItem("menu-replie")', html)
+        self.assertIn("fonts/manrope-latin.woff2", html)
