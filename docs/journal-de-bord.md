@@ -19,7 +19,8 @@ Ce qui a été fait à chaque session, la plus récente en haut. Les décisions 
 - Tests : 239, tous passés. `makemigrations --check` et `manage.py check` propres.
 
 **À savoir**
-- Les fichiers sont dans `dossiers/static/` (servis à `/static/…`), car `static/` à la racine est `STATIC_ROOT`. Le `.gitignore` ignore tout dossier `static/` : les nouveaux fichiers ont été ajoutés avec `git add -f`.
+- Les fichiers sont dans `dossiers/static/` (servis à `/static/…`), car `static/` à la racine est `STATIC_ROOT`. Le `.gitignore` ignorait tout dossier `static/` : il n'ignore plus que `/static/` (demande de Gerson).
+- Devenus visibles, **non commités** : `cloture/static/cloture/js/table_filters.js` (utilisé nulle part) et `dossiers/static/js/table-sort.js`. Ce dernier est chargé par `base.html` mais n'a jamais été dans git : en production il est probablement absent (404). Décision à prendre avec Gerson.
 - `docs/theme.md` reprend des noms de classes de Bootstrap (`.btn-primary`, `.badge`, `.card`, `.table`) : la garde interdit donc les classes Bootstrap que `theme.css` ne définit pas, et toute classe absente de `theme.css`.
 
 ## 2026-12-03 · Refonte, phase 2c, push 3 (suppression des anciens modèles de clôture)

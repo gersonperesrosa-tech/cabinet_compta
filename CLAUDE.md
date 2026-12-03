@@ -20,7 +20,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 ## Stack et structure
 
 - Python, **Django 6.0**, PostgreSQL (psycopg2), gunicorn, whitenoise, dj-database-url, python-dotenv, django-widget-tweaks. Front : templates Django + JS natif ; nouveau thème maison (`docs/theme.md`, règle 11), Bootstrap seulement dans les pages pas encore migrées.
-- Fichiers statiques : dans `dossiers/static/` (et `static/` de chaque app). Le `.gitignore` ignore tout dossier `static/` : un **nouveau** fichier statique s'ajoute avec `git add -f`.
+- Fichiers statiques : dans `dossiers/static/` (et `static/` de chaque app). Le `.gitignore` n'ignore que `/static/` à la racine (sortie de `collectstatic`). **Tout fichier statique d'une app doit apparaître dans `git status` avant le commit.**
 - Langue `fr`, fuseau `Europe/Paris`.
 - Apps :
   - `cabinet_compta/` : settings, urls racine, context processors (rôle utilisateur, dernière année de clôture).
