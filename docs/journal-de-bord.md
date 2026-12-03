@@ -2,6 +2,26 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 3 (base du thème)
+
+**Migration** : aucune.
+
+**Fait** (branche `refonte-phase-3`, un commit par point)
+1. Police Manrope (variable, latin et latin-ext, licence OFL) dans `dossiers/static/fonts/`, `@font-face` local avec `font-display: swap`. `docs/theme.md` (fourni par Gerson) ajouté au dépôt.
+2. `dossiers/static/css/theme.css` : sommaire, variables, base, mise en page, un bloc par composant de `docs/theme.md` § 5. Couleurs uniquement dans `:root` (test). Section « cellule modifiable » réservée. Ajoutés comme composants communs (et documentés) : messages `.notice`, icônes `.icon`, échantillons `.swatch`.
+3. Layout `templates/layout/app.html` sans Bootstrap. Menu défini une seule fois dans `cabinet_compta/menu.py`, filtré par `acces.peut_ouvrir`, élément actif côté serveur, trois variantes. Menu rétractable (localStorage). Barre du haut : recherche client, Notes, Tâches avec compteur, utilisateur, déconnexion en POST. Icônes SVG maison : `{% icone "nom" %}`.
+4. Page `/admin-panel/theme/` (superutilisateur, vérifié dans la vue), lien « Planche du thème » dans l'administration. Contrôlée par captures dans Chrome sans interface à 1366 px, menu déplié et replié.
+5. Règle 11 « Thème unique » dans `CLAUDE.md`.
+6. Test de garde : `cabinet_compta/test_theme.py` (style, `<style>`, couleurs, Bootstrap, classes absentes de `theme.css`).
+7. Libellé « LAB/Maintien » dans le Suivi Clôture (clé inchangée).
+- Plan de la phase 4 noté dans `docs/refonte.md`.
+- Aucune page existante modifiée, sauf le lien ajouté dans le tableau de bord d'administration.
+- Tests : 239, tous passés. `makemigrations --check` et `manage.py check` propres.
+
+**À savoir**
+- Les fichiers sont dans `dossiers/static/` (servis à `/static/…`), car `static/` à la racine est `STATIC_ROOT`. Le `.gitignore` ignore tout dossier `static/` : les nouveaux fichiers ont été ajoutés avec `git add -f`.
+- `docs/theme.md` reprend des noms de classes de Bootstrap (`.btn-primary`, `.badge`, `.card`, `.table`) : la garde interdit donc les classes Bootstrap que `theme.css` ne définit pas, et toute classe absente de `theme.css`.
+
 ## 2026-12-03 · Refonte, phase 2c, push 3 (suppression des anciens modèles de clôture)
 
 **Migration** : `cloture/0015_supprimer_anciens_modules` (validée par Gerson). Uniquement des `DeleteModel` : ModuleRevision, ModulePlaquettesLiasse, ModuleCA12, ModuleISCI, ModuleDeclarations, ModuleMission, ModuleJuridique, avec leurs données. Irréversible.

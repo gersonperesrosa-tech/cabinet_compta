@@ -101,6 +101,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-03 · Refonte phase 3 : base du thème
+- Référence : `docs/theme.md`. Tout passe par `dossiers/static/css/theme.css` (couleurs uniquement dans `:root`) et le layout `templates/layout/app.html`. Règle 11 « Thème unique ».
+- Menu : une seule définition, `cabinet_compta/menu.py` (cabinet, client, partenaire). Un lien n'apparaît que si `acces.peut_ouvrir` l'autorise ; une nouvelle page du menu = une entrée `Lien`, avec les pages filles dans `actif_aussi`.
+- Dans le nouveau layout, la déconnexion se fait en POST (les anciennes pages gardent leur lien).
+- Planche `/admin-panel/theme/` : superutilisateur uniquement ; à compléter à chaque nouveau composant.
+- Plan de la phase 4 dans `docs/refonte.md` : une page ou un groupe de pages par push, TVA CA3M en pilote.
+
 ### 2026-12-03 · Refonte phase 2c, push 3 : anciens modèles de clôture supprimés
 - Migration `cloture/0015` (accord de Gerson, irréversible) : uniquement des `DeleteModel` pour les 7 anciens modules, avec leurs données. Restent `ClotureAnnee`, `ClotureExperimentaleLigne`, `ClotureExperimentaleCellule`.
 - Comme en 2a : le code d'abord (push 2), la migration ensuite (push 3).

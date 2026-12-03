@@ -69,11 +69,25 @@ Décision du cabinet, 01/12/2026, précisée le 03/12/2026. Trois push.
 
 **Push 3** (préparé le 03/12/2026, accord de Gerson) : migration `cloture/0015`, uniquement des `DeleteModel` pour les 7 anciens modèles, avec leurs données. Test du bug TVS adapté. Après ce push, la phase 2c est terminée.
 
-### Phase 3 · Thème unique
-CSS maison, police hébergée localement, un seul layout de base décliné en cabinet / client / partenaire, `docs/theme.md`.
+### Phase 3 · Thème unique (préparée le 03/12/2026, sans migration)
+CSS maison (`dossiers/static/css/theme.css`), police Manrope hébergée dans le projet, un seul layout (`templates/layout/app.html`) décliné en cabinet / client / partenaire, référence `docs/theme.md`. Menu défini dans `cabinet_compta/menu.py`. Planche de validation : `/admin-panel/theme/`. Test de garde : `cabinet_compta/test_theme.py`. Aucune page existante ne change d'affichage.
 
 ### Phase 4 · Refonte page par page
-Puis suppression de Bootstrap.
+Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2026). Chaque page migrée étend `layout/app.html` et respecte la règle 11 de `CLAUDE.md` (le test de garde la vérifie automatiquement).
+
+1. **4.1 TVA CA3M** : page pilote, et construction du composant **cellule modifiable** (`docs/theme.md` § 6).
+2. **4.2** CA3T, CA12, franchise, exonérés.
+3. **4.3** Suivi comptable (liste + fiche).
+4. **4.4** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.
+5. **4.5** Clôture (Suivi Clôture, Juridique, années).
+6. **4.6** Paie cabinet.
+7. **4.7** Facturation sociale.
+8. **4.8** Clients (liste, fiche, hub, archives, recherche).
+9. **4.9** Notes et Todo (à refaire).
+10. **4.10** Portails client et partenaire.
+11. **4.11** Administration et pages de connexion.
+12. **4.12** Suppression de Bootstrap et des anciens CSS (`base.css`, `dashboard.css`, `base.html`…).
+13. **Tableau de bord** en dernier, sur une maquette à part.
 
 À inclure (décidé le 03/12/2026) :
 - **Refonte des notes.** Constat au 03/12/2026 : une note client (`ClientNote`) n'est visible que par son auteur (liste filtrée sur `user=request.user`, consultation, modification et suppression aussi ; pas dans `/admin/`). Seuls les étiquettes et catégories d'un client sont communes. Le contenu est le HTML de l'éditeur Quill, enregistré tel quel et réaffiché avec `|safe` (6 templates de notes client et personnelles).
