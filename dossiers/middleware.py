@@ -3,16 +3,27 @@ from django.urls import resolve
 
 from dossiers.models import Client, TVAClientAnnee, ClientModuleFiscal
 
-# Import des modules Clôture individuels
-from cloture.models import (
-    ModuleRevision,
-    ModulePlaquettesLiasse,
-    ModuleCA12,
-    ModuleISCI,
-    ModuleDeclarations,
-    ModuleMission,
-    ModuleJuridique,
-)
+
+# Seuls paramètres d'adresse dont on déduit le client : chacun désigne
+# toujours le même modèle, dans toutes les routes (liste figée par
+# cabinet_compta/test_middleware_archive.py). Un « module_id » ne désigne
+# jamais un client : c'est un module TVA ou fiscal. Le lire comme une
+# ancienne fiche de clôture visait un client au hasard (bug TVS, 03/12/2026).
+CLIENT_PAR_PARAMETRE = {
+    "client_id": Client,
+    "tva_client_annee_id": TVAClientAnnee,
+    "client_module_id": ClientModuleFiscal,
+}
+
+
+def client_de_l_adresse(url_kwargs):
+    for parametre, modele in CLIENT_PAR_PARAMETRE.items():
+        if parametre in url_kwargs:
+            objet = modele.objects.filter(pk=url_kwargs[parametre]).first()
+            if objet is None:
+                return None
+            return objet if modele is Client else objet.client
+    return None
 
 
 class ClientArchiveMiddleware:
@@ -22,52 +33,7 @@ class ClientArchiveMiddleware:
     def __call__(self, request):
 
         resolver = resolve(request.path)
-        url_kwargs = resolver.kwargs
-
-        client = None
-
-        # 🔹 TVA : tva_client_annee_id
-        if "tva_client_annee_id" in url_kwargs:
-            try:
-                obj = TVAClientAnnee.objects.get(id=url_kwargs["tva_client_annee_id"])
-                client = obj.client
-            except TVAClientAnnee.DoesNotExist:
-                pass
-
-        # 🔹 Fiscal : client_module_id
-        if "client_module_id" in url_kwargs:
-            try:
-                obj = ClientModuleFiscal.objects.get(id=url_kwargs["client_module_id"])
-                client = obj.client
-            except ClientModuleFiscal.DoesNotExist:
-                pass
-
-        # 🔹 Clôture : module_id (module individuel)
-        if "module_id" in url_kwargs:
-            module_id = url_kwargs["module_id"]
-
-            for Model in [
-                ModuleRevision,
-                ModulePlaquettesLiasse,
-                ModuleCA12,
-                ModuleISCI,
-                ModuleDeclarations,
-                ModuleMission,
-                ModuleJuridique,
-            ]:
-                try:
-                    obj = Model.objects.get(id=module_id)
-                    client = obj.client
-                    break
-                except Model.DoesNotExist:
-                    pass
-
-        # 🔹 Accès direct via client_id
-        if "client_id" in url_kwargs and client is None:
-            try:
-                client = Client.objects.get(id=url_kwargs["client_id"])
-            except Client.DoesNotExist:
-                pass
+        client = client_de_l_adresse(resolver.kwargs)
 
         # Si aucun client détecté → laisser passer
         if not client:
