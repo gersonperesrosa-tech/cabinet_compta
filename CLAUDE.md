@@ -104,7 +104,7 @@ Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nou
 ### 2026-12-03 · Refonte phase 3 : base du thème
 - Référence : `docs/theme.md`. Tout passe par `dossiers/static/css/theme.css` (couleurs uniquement dans `:root`) et le layout `templates/layout/app.html`. Règle 11 « Thème unique ».
 - Menu : une seule définition, `cabinet_compta/menu.py` (cabinet, client, partenaire). Un lien n'apparaît que si `acces.peut_ouvrir` l'autorise ; une nouvelle page du menu = une entrée `Lien`, avec les pages filles dans `actif_aussi`. Les pages qui vont ensemble forment un `Groupe` (sous-menu dépliable, une icône par groupe) ; une section de deux pages n'a pas besoin de groupe.
-- `.gitignore` : seul `/static/` (racine) est ignoré. `dossiers/static/js/table-sort.js` (chargé par `base.html`, jamais commité) et `cloture/static/cloture/js/table_filters.js` (inutilisé) restent hors git en attendant la décision de Gerson.
+- `.gitignore` : seul `/static/` (racine) est ignoré. `table-sort.js` (chargé par `base.html`, jamais commité, donc jamais en production) et `table_filters.js` (inutilisé) sont supprimés, ainsi que la ligne qui chargeait `table-sort.js`.
 - Dans le nouveau layout, la déconnexion se fait en POST (les anciennes pages gardent leur lien).
 - Planche `/admin-panel/theme/` : superutilisateur uniquement ; à compléter à chaque nouveau composant.
 - Plan de la phase 4 dans `docs/refonte.md` : une page ou un groupe de pages par push, TVA CA3M en pilote.

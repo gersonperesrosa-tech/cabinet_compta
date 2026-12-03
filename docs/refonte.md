@@ -100,6 +100,7 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
   Le nettoyage du HTML de l'éditeur (liste blanche de balises, à l'enregistrement et à l'affichage) est une **bonne pratique** pour la phase 4, plus une priorité : aucune note n'est vue par un autre que son auteur.
 
   **Point bloquant à vérifier avant la phase 4** : on ne sait pas si le serveur du prestataire installe les nouveaux paquets de `requirements.txt` au déploiement. Ne pas ajouter de dépendance sans l'accord de Gerson ; si besoin, prévoir une solution sans nouvelle dépendance (ex. nettoyage avec `html.parser` de la bibliothèque standard).
+- **Tri des colonnes de tableau** : à prévoir comme composant commun du thème si utile (l'ancien `table-sort.js` n'a jamais été en production).
 - **Tableau de bord** : supprimer le code mort `graph1|safe`, `graph2|safe`, `calendar|safe` de `dashboard/dashboard.html` (la vue ne fournit aucune de ces variables).
 
 ### Phase 5 · Modèles obsolètes
