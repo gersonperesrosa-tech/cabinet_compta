@@ -146,6 +146,11 @@ Vide `#FFFFFF` ; Gris `#E6EAF0` / `#4A5568` ; Jaune `#FBEFC4` / `#6B4E00` ; Oran
 ### Champs — `.field`
 Libellé au-dessus (12/600 muted), champ 40 px, bordure `--field-line`, coins 8 px, 13/500. Focus : bordure marine + `--marine-ring`. Montant : aligné à droite, unité « € » dans le champ. Case à cocher : 18 px, `accent-color` marine.
 
+### Sélecteur compact, filtre de tableau — `.select-inline`, `.field-filtre`, `.table-empty`
+- `.select-inline` : liste déroulante de 40 px pour l'en-tête de page (année, période), texte marine 13/700. Avec `data-envoi-auto`, elle envoie son formulaire dès qu'on change la valeur.
+- `.field.field-filtre` (320 px) en tête de carte : `<input class="field-input" data-filtre-lignes="id-du-tableau">` filtre en direct les lignes `<tr data-recherche="nom n°">`, sans accents ni majuscules. `<p class="table-empty" data-filtre-vide="id-du-tableau" hidden>` s'affiche quand rien ne correspond.
+- Comportement : `dossiers/static/js/filtres.js`, à charger dans le bloc `scripts`.
+
 ### Choix segmenté — `.seg`
 Fond `--neutral-soft`, padding 3 px, coins 10 px ; options 34 px, 12/700 ; option active : fond blanc, ombre légère, texte marine. Sert aux statuts (À faire / En cours / Terminé) et aux filtres simples.
 
@@ -160,22 +165,49 @@ Chaque cellule fixe porte `class="col-fixe"` et `style="--w: 90px; --left: 40px"
 
 ### Cellule modifiable — `.cell-edit` (composant JS commun, voir § 6)
 
+### Pastilles de TVA : codes en base
+`dossiers/tva_statuts.py` fait le lien entre les codes enregistrés (inchangés) et l'affichage : BLANC (et NONE, ou toute valeur inconnue) = À faire ; ORANGE = À envoyer client ; JAUNE = Envoyé client ; VERT_CLAIR = Télétransmis ; VERT_FONCE = Accepté ; ROUGE = Rejeté ; NA = Non concerné. Même ordre pour la palette et la légende.
+
 ## 6. Cellule modifiable (saisie directe dans les tableaux de gestion)
 
-Un seul composant (`static/js/cellule.js` + un point d'entrée serveur commun) pour toutes les pages de gestion : TVA (CA3M, CA3T, CA12), URSSAF, DES/DEB, Dividendes, et toute autre page de gestion à montants.
+Un seul composant pour toutes les pages de gestion : TVA (CA3M, CA3T, CA12), URSSAF, DES/DEB, Dividendes, et toute autre page de gestion à montants. En service depuis la phase 4.1b sur la TVA mensuelle (CA3M), qui sert de modèle.
 
-- **Montant** : double-clic (ou Entrée sur la cellule sélectionnée) → champ ; Entrée enregistre, Échap annule, Tab enregistre et passe à la cellule suivante. Saisie à la française (« 1 240,50 »). Les initiales de l'utilisateur sont enregistrées automatiquement avec la valeur.
-- **Pastille de statut** : simple clic → petite palette des pastilles (couleurs seules, nom au survol) ; un clic sur une couleur enregistre.
-- Enregistrement immédiat en POST (jeton CSRF), réponse JSON. Indication « enregistrement… », puis « enregistré » discret sur la cellule ; message clair en cas d'erreur, la valeur précédente est rétablie.
-- Conflit : si la valeur a changé entre l'affichage et l'enregistrement (version), refus avec message, sans écraser.
-- Refus pour un client archivé hors de son année, et pour tout utilisateur non autorisé.
-- Chaque modification est inscrite dans le journal d'audit.
-- Aucune ligne n'est créée en base avant un enregistrement.
+**Fichiers**
+- Navigateur : `dossiers/static/js/cellule.js`. Générique : aucune règle métier, tout vient des attributs `data-` (modèle complet en tête du fichier et dans `tva/gestion/ca3m.html`).
+- Serveur : `dossiers/cellule.py` (lecture du JSON, montants en euros entiers, conflit, création, initiales, audit) + un point d'entrée par page, qui vérifie ce qui lui est propre (ex. `tva_ca3m_cellule` : inscription au module, mois, statuts permis).
+- Styles : `theme.css` § 18 (`.cell-edit`, `.cell-content`, `.cell-montant`, `.cell-dot`, `.cell-ini`, `.cell-input`, `.cell-palette`, `.cell-palette-choix`, `.cell-annonce`, états `.is-saving`, `.is-saved`, `.is-error`). Exemples sur la planche du thème.
+
+**HTML d'une cellule**
+```html
+<td class="cell-edit" data-cell data-url="{% url 'tva_ca3m_cellule' %}" data-ligne="{{ tca.pk }}" data-colonne="janvier">
+  <span class="cell-content">
+    <span class="cell-montant num" data-cell-montant data-valeur="1240" tabindex="0" title="…"><span data-cell-texte>1 240</span></span>
+    <button type="button" class="dot cell-dot accepte" data-cell-statut data-valeur="VERT_FONCE" data-classe="accepte"
+            data-palette="palette-tva" data-prefixe="Statut de janvier" title="Accepté" aria-label="Statut de janvier : Accepté"></button>
+    <span class="cell-ini" data-cell-initiales>MD</span>
+  </span>
+</td>
+```
+La palette est un modèle caché dans la page (`<div class="cell-palette" id="palette-tva" hidden>` avec un `<button class="cell-palette-choix" data-valeur data-classe title aria-label>` par couleur), recopié dans la cellule à l'ouverture. Le message de la dernière saisie s'affiche dans `<p class="cell-annonce" data-cell-annonce role="status">` en tête de carte. Une cellule en lecture seule (client archivé) n'a ni `data-cell`, ni `tabindex`, ni bouton.
+
+**Comportement**
+- **Montant** : double-clic, Entrée (ou F2), ou un chiffre tapé → champ. Entrée enregistre, Échap annule, Tab enregistre et passe à la cellule suivante (Maj+Tab : précédente), un clic ailleurs enregistre. Flèches : se déplacer entre les montants. Une cellule atteinte au clavier n'est jamais laissée sous les colonnes fixes.
+- **Montants de la TVA et de la fiscalité : euros entiers.** Accepté : « 1 240 », « 1240 », « 1 240 € », « -350 » ; vide = effacé. Toute décimale est refusée sans arrondi (« Montant en euros entiers »). Affichage « 1 240 » (un ancien montant à centimes s'affiche « 1 240,50 »).
+- **Pastille** : clic (ou Entrée) → palette des couleurs seules, nom au survol (`title`) et pour les lecteurs d'écran (`aria-label`) ; flèches pour choisir, Entrée ou clic pour enregistrer, Échap pour fermer.
+- Envoi immédiat en POST, JSON `{ligne, colonne, champ, valeur, avant}`, jeton CSRF dans l'en-tête `X-CSRFToken`. Pendant l'envoi : cellule estompée (`.is-saving`) ; puis fond vert pâle qui s'efface (`.is-saved`) et « Enregistré. » ; en cas d'erreur : fond rouge pâle (`.is-error`), message lisible dans l'annonce et au survol, **valeur précédente rétablie**.
+- **Conflit** : « avant » est la valeur affichée par la page. Si la base a changé depuis (autre onglet, collègue), refus 409 « modifiée par quelqu'un d'autre… Rechargez la page », sans rien écraser. Pas de champ de version en base.
+- Les **initiales** de l'utilisateur (`initiales(user)`, comme la barre du haut) sont enregistrées avec la valeur.
+- Refus : client archivé (lecture seule, comme partout), utilisateur hors cabinet, client non inscrit au module de l'année, valeur ou colonne inconnue.
+- Chaque modification est inscrite dans le journal d'audit : « TVA CA3M 2026, janvier, montant : 1 000 → 2 500 », avec l'ancienne et la nouvelle valeur dans les données.
+- Aucune ligne n'est créée en base avant un enregistrement ; seule la cellule modifiée est écrite (les autres mois ne sont pas touchés).
 - Une page de détail n'est gardée que si la déclaration a des champs qui ne tiennent pas dans le tableau (acomptes, N-1…), accessible depuis le nom du client.
 
 ## 7. Décisions par page (pour la phase 4)
 
-- **TVA (CA3M, CA3T, CA12)** : 1re colonne = statut du suivi comptable ; colonnes fixes : statut, Resp., N°, Client, Échéance. Cellules blanches : montant + pastille + initiales. Pas de colonne Total. Tri : **jour d'échéance, puis ordre alphabétique**. Indicateurs simples (clients, acceptées du mois, attente client, à faire du mois). Cellule modifiable.
+- **TVA (CA3M, CA3T, CA12)** : 1re colonne = statut du suivi comptable ; colonnes fixes : statut, Resp., N°, Client, Échéance. Cellules blanches : montant + pastille + initiales. Pas de colonne Total. Tri : **jour d'échéance, puis ordre alphabétique** (sans échéance en dernier). Indicateurs simples (clients, acceptées du mois, attente client, à faire du mois). Cellule modifiable. **CA3M fait (4.1b), modèle pour les autres** :
+  - colonnes fixes 44 / 56 / 64 / 230 / 90 px ; colonne du mois en cours seulement pour l'année en cours ; clients archivés affichés, grisés, badge « Archivé » à la place de l'échéance, lecture seule ;
+  - indicateurs, **clients archivés exclus** : nombre de clients ; pour le **dernier mois échu** (mois précédent pour l'année en cours, décembre pour une année passée, aucun en janvier ou pour une année future, « — ») : Acceptées (VERT_FONCE), En attente client (ORANGE + JAUNE), À faire (BLANC, NONE, sans déclaration). Télétransmis, Rejeté et Non concerné ne sont comptés dans aucun ;
+  - filtre en direct (nom ou n°) ; le nom du client mène à la page de saisie (responsable de la déclaration, et saisie mois par mois).
 - **Suivi comptable (liste)** : toutes les colonnes actuelles (N°, Nom, Périodicité, Forme juridique, Date de clôture, Régime TVA, Échéance TVA, MAJ compta, Dernier mois **(mois + année)**, Saisi par, Vérif., Commentaires) ; statut en 1re colonne (icône) ; 4 cartes-filtres : Tous / Terminés / En cours / À faire. Le statut est celui saisi dans la fiche, avec la règle mensuelle (§ 5, Icônes de statut).
 - **Fiche du suivi comptable** : lien « Retour au suivi comptable » ; carte « Informations du client » (lecture) + boutons Notes privées / Fiche client ; carte « Mise à jour comptable » : choix segmenté du statut du mois (À faire / En cours / Terminé, champ `statut` depuis la 4.1a), Date MAJ, Dernier mois saisi, Saisi par, CA actuel, Vérification effectuée, Commentaire (visible par tout le cabinet).
 - **Suivi Clôture** : 1re colonne = icône de statut général ; puis N°, Client, Forme, Date de clôture (fixes) ; puis les 17 colonnes. Pas de colonne « Statut général » en fin de ligne. Cartes-filtres. Palette de couleurs sans libellés. Le libellé de la colonne est « LAB/Maintien ».

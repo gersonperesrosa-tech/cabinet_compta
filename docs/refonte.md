@@ -77,7 +77,8 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
 
 1. **4.1 TVA CA3M**, en deux push :
    - **4.1a** (préparé le 03/12/2026) : statut du suivi comptable à trois valeurs, mensuel (migration `dossiers/0030`), règle commune `dossiers/statut_suivi.py`, remise à zéro supprimée. Les anciennes cases `saisie_en_cours` / `saisie_terminee` restent en base : **à supprimer plus tard**, après vérification en production et accord de Gerson.
-   - **4.1b** : page pilote CA3M au nouveau thème, et construction du composant **cellule modifiable** (`docs/theme.md` § 6). Montants TVA et fiscalité en euros entiers.
+   - **4.1a mis en production et vérifié le 03/12/2026.**
+   - **4.1b** (préparé le 03/12/2026, sans migration) : page pilote CA3M au nouveau thème, composant **cellule modifiable** (`docs/theme.md` § 6), montants TVA et fiscalité en euros entiers, « Rejeté » dans la saisie CA3M. Les autres pages TVA ne changent pas.
 2. **4.2** CA3T, CA12, franchise, exonérés.
 3. **4.3** Suivi comptable (liste + fiche).
 4. **4.4** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.
@@ -144,6 +145,11 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `administration/views.py` : imports répétés et trois fonctions identiques pour vérifier le superutilisateur (`admin_required`, `is_admin`, `is_superadmin`).
 - `CLAUDE.md` cite des fichiers `prompts/*.md` qui ne sont pas dans le dépôt.
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
+
+### Repéré pendant la phase 4.1b
+- **Liste de statuts `partials/statut_options.html`** : elle ne sert plus à la TVA (la saisie CA3M a sa liste, `tva/partials/statut_options_tva.html`, avec « Rejeté ») mais reste utilisée par 8 saisies fiscales : IS, CFE, CVAE, TVS, DES/DEB, URSSAF mensuel et trimestriel, Dividendes. Elle ne propose pas « Rejeté » (ROUGE), alors que les modèles URSSAF et Dividendes l'ont dans leurs choix : un statut « Rejeté » y repasse à « Blanc » si on réenregistre la saisie. À régler en 4.4 (même risque que celui corrigé ici pour CA3M).
+- Saisie CA3M : un montant à centimes (ancien) est effacé si l'on réenregistre la page de saisie (`clean_int`). Décision du 03/12/2026 : euros entiers, la cellule refuse les centimes ; aucun montant à centimes ne peut plus être créé par la page de gestion.
+- `ca3t.html`, `ca12.html` : gardent leur tri au clic et leur recherche ; à reprendre en 4.2 avec `filtres.js` et la cellule.
 
 ### Repéré pendant la phase 2c
 - **Corrigé (push 2)** : Suivi Clôture et Juridique insèraient le texte des cellules comme du HTML (faille : un texte contenant du code s'exécutait chez les collègues, vérifié dans Chromium). Tous les formatteurs Tabulator renvoient désormais un élément rempli par `textContent`.

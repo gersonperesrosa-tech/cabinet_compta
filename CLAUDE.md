@@ -101,6 +101,15 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-03 · Refonte phase 4.1b : page CA3M et cellule modifiable
+- **Cellule modifiable** = un seul composant : `dossiers/static/js/cellule.js` (aucune règle métier, attributs `data-`) + `dossiers/cellule.py` (`enregistrer_cellule`) + un point d'entrée par page qui vérifie ce qui lui est propre. Mode d'emploi : `docs/theme.md` § 6. Une page de gestion à montants n'écrit pas son propre JS de saisie.
+- **Conflit sans champ de version** : la page renvoie la valeur qu'elle affichait (« avant ») ; si la base a changé, refus 409 sans écraser. Seule la cellule modifiée est écrite (`update_fields`).
+- **Montants de la TVA et de la fiscalité : euros entiers.** Les centimes sont refusés, jamais arrondis.
+- Initiales enregistrées automatiquement : `initiales(user)` (comme la barre du haut).
+- Statuts de TVA : codes en base inchangés ; affichage par `dossiers/tva_statuts.py`. BLANC, NONE et toute valeur inconnue = « À faire ».
+- Indicateurs TVA : clients archivés exclus ; mois de référence = dernier mois échu.
+- Chaque point d'entrée de cellule est une action : à ajouter à `cabinet_compta/test_actions_post.py`.
+
 ### 2026-12-03 · Refonte phase 4.1a : statut du suivi comptable mensuel
 - Migration `dossiers/0030` (accord de Gerson) : `SuiviComptable.statut` (a_faire / en_cours / termine) et `statut_mois`. Les cases `saisie_en_cours` / `saisie_terminee` restent en base, **plus lues ni écrites** ; suppression plus tard, après vérification et accord.
 - **Le statut ne vaut que pour le mois où il a été posé** : un statut posé un mois précédent s'affiche « À faire », quelle que soit l'année du suivi (en janvier, on continue parfois l'année précédente). Règle appliquée à la lecture, sans tâche programmée ni bouton.

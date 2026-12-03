@@ -2,6 +2,20 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-03 · Refonte, phase 4.1b (page CA3M et cellule modifiable)
+
+**Migration** : aucune. Le push 4.1a (migration `dossiers/0030`) est en production et vérifié par Gerson.
+
+**Fait** (branche `refonte-phase-4-1`, un commit par point)
+1. **Composant « cellule modifiable »** : `dossiers/static/js/cellule.js` (générique, piloté par `data-`), `dossiers/cellule.py` (lecture du JSON, montants en euros entiers, conflit par la valeur affichée, création à la première saisie, initiales, audit), `theme.css` § 18, planche du thème (section 15). Petits composants communs ajoutés : `.select-inline` (sélecteur d'année), `.field-filtre` et `.table-empty` avec `dossiers/static/js/filtres.js` (filtre de lignes en direct, envoi automatique d'un sélecteur).
+2. **Page de gestion CA3M** au nouveau thème (même URL, même nom de route) : statut du suivi comptable en 1re colonne (`statuts_suivi_comptable`, une requête), colonnes fixes, 12 mois sans Total, mois en cours, clients archivés grisés en lecture seule, tri échéance puis nom, 4 indicateurs, filtre, légende. Requêtes groupées (avant : 2 requêtes par client). Point d'entrée `tva_ca3m_cellule` (POST, JSON, CSRF). Codes et libellés des pastilles : `dossiers/tva_statuts.py`. Saisie CA3M : liste de statuts TVA avec « Rejeté » et « À faire » au lieu de « Blanc ».
+3. Tests : `dossiers/test_tva_ca3m.py` (page, tri, indicateurs, archivés, chaque refus, conflit, deux onglets, formats des montants, création à la première saisie, GET sans écriture, CSRF, initiales, audit, saisie). Action ajoutée à `test_actions_post.py`, page et composant à la garde du thème. 301 tests, tous passés. `makemigrations --check` et `manage.py check` propres.
+4. **Essai réel dans Chrome sans interface** (1366 px, base d'essai jetable, faux clients), 28 vérifications : saisie à la souris et au clavier (double-clic, Entrée, Tab, Échap, flèches, chiffre tapé), centimes refusés et valeur rétablie, palette à la souris et au clavier, conflit entre deux onglets, filtre, largeurs des colonnes fixes, aucune erreur JavaScript. Deux défauts trouvés et corrigés : une cellule atteinte au clavier pouvait rester cachée sous les colonnes fixes ; un clic de souris sur une pastille à moitié cachée tombait à côté.
+
+**À savoir**
+- La liste `partials/statut_options.html` sert aussi à 8 saisies fiscales et n'a pas « Rejeté » : non modifiée ici (voir `docs/refonte.md`, « Repéré pendant la phase 4.1b »).
+- Le bouton « Valider les télétransmissions » garde son comportement (clients archivés compris, comme avant).
+
 ## 2026-12-03 · Refonte, phase 4.1a (statut du suivi comptable)
 
 **Migration** : `dossiers/0030_suivicomptable_statut` (validée par Gerson). Ajoute `SuiviComptable.statut` (a_faire / en_cours / termine, défaut a_faire) et `statut_mois` (1er jour du mois où le statut a été posé). Reprise figée : case « terminée » → termine, sinon « en cours » → en_cours, sinon a_faire ; `statut_mois` = 01/12/2026 pour les statuts repris. Les anciennes cases `saisie_en_cours` / `saisie_terminee` restent en base, plus lues ni écrites.
