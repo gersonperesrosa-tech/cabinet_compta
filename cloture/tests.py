@@ -53,6 +53,15 @@ class TableauExperimentalClotureTests(TestCase):
         self.assertFalse(ClotureExperimentaleLigne.objects.exists())
         self.assertFalse(ClotureExperimentaleCellule.objects.exists())
 
+    def test_renomme_en_suivi_cloture(self):
+        response = self.client.get(self.page_url, {"annee": 2026})
+        self.assertContains(response, "<h1 class=\"mb-1\">Suivi Clôture</h1>", html=False)
+        self.assertContains(response, '<span class="sidebar-text">Suivi Clôture</span>')
+        for texte in ("xpérimental", "Espace de test", ">Prêt<"):
+            self.assertNotContains(response, texte)
+        line = ClotureExperimentaleLigne(cloture=self.cloture, client=self.included_client)
+        self.assertEqual(str(line), f"Suivi Clôture — {self.included_client} (2026)")
+
     def test_saved_line_of_a_removed_client_is_still_shown(self):
         self._save()
         self.cloture.clients.clear()

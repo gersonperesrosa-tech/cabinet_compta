@@ -25,9 +25,8 @@ class ClotureAnnee(models.Model):
         return str(self.annee)
 
 
-# Les modèles ci-dessous sont volontairement indépendants des modules de
-# clôture existants. Ils constituent le stockage de la maquette "tableau
-# expérimental" et peuvent donc évoluer sans modifier les écrans actuels.
+# Stockage des tableaux « Suivi Clôture » et « Juridique » (anciennement
+# « tableau expérimental » : les noms de modèles et de tables sont gardés).
 class ClotureExperimentaleLigne(models.Model):
     STATUT_NON_COMMENCE = "non_commence"
     STATUT_EN_COURS = "en_cours"
@@ -85,7 +84,7 @@ class ClotureExperimentaleLigne(models.Model):
         ordering = ("client__nom",)
 
     def __str__(self):
-        return f"Expérimental — {self.client} ({self.cloture.annee})"
+        return f"{self.get_tableau_display()} — {self.client} ({self.cloture.annee})"
 
 
 class ClotureExperimentaleCellule(models.Model):

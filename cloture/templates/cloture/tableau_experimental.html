@@ -5,11 +5,9 @@
 
 <section class="section cloture-experimentale">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-            <h1 class="mb-1">{{ titre }}</h1>
-            <p class="text-muted mb-0">Espace de test indépendant : aucune donnée des clôtures existantes n’est modifiée.</p>
-        </div>
-        <span id="save-indicator" class="badge text-bg-secondary" role="status" aria-live="polite">Prêt</span>
+        <h1 class="mb-1">{{ titre }}</h1>
+        {# Indicateur d'enregistrement : masqué tant qu'aucune sauvegarde n'a eu lieu #}
+        <span id="save-indicator" class="badge text-bg-secondary d-none" role="status" aria-live="polite"></span>
     </div>
 
     <div class="card shadow-sm">
@@ -161,7 +159,7 @@
     }
     function setIndicator(message, kind) {
         indicator.textContent = message;
-        indicator.className = `badge text-bg-${kind}`;
+        indicator.className = `badge text-bg-${kind}`;  // retire aussi d-none
     }
     function setCellColor(cell, color) {
         const element = cell.getElement();
@@ -263,7 +261,7 @@
                 });
             }
             setIndicator(error.message || "Erreur de sauvegarde", "danger");
-            console.error("Sauvegarde du tableau expérimental", error);
+            console.error(`Sauvegarde du tableau ${tableauCode}`, error);
         });
         saveQueues.set(rowId, next);
     }
@@ -293,7 +291,7 @@
             // The selected CellComponent remains available when the user then
             // clicks a palette button outside the table.
             selectCell(cell);
-            console.debug("Tableau expérimental : cellule sélectionnée", {
+            console.debug("Tableau : cellule sélectionnée", {
                 rowId: cell.getRow().getIndex(), field: cell.getField(),
             });
         }
@@ -301,7 +299,7 @@
     table.on("cellEdited", cell => {
         const field = cell.getField();
         const data = cell.getRow().getData();
-        console.debug("Tableau expérimental : édition validée", {rowId: data.client_id, field});
+        console.debug("Tableau : édition validée",{rowId: data.client_id, field});
         saveCell(cell, {
             column: field,
             text: data[field] || "",
@@ -338,7 +336,7 @@
         // Render immediately. The later reformat reads the same color from the
         // row data, so the visual state does not depend on the server latency.
         setCellColor(selectedCell, color);
-        console.debug("Tableau expérimental : couleur appliquée", {
+        console.debug("Tableau : couleur appliquée", {
             rowId: data.client_id, column, color,
         });
         row.update({colors}).then(() => {

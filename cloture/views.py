@@ -81,7 +81,7 @@ EXPERIMENTAL_COLORS = set(EXPERIMENTAL_COLOR_ORDER)
 # seuls le titre, l'adresse et les colonnes changent.
 TABLEAUX = {
     ClotureExperimentaleLigne.TABLEAU_CLOTURE: {
-        "titre": "Clôture — Tableau expérimental",
+        "titre": "Suivi Clôture",
         "url_name": "tableau_experimental_cloture",
         "colonnes": EXPERIMENTAL_COLUMNS,
     },
@@ -716,7 +716,7 @@ def gestion_globale_cloture(request):
 
 
 # ----------------------------------------------------
-#   Tableau expérimental (stockage totalement séparé)
+#   Suivi Clôture et Juridique (anciennement « tableau expérimental »)
 # ----------------------------------------------------
 
 def _lignes_du_tableau(cloture, tableau):
