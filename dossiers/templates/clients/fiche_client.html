@@ -17,6 +17,9 @@
                 <!-- BADGE ARCHIVAGE -->
                 {% if client.archive %}
                     <span class="badge bg-secondary ms-3">Archivé</span>
+                    {% if client.date_archivage %}
+                        <small class="text-muted fw-normal ms-2">Archivé le {{ client.date_archivage|date:"d/m/Y" }}</small>
+                    {% endif %}
                 {% endif %}
             </h3>
         </div>

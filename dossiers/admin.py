@@ -32,6 +32,9 @@ class ClientAdmin(admin.ModelAdmin):
 
     ordering = ("numero",)
 
+    # Remplie automatiquement à l'archivage (Client.save)
+    readonly_fields = ("date_archivage",)
+
     # Organisation du formulaire
     fieldsets = (
         ("Informations générales", {
@@ -40,6 +43,7 @@ class ClientAdmin(admin.ModelAdmin):
                 "nom",
                 "forme_juridique",
                 "archive",
+                "date_archivage",
             )
         }),
         ("Fiscalité", {

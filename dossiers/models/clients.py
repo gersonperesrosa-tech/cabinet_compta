@@ -2,6 +2,7 @@
 
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
 
 
 class Client(models.Model):
@@ -76,6 +77,9 @@ class Client(models.Model):
 
     commentaires = models.TextField(blank=True)
     archive = models.BooleanField(default=False)
+    # Rempli par save() : date du jour à l'archivage, vidé à la restauration.
+    # Jamais saisi (editable=False) ; affiché sur la fiche d'un client archivé.
+    date_archivage = models.DateField(null=True, blank=True, editable=False)
 
     # --- Modules activés ---
     module_saisie = models.BooleanField(default=False, verbose_name="Saisie comptable")
@@ -94,3 +98,28 @@ class Client(models.Model):
 
     def __str__(self):
         return f"{self.numero} - {self.nom}"
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        # Un enregistrement partiel qui ne touche pas « archive » (ex. le
+        # middleware qui coupe module_paie) ne change pas la date.
+        if update_fields is None or "archive" in update_fields:
+            if not self.archive:
+                self.date_archivage = None
+            else:
+                deja_archive = (
+                    self.pk is not None
+                    and Client.objects.filter(pk=self.pk, archive=True).exists()
+                )
+                if not deja_archive:
+                    self.date_archivage = timezone.localdate()
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "date_archivage"}
+        super().save(*args, **kwargs)
+
+    def visible_en_cloture(self, annee):
+        """Règle du cabinet : un client archivé reste visible dans les tableaux
+        de clôture jusqu'à l'année de son archivage incluse."""
+        if not self.archive or self.date_archivage is None:
+            return True
+        return self.date_archivage.year >= int(annee)

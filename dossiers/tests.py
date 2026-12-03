@@ -1,11 +1,14 @@
 import re
+from datetime import date
 
 from django.db import connection
+from django.utils import timezone
 from django.db.migrations.executor import MigrationExecutor
 from django.contrib.auth.models import User
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
+from dossiers.forms import ClientForm
 from dossiers.models import (
     AnneeFiscale, AuditLog, CFEDeclaration, Client, ClientModuleFiscal, CVAEDeclaration,
     ISDeclaration, ModuleFiscal, SuiviComptable, TVAAnnee, TVAClientAnnee, TVAModule,
@@ -90,6 +93,90 @@ class MasquageAncienJournalTests(TransactionTestCase):
         migrer(APRES)
         migrer(AVANT)
         self.assertEqual(lire(ligne)["metadata"], {"POST": {"password": ["***"]}})
+
+
+class MigrationDateArchivageTests(TransactionTestCase):
+    """dossiers/0029 : date conventionnelle pour les clients déjà archivés."""
+
+    AVANT = ("dossiers", "0028_supprimer_modeles_vides")
+    APRES = ("dossiers", "0029_client_date_archivage")
+
+    def setUp(self):
+        migrer(self.AVANT)
+        self.addCleanup(revenir_a_la_derniere)
+
+    def test_seuls_les_clients_archives_recoivent_la_date(self):
+        ancien = MigrationExecutor(connection).loader.project_state([self.AVANT]).apps
+        AncienClient = ancien.get_model("dossiers", "Client")
+        archive = AncienClient.objects.create(nom="Archivé", forme_juridique="SARL", archive=True)
+        actif = AncienClient.objects.create(nom="Actif", forme_juridique="SAS")
+
+        migrer(self.APRES)
+
+        dates = dict(Client.objects.values_list("pk", "date_archivage"))
+        self.assertEqual(dates, {archive.pk: date(2026, 12, 3), actif.pk: None})
+        self.assertEqual(
+            list(Client.objects.order_by("pk").values_list("nom", "archive")),
+            [("Archivé", True), ("Actif", False)],
+        )
+
+
+class DateArchivageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user("staff", password="x", is_staff=True)
+
+    def setUp(self):
+        self.client.force_login(self.staff)
+        self.fiche = Client.objects.create(nom="Alpha", forme_juridique="SARL")
+
+    def test_nouveau_client_sans_date(self):
+        self.assertIsNone(self.fiche.date_archivage)
+
+    def test_archivage_depuis_la_fiche_puis_restauration(self):
+        url = reverse("fiche_client", args=[self.fiche.pk])
+        self.client.post(url, {"nom": "Alpha", "forme_juridique": "SARL", "archive": "on"})
+        self.fiche.refresh_from_db()
+        self.assertTrue(self.fiche.archive)
+        self.assertEqual(self.fiche.date_archivage, timezone.localdate())
+
+        page = self.client.get(url)
+        self.assertContains(page, f"Archivé le {timezone.localdate():%d/%m/%Y}")
+        self.assertNotContains(page, 'name="date_archivage"')
+
+        self.client.post(reverse("restaurer_client", args=[self.fiche.pk]))
+        self.fiche.refresh_from_db()
+        self.assertEqual((self.fiche.archive, self.fiche.date_archivage), (False, None))
+        self.assertNotContains(self.client.get(url), "Archivé le")
+
+    def test_la_date_ne_change_pas_tant_que_le_client_reste_archive(self):
+        self.fiche.archive = True
+        self.fiche.save()
+        Client.objects.filter(pk=self.fiche.pk).update(date_archivage=date(2025, 6, 1))
+        self.fiche.refresh_from_db()
+        self.fiche.commentaires = "modifié"
+        self.fiche.save()
+        self.fiche.module_paie = False
+        self.fiche.save(update_fields=["module_paie"])
+        self.fiche.refresh_from_db()
+        self.assertEqual(self.fiche.date_archivage, date(2025, 6, 1))
+
+    def test_archivage_par_enregistrement_partiel(self):
+        self.fiche.archive = True
+        self.fiche.save(update_fields=["archive"])
+        self.fiche.refresh_from_db()
+        self.assertEqual(self.fiche.date_archivage, timezone.localdate())
+
+    def test_date_absente_des_formulaires_de_saisie(self):
+        self.assertNotIn("date_archivage", ClientForm().fields)
+        self.assertNotContains(self.client.get(reverse("ajouter_client")), "date_archivage")
+
+    def test_visible_en_cloture_jusqu_a_l_annee_d_archivage(self):
+        self.assertTrue(self.fiche.visible_en_cloture(2030))
+        self.fiche.archive, self.fiche.date_archivage = True, date(2026, 5, 1)
+        self.assertTrue(self.fiche.visible_en_cloture(2025))
+        self.assertTrue(self.fiche.visible_en_cloture("2026"))
+        self.assertFalse(self.fiche.visible_en_cloture(2027))
 
 
 class FicheClientTests(TestCase):
