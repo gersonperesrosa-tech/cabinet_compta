@@ -88,7 +88,10 @@ Le **rouge du logo (#E4003A) n'apparaît que dans le logo**. Il n'est jamais uti
 
   Le menu est défini **une seule fois**, dans `cabinet_compta/menu.py` (sections, groupes, liens, droits lus dans `acces.py`).
 - **Barre du haut** : blanche, bordure basse `--line`, 68 px. Recherche client (40 px, fond `#F8FAFC`), puis à droite Notes, Tâches (avec compteur marine), utilisateur (initiales dans un rond `--marine-soft` + nom + rôle), déconnexion (icône).
-- **Contenu** : padding 28 px, espacement vertical 20 px, largeur max 1480 px (1180 px pour une page de formulaire).
+- **Contenu** : padding 28 px, espacement vertical 20 px.
+- **Deux largeurs**, choisies par le bloc `largeur` du layout, jamais par un style dans la page :
+  - page de **liste ou de gestion** (bloc vide, cas par défaut) : **aucune largeur maximale** ; le contenu occupe toute la largeur disponible et s'élargit quand le menu est replié ;
+  - page de **formulaire** (`{% block largeur %}is-form{% endblock %}`) : largeur maximale **1180 px** (`--content-max-form`).
 - **En-tête de page** : à gauche surtitre + titre ; à droite les actions et les sélecteurs (année, période). Le lien de retour, s'il existe, est au-dessus.
 - **Lien de retour** : « ‹ Retour à … », 13/700 marine, au-dessus du titre. Il **nomme sa destination et mène à la page parente** (URL explicite), jamais à « la page précédente » de l'historique.
 - Portails client et partenaire : même thème et même barre du haut, menu latéral réduit à leurs pages.

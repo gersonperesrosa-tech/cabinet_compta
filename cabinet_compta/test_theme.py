@@ -45,6 +45,11 @@ class ThemeCssTests(SimpleTestCase):
         self.assertNotIn("@import", self.css)
         self.assertIn("font-display: swap", self.css)
 
+    def test_largeur_maximale_pour_les_formulaires_seulement(self):
+        blocs = dict(re.findall(r"(?m)^(\.content(?:\.is-form)?)\s*\{(.*?)\}", self.css, flags=re.S))
+        self.assertNotIn("max-width", blocs[".content"])
+        self.assertIn("max-width: var(--content-max-form)", blocs[".content.is-form"])
+
     def test_aucun_mode_sombre(self):
         self.assertNotIn("prefers-color-scheme", self.css)
 

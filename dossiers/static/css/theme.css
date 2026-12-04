@@ -117,7 +117,6 @@
   --topbar-h: 68px;
   --content-pad: 28px;
   --content-gap: 20px;
-  --content-max: 1480px;
   --content-max-form: 1180px;
   --radius-card: 14px;
   --radius-btn: 10px;
@@ -593,9 +592,10 @@ body.theme {
   flex-direction: column;
   gap: var(--content-gap);
   width: 100%;
-  max-width: var(--content-max);
   padding: var(--content-pad);
 }
+
+/* Listes et gestion : toute la largeur. Seuls les formulaires sont bornés. */
 
 .content.is-form {
   max-width: var(--content-max-form);
