@@ -219,7 +219,7 @@
                         <span class="row">
                             <span class="dot {{ c.pastille }}" role="img" aria-label="{{ c.pastille_libelle }}" title="{{ c.pastille_libelle }}"></span>
                             {% if c.montant %}<span class="num">{{ c.montant }}</span>{% endif %}
-                            {% if c.initiales %}<span class="muted">{{ c.initiales }}</span>{% endif %}
+                            {% if c.initiales %}<span class="cell-ini">{{ c.initiales }}</span>{% endif %}
                         </span>
                     </td>
                     {% endfor %}
@@ -328,7 +328,7 @@
                     <td class="cell-edit is-saving"><span class="cell-content"><span class="cell-montant num">980</span><span class="dot envoye cell-dot"></span><span class="cell-ini">JB</span></span></td>
                     <td class="cell-edit is-saved"><span class="cell-content"><span class="cell-montant num">3 105</span><span class="dot teletransmis cell-dot"></span><span class="cell-ini">MD</span></span></td>
                     <td class="cell-edit is-error" title="Montant en euros entiers"><span class="cell-content"><span class="cell-montant num">412</span><span class="dot a-envoyer cell-dot"></span><span class="cell-ini">SL</span></span></td>
-                    <td class="cell-edit"><span class="cell-content"><span class="cell-montant num"><input class="cell-input" type="text" value="1 240,50" aria-label="Exemple de saisie"></span><span class="dot cell-dot"></span><span class="cell-ini"></span></span></td>
+                    <td class="cell-edit"><span class="cell-content"><span class="cell-montant num"><input class="cell-input" type="text" value="1 240" aria-label="Exemple de saisie"></span><span class="dot cell-dot"></span><span class="cell-ini"></span></span></td>
                     <td class="cell-edit">
                         <div class="cell-palette" role="group" aria-label="Exemple de palette">
                             {% for classe, libelle in pastilles %}

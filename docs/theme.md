@@ -22,12 +22,15 @@ Maquette de référence (Claude Design) : planche « Composants » et pages Suiv
 | Surtitre (au-dessus du titre) | 11 px | 700 | MAJUSCULES, letter-spacing .08em, `--muted` |
 | Titre de carte | 16 px | 800 | |
 | Texte courant | 13 px | 500 | |
-| Tableaux | 12 à 13 px | 500 à 700 | en-têtes 11 px / 700 / `--muted` |
+| Tableaux : texte et montants | 12,5 px | 500 (pas de gras) | `--table-font-size`, `--table-weight` |
+| Tableaux : nom du client | 12,5 px | 600 | seul texte appuyé de la ligne, `--table-name-weight` (classe `.strong`) |
+| Tableaux : initiales | 11 px | 500, italique | `--muted`, `--table-ini-size` (classe `.cell-ini`) |
+| Tableaux : en-têtes | 11 px | 700 | `--muted` |
 | Libellé de champ | 12 px | 600 | `--muted` |
 | Grand chiffre d'indicateur | 24 à 26 px | 800 | |
 | Badge, étiquette | 10 à 11 px | 700 à 800 | |
 
-Montants : `font-variant-numeric: tabular-nums` (classe `.num`) ; format français (`1 240,50 €`) ; toujours avec les centimes dans les totaux et les indicateurs.
+Montants : `font-variant-numeric: tabular-nums` (classe `.num`) ; format français (`1 240,50 €`) ; toujours avec les centimes dans les totaux et les indicateurs. Exception : **TVA et fiscalité, euros entiers** (`1 000`).
 
 ## 2. Couleurs (variables CSS)
 
@@ -140,6 +143,7 @@ Vide `#FFFFFF` ; Gris `#E6EAF0` / `#4A5568` ; Jaune `#FBEFC4` / `#6B4E00` ; Oran
 
 ### Tableau — `.table`
 - En-tête : fond `--head`, 11/700 `--muted`, bordure basse `--line`.
+- Texte : voir § 1 ; tailles et graisses sont des variables de la section 2 de `theme.css`, à ajuster à cet endroit seulement.
 - Lignes : séparateur `--line-soft`, survol `--hover` sur toute la ligne.
 - Client archivé : texte `--faint` + badge neutre « Archivé ».
 - Colonne du mois en cours : en-tête `--marine-soft` 800 marine, cellules `--current-col`.

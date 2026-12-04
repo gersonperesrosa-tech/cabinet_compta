@@ -257,11 +257,11 @@ def _lignes_de_demonstration(mois_courant):
         for m in range(12):
             if m < mois_courant:
                 pastille = PASTILLES[4] if (m + i) % 5 else PASTILLES[3]
-                montant = f"{(i + 1) * 1000 + m * 137:,}".replace(",", " ") + ",50"
+                montant = f"{(i + 1) * 1000 + m * 137:,}".replace(",", " ")
                 initiales = resp
             elif m == mois_courant:
                 pastille = PASTILLES[(i + 1) % 4]
-                montant = "" if i == 2 else f"{(i + 2) * 640:,}".replace(",", " ") + ",00"
+                montant = "" if i == 2 else f"{(i + 2) * 640:,}".replace(",", " ")
                 initiales = "" if i == 2 else resp
             else:
                 pastille, montant, initiales = PASTILLES[0], "", ""

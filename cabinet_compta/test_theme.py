@@ -50,6 +50,13 @@ class ThemeCssTests(SimpleTestCase):
         self.assertNotIn("max-width", blocs[".content"])
         self.assertIn("max-width: var(--content-max-form)", blocs[".content.is-form"])
 
+    def test_texte_des_tableaux_par_les_variables(self):
+        for variable, valeur in (("--table-font-size", "12.5px"), ("--table-weight", "500"),
+                                 ("--table-name-weight", "600"), ("--table-ini-size", "11px")):
+            self.assertIn(f"{variable}: {valeur};", self.css)
+        self.assertRegex(self.css, r"\.table \.strong \{\s*font-weight: var\(--table-name-weight\)")
+        self.assertRegex(self.css, r"\.cell-ini \{[^}]*font-style: italic")
+
     def test_aucun_mode_sombre(self):
         self.assertNotIn("prefers-color-scheme", self.css)
 
@@ -317,6 +324,12 @@ class PageThemeTests(TestCase):
                        "field-amount", "seg", "notice ok", "cell-edit is-error",
                        "cell-palette-choix", "cell-input", "select-inline", "field-filtre"):
             self.assertIn(classe, html)
+
+    def test_montants_de_demonstration_en_euros_entiers(self):
+        self.client.force_login(self.superuser)
+        html = self.client.get(reverse("admin_theme")).content.decode()
+        tableaux = "".join(re.findall(r"<table.*?</table>", html, flags=re.S))
+        self.assertNotRegex(tableaux, r"\d,\d{2}")
 
     def test_refusee_au_personnel_du_cabinet(self):
         self.client.force_login(self.staff)

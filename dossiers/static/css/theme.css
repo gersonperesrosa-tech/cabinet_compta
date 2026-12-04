@@ -111,6 +111,12 @@
   --cc-gris-bg: #E6EAF0;        --cc-gris-fg: #4A5568;
   --cc-vert-clair-bg: #D3ECDC;  --cc-vert-clair-fg: #1C5532;
 
+  /* --- Tableaux (docs/theme.md § 5) : à ajuster ici seulement --- */
+  --table-font-size: 12.5px;
+  --table-weight: 500;             /* montants et autres textes : pas de gras */
+  --table-name-weight: 600;        /* nom du client : seul texte appuyé */
+  --table-ini-size: 11px;          /* initiales, en italique et --muted */
+
   /* --- Dimensions --- */
   --sidebar-w: 240px;
   --sidebar-w-replie: 68px;
@@ -1086,7 +1092,7 @@ body.theme {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: var(--table-font-size);
 }
 
 .table th {
@@ -1103,7 +1109,7 @@ body.theme {
 .table td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--line-soft);
-  font-weight: 500;
+  font-weight: var(--table-weight);
   color: var(--text-2);
 }
 
@@ -1130,8 +1136,9 @@ body.theme {
   white-space: nowrap;
 }
 
+/* Nom du client */
 .table .strong {
-  font-weight: 700;
+  font-weight: var(--table-name-weight);
   color: var(--text);
 }
 
@@ -1411,7 +1418,7 @@ body.theme {
   min-height: 24px;
   padding: 2px 5px;
   border-radius: 6px;
-  font-weight: 600;
+  font-weight: var(--table-weight);
   line-height: 20px;
   text-align: right;
   color: var(--text);
@@ -1451,8 +1458,9 @@ button.cell-dot:hover {
 
 .cell-ini {
   min-width: 18px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--table-ini-size);
+  font-style: italic;
+  font-weight: var(--table-weight);
   color: var(--muted);
 }
 
@@ -1467,8 +1475,8 @@ button.cell-dot:hover {
   background: var(--card);
   box-shadow: var(--marine-ring);
   font-family: var(--font);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--table-font-size);
+  font-weight: var(--table-weight);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--text);
