@@ -101,6 +101,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-04 · Refonte phase 4.2c : Franchise et exonérés, TVA terminée
+- **Une seule page** « Franchise et exonérés » (`tva_gestion_fr_exo`), purement informative. `tva/gestion/fr/` et `exo/` redirigent (301, `?annee=` gardé).
+- **Des pages purement informatives proches peuvent être regroupées sur une seule page.**
+- CA actuel : arrondi à l'euro **à l'affichage seulement** (0,50 vers le haut, `ROUND_HALF_UP`), base inchangée.
+- Composants communs ajoutés : `.grid-cartes`, `.col-souple` ; un champ de filtre peut viser plusieurs tableaux.
+- Suite : **4.3 Fiscal et URSSAF**.
+
 ### 2026-12-04 · Refonte phase 4.2b : TVA CA3T et CA12, gabarit commun
 - Migration `dossiers/0031` (accord de Gerson) : 7 `AddField` d'initiales sur `TVADeclaration` (`user_t1` à `user_t4`, `user_acompte_1`, `user_acompte_2`, `user_solde`). Aucune donnée modifiée.
 - **CA3M, CA3T, CA12 = une seule construction et un seul gabarit** : régime décrit dans `REGIMES_TVA` (`dossiers/views/tva_gestion.py`), page par `_page_gestion`, affichage `tva/gestion/gestion.html` + `_cellule.html`. Ne jamais recopier une page de régime : ajouter une entrée. La CA3M est rendue à l'identique (HTML et capture comparés).

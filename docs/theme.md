@@ -84,7 +84,7 @@ Le **rouge du logo (#E4003A) n'apparaît que dans le logo**. Il n'est jamais uti
   | (sans titre) | Tableau de bord |
   | COMPTABILITÉ | Suivi comptable |
   | CLIENTS | Clients, Archives |
-  | FISCAL | **Déclarations TVA** (CA3 mensuelle, CA3 trimestrielle, CA12, Franchise, Exonérés) ; **Fiscalité** (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, Dossier permanent) ; **URSSAF** (Mensuel, Trimestriel) |
+  | FISCAL | **Déclarations TVA** (CA3 mensuelle, CA3 trimestrielle, CA12, Franchise et exonérés) ; **Fiscalité** (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, Dossier permanent) ; **URSSAF** (Mensuel, Trimestriel) |
   | SOCIAL | **Paie** (Clients paie, Gestion de la paie) ; **Facturation** (Gestion, Saisie, Configurations) |
   | CLÔTURE | Suivi Clôture, Juridique |
   | GESTION | **Gestion annuelle** (Modules TVA, Modules fiscaux, Inscriptions clôture) ; Administration (superutilisateur) |
@@ -103,6 +103,9 @@ Le **rouge du logo (#E4003A) n'apparaît que dans le logo**. Il n'est jamais uti
 
 ### Carte — `.card`
 Blanche, bordure 1 px `--line`, coins 14 px, sans ombre. `.card-pad` : padding 22 px. `.card-head` : barre d'outils en tête de carte (padding 12-14 px 16 px, séparateur `--line-soft`). `.card-foot` : pied de carte (texte 12 px `--muted`).
+
+### Cartes côte à côte — `.grid-cartes`
+Deux cartes en deux colonnes, **alignées en haut, chacune sa hauteur** ; quand la largeur ne permet plus deux colonnes de 460 px, elles passent l'une sous l'autre. (`.grid-2`, lui, garde toujours deux colonnes de même hauteur.)
 
 ### Boutons — `.btn`
 40 px de haut, padding 0 16 px, coins 10 px, 13/700.
@@ -150,12 +153,16 @@ Vide `#FFFFFF` ; Gris `#E6EAF0` / `#4A5568` ; Jaune `#FBEFC4` / `#6B4E00` ; Oran
 - **Colonnes fixes** (identification) : `position: sticky`, fond opaque, **largeur imposée** (width = min-width = max-width, box-sizing border-box, texte coupé par « … »), `left` = somme exacte des largeurs précédentes, bordure droite `--line` sur la dernière. Aucun espace entre colonnes fixes : rien ne doit transparaître au défilement.
 - Le tableau défile horizontalement dans sa carte (`overflow-x: auto`), jamais la page.
 
+### Colonne souple — `.col-souple`
+La colonne (en-tête et cellules) prend la place restante et son texte est coupé par « … » (texte complet dans `title`) : pour un tableau dans une carte étroite. Un badge qui doit rester visible à côté d'un nom coupé : `<span class="nom-badge"><span class="nom-badge-nom">Nom</span><span class="badge neutral">Archivé</span></span>`.
+
 ### Champs — `.field`
 Libellé au-dessus (12/600 muted), champ 40 px, bordure `--field-line`, coins 8 px, 13/500. Focus : bordure marine + `--marine-ring`. Montant : aligné à droite, unité « € » dans le champ. Case à cocher : 18 px, `accent-color` marine.
 
 ### Sélecteur compact, filtre de tableau — `.select-inline`, `.field-filtre`, `.table-empty`
 - `.select-inline` : liste déroulante de 40 px pour l'en-tête de page (année, période), texte marine 13/700. Avec `data-envoi-auto`, elle envoie son formulaire dès qu'on change la valeur.
 - `.field.field-filtre` (320 px) en tête de carte : `<input class="field-input" data-filtre-lignes="id-du-tableau">` filtre en direct les lignes `<tr data-recherche="nom n°">`, sans accents ni majuscules. `<p class="table-empty" data-filtre-vide="id-du-tableau" hidden>` s'affiche quand rien ne correspond.
+- **Un champ pour plusieurs tableaux** : identifiants séparés par des espaces (`data-filtre-lignes="tableau-fr tableau-exo"`) ; chaque tableau garde son propre message `data-filtre-vide`.
 - Comportement : `dossiers/static/js/filtres.js`, à charger dans le bloc `scripts`.
 
 ### Choix segmenté — `.seg`
@@ -238,6 +245,8 @@ La palette est un modèle caché dans la page (`<div class="cell-palette" id="pa
 
 ## 7. Décisions par page (pour la phase 4)
 
+- **Pages informatives** : des pages purement informatives et proches (rien n'y est saisi) peuvent être regroupées sur une seule page.
+- **Franchise et exonérés (4.2c)** : une seule page (`tva_gestion_fr_exo`), ni indicateurs ni bouton, sélecteur d'année, un filtre commun aux deux listes. Deux cartes `.grid-cartes` : Franchise (statut du suivi comptable, N°, Client, CA actuel) et Exonérés (statut, N°, Client), titre avec le nombre de clients (archivés compris). Tri par nom. CA actuel de l'année affichée en euros entiers, **arrondi à l'affichage seulement, 0,50 vers le haut** (page informative : la base garde les centimes) ; vide s'il n'y en a pas. Nom → fiche client ; archivé : grisé, badge, non cliquable. Les anciennes adresses `tva/gestion/fr/` et `exo/` redirigent (301, `?annee=` gardé).
 - **TVA (CA3M, CA3T, CA12)** : 1re colonne = statut du suivi comptable ; colonnes fixes : statut, Resp., N°, Client, Échéance. Cellules blanches : montant + pastille + initiales. Tri : **jour d'échéance, puis ordre alphabétique** (sans échéance en dernier). Indicateurs simples (clients, acceptées, attente client, à faire, sur une période). Cellule modifiable.
   - **Une seule construction, un seul gabarit** (4.2b) : chaque régime est décrit une fois dans `REGIMES_TVA` (`dossiers/views/tva_gestion.py` : périodes, période mise en avant, règle d'indicateur, textes, colonnes en plus) ; `_page_gestion` construit la page, `tva/gestion/gestion.html` (+ `_cellule.html`) l'affiche. Un régime de plus = une entrée dans `REGIMES_TVA`.
   - **Règle d'indicateur** : deux sortes, à choisir par page. **Période échue** (CA3M : dernier mois échu ; CA3T : dernier trimestre échu) : la déclaration se fait après la période ; aucune période échue (début d'année, année future) = « — ». **Prochaine échéance, mois en cours compris** (CA12) : la déclaration se prépare à l'avance ; il y a toujours une échéance. Fonctions testées : `dernier_mois_echu`, `dernier_trimestre_echu`, `prochaine_echeance_ca12`.

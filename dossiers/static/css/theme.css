@@ -222,6 +222,15 @@ body.theme {
   gap: 16px;
 }
 
+/* Cartes côte à côte, alignées en haut, chacune sa hauteur ; l'une sous
+   l'autre quand la largeur ne permet plus deux colonnes de 460 px. */
+.grid-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
 
 /* =====================================================================
    4. Mise en page
@@ -1143,6 +1152,28 @@ body.theme {
 .table .strong {
   font-weight: var(--table-name-weight);
   color: var(--text);
+}
+
+/* Colonne souple : prend la place restante, texte coupé par « … ».
+   .nom-badge garde un badge visible à côté d'un nom coupé. */
+.table .col-souple {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nom-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nom-badge-nom {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Client archivé */

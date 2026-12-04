@@ -297,14 +297,9 @@
                             <span class="sidebar-text">CA12</span>
                         </a>
 
-                        <a class="nav-link text-white d-flex align-items-center gap-2 {% if request.resolver_match.url_name == 'tva_gestion_fr' %}active{% endif %}"
-                           href="{% url 'tva_gestion_fr' %}">
-                            <span class="sidebar-text">Franchise</span>
-                        </a>
-
-                        <a class="nav-link text-white d-flex align-items-center gap-2 {% if request.resolver_match.url_name == 'tva_gestion_exo' %}active{% endif %}"
-                           href="{% url 'tva_gestion_exo' %}">
-                            <span class="sidebar-text">Exonéré</span>
+                        <a class="nav-link text-white d-flex align-items-center gap-2 {% if request.resolver_match.url_name == 'tva_gestion_fr_exo' %}active{% endif %}"
+                           href="{% url 'tva_gestion_fr_exo' %}">
+                            <span class="sidebar-text">Franchise et exonérés</span>
                         </a>
 
                     </div>

@@ -103,7 +103,7 @@ class DefinitionMenuTests(SimpleTestCase):
     def test_groupes_du_menu_cabinet(self):
         attendu = {
             "Déclarations TVA": ["CA3 mensuelle", "CA3 trimestrielle", "CA12",
-                                 "Franchise", "Exonérés"],
+                                 "Franchise et exonérés"],
             "Fiscalité": ["IS", "CFE", "CVAE", "TVS", "DES/DEB", "Dividendes",
                           "Dossier permanent"],
             "URSSAF": ["Mensuel", "Trimestriel"],

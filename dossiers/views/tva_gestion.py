@@ -8,11 +8,11 @@ Saisie : un seul point d'entrée, tva_cellule (docs/theme.md § 6 et § 7).
 
 from collections import namedtuple
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable, Optional
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -536,77 +536,70 @@ def tva_valider_ca12(request, annee_id):
     return redirect("tva_gestion_ca12")
 
 
-@login_required
-def tva_gestion_fr(request):
-    # Sélection de l'année
-    annee_id = request.GET.get("annee")
+# -------------------------
+# FRANCHISE ET EXONÉRÉS : une seule page, purement informative
+# -------------------------
 
-    if annee_id:
+# type du TVAModule, titre de la carte, complément du message « Aucun client … »,
+# colonne « CA actuel »
+LISTES_INFORMATIVES = (
+    ("FR", "Franchise", "en franchise", True),
+    ("EXO", "Exonérés", "exonéré", False),
+)
+
+
+def _euros_entiers(valeur):
+    """Arrondi à l'euro le plus proche, 0,50 vers le haut (affichage seulement)."""
+    if valeur is None:
+        return ""
+    return format_montant(int(valeur.quantize(Decimal("1"), rounding=ROUND_HALF_UP)))
+
+
+@login_required
+def tva_gestion_fr_exo(request):
+    """Clients des modules Franchise et Exonérés d'une année (docs/theme.md § 7).
+
+    Rien ne se saisit ici et ouvrir la page n'écrit rien.
+    """
+    annee_id = request.GET.get("annee", "")
+    if annee_id.isdigit():
         annee = get_object_or_404(TVAAnnee, id=annee_id)
     else:
         annee = TVAAnnee.objects.order_by("-annee").first()
 
-    # Tous les clients en Franchise pour cette année
-    tca_list = TVAClientAnnee.objects.filter(
-        annee=annee,
-        module__type="FR"
-    ).select_related("client", "module")
-
-    # 🔍 Recherche
-    search = request.GET.get("search")
-    if search:
-        tca_list = tca_list.filter(
-            Q(client__nom__icontains=search) |
-            Q(client__numero__icontains=search)
+    listes = []
+    if annee is not None:
+        tcas = list(
+            TVAClientAnnee.objects
+            .filter(annee=annee, module__type__in=[code for code, *_ in LISTES_INFORMATIVES])
+            .select_related("client", "module")
         )
+        tcas.sort(key=lambda tca: (tca.client.nom.lower(), tca.pk))
+        ids = [tca.client_id for tca in tcas]
+        statuts = statuts_suivi_comptable(ids, annee.annee)
+        ca_actuels = dict(
+            SuiviComptable.objects.filter(client_id__in=ids, annee=annee.annee)
+            .values_list("client_id", "ca_actuel")
+        )
+        for code, titre, qualificatif, avec_ca in LISTES_INFORMATIVES:
+            listes.append({
+                "id": f"tableau-{code.lower()}",
+                "titre": titre,
+                "avec_ca": avec_ca,
+                "vide": f"Aucun client {qualificatif} pour {annee.annee}.",
+                "lignes": [
+                    {
+                        "client": tca.client,
+                        "statut_suivi": statuts[tca.client_id],
+                        "ca": _euros_entiers(ca_actuels.get(tca.client_id)),
+                        "recherche": f"{tca.client.nom} {tca.client.numero or ''}",
+                    }
+                    for tca in tcas if tca.module.type == code
+                ],
+            })
 
-    # 🔥 AJOUT ESSENTIEL : suivi comptable
-    for tca in tca_list:
-        tca.suivi = SuiviComptable.objects.filter(
-            client=tca.client,
-            annee=annee.annee   # ⚠️ IMPORTANT : pas annee.id
-        ).first()
-
-    return render(request, "tva/gestion/fr.html", {
+    return render(request, "tva/gestion/franchise_exoneres.html", {
         "annee": annee,
         "annees": TVAAnnee.objects.all().order_by("-annee"),
-        "tca_list": tca_list,
-    })
-
-
-@login_required
-def tva_gestion_exo(request):
-    # Sélection de l'année
-    annee_id = request.GET.get("annee")
-
-    if annee_id:
-        annee = get_object_or_404(TVAAnnee, id=annee_id)
-    else:
-        annee = TVAAnnee.objects.order_by("-annee").first()
-
-    # Tous les clients exonérés pour cette année
-    tca_list = TVAClientAnnee.objects.filter(
-        annee=annee,
-        module__type="EXO"
-    ).select_related("client", "module")
-
-    # 🔍 Recherche
-    search = request.GET.get("search")
-    if search:
-        tca_list = tca_list.filter(
-            Q(client__nom__icontains=search) |
-            Q(client__numero__icontains=search)
-        )
-
-    # 🔥 Ajout du suivi comptable
-    for tca in tca_list:
-        tca.suivi = SuiviComptable.objects.filter(
-            client=tca.client,
-            annee=annee.annee
-        ).first()
-
-    return render(request, "tva/gestion/exo.html", {
-        "annee": annee,
-        "annees": TVAAnnee.objects.all().order_by("-annee"),
-        "tca_list": tca_list,
+        "listes": listes,
     })

@@ -3,24 +3,6 @@
 from decimal import Decimal
 
 
-# Liste des statuts TVA autorisés
-TVA_ALLOWED_STATUTS = [
-    "BLANC",
-    "ORANGE",
-    "JAUNE",
-    "VERT_CLAIR",
-    "VERT_FONCE",
-    "ROUGE",
-    "NA",
-]
-
-
-def clean_statut(value):
-    if value in TVA_ALLOWED_STATUTS:
-        return value
-    return "BLANC"   # valeur par défaut propre
-
-
 def clean_amount(value):
     """
     Nettoie les montants avant insertion dans un DecimalField.

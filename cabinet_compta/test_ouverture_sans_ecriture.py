@@ -171,9 +171,7 @@ class TVATests(BaseOuverture):
             with self.subTest(regime=regime):
                 ligne = "".join(self.ligne_du_client(self.ouvrir(reverse(gestion))))
                 self.assertEqual(ligne.count('data-valeur="BLANC"'), pastilles)
-        for gestion in ("tva_gestion_fr", "tva_gestion_exo"):
-            with self.subTest(gestion=gestion):
-                self.assertContains(self.ouvrir(reverse(gestion)), "Alpha")
+        self.assertContains(self.ouvrir(reverse("tva_gestion_fr_exo")), "Alpha")
         self.assertFalse(TVADeclaration.objects.exists())
 
     def test_enregistrer_une_cellule_puis_ouvrir(self):

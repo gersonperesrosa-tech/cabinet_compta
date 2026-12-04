@@ -236,17 +236,6 @@ class AffichageTests(TestCase):
         self.assertIn('id="filterAFaire">À faire</button>', html)
         self.assertNotIn("Non commencé", html)
 
-    def test_pastille_des_pages_tva(self):
-        for statut, mois, attendu in (
-                ("termine", CE_MOIS, "Terminé"), ("en_cours", CE_MOIS, "En cours"),
-                ("termine", MOIS_DERNIER, "À faire")):
-            with self.subTest(statut=statut, mois=mois):
-                suivi = SuiviComptable(statut=statut, statut_mois=mois)
-                html = render_to_string("tva/partials/pastille_suivi.html", {"suivi": suivi})
-                self.assertIn(f">{attendu}</span>", html)
-        html = render_to_string("tva/partials/pastille_suivi.html", {"suivi": None})
-        self.assertIn(">À faire</span>", html)
-
     def test_composant_icone(self):
         for statut, classe, libelle in (("a_faire", "is-todo", "À faire"),
                                         ("en_cours", "is-doing", "En cours"),

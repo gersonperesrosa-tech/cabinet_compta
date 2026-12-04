@@ -179,19 +179,3 @@ class TVADeclaration(models.Model):
         ]
 
 
-    def get_trimestriels(self):
-        return [
-            (self.ca3t_t1, self.statut_t1),
-            (self.ca3t_t2, self.statut_t2),
-            (self.ca3t_t3, self.statut_t3),
-            (self.ca3t_t4, self.statut_t4),
-        ]
-
-    def get_annuel(self):
-        return {
-            "n_1": self.tva_n_1,
-            "acompte_1": (self.tva_acompte_1, self.statut_acompte_1),
-            "acompte_2": (self.tva_acompte_2, self.statut_acompte_2),
-            "solde": (self.tva_solde, self.statut_solde),
-            "commentaire": self.commentaire_tva_plus_1000,
-        }

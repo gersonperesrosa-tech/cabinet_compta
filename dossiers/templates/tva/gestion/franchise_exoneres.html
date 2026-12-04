@@ -1,0 +1,49 @@
+{% extends "layout/app.html" %}
+{% load static %}
+{% comment %}
+  Franchise et exonérés : deux listes purement informatives sur une seule page
+  (docs/theme.md § 7). Vue : tva_gestion_fr_exo (dossiers/views/tva_gestion.py).
+  Un seul champ filtre les deux tableaux (static/js/filtres.js).
+{% endcomment %}
+
+{% block titre_onglet %}Franchise et exonérés · Gestion Expertea{% endblock %}
+{% block surtitre %}Fiscal · Déclarations TVA{% if annee %} · {{ annee.annee }}{% endif %}{% endblock %}
+{% block titre %}Franchise et exonérés{% endblock %}
+
+{% block actions %}
+{% if annee %}
+<form method="get">
+    <label class="sr-only" for="annee">Année</label>
+    <select class="select-inline" id="annee" name="annee" data-envoi-auto>
+        {% for a in annees %}
+        <option value="{{ a.id }}"{% if a.id == annee.id %} selected{% endif %}>{{ a.annee }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block contenu %}
+
+{% if not annee %}
+<div class="notice">Aucune année de TVA n'est créée. Créez-la dans Gestion annuelle, Modules TVA.</div>
+{% else %}
+
+<div class="field field-filtre">
+    <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+    <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+           placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="{% for liste in listes %}{{ liste.id }}{% if not forloop.last %} {% endif %}{% endfor %}">
+</div>
+
+<div class="grid-cartes">
+    {% for liste in listes %}
+    {% include "tva/gestion/_carte_liste.html" %}
+    {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
+{% endblock %}

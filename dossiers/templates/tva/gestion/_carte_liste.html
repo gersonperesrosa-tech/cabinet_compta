@@ -1,0 +1,34 @@
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">{{ liste.titre }} · {{ liste.lignes|length }} client{% if liste.lignes|length > 1 %}s{% endif %}</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="{{ liste.id }}">
+            <thead>
+                <tr>
+                    <th class="center"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="num">N°</th>
+                    <th class="col-souple">Client</th>
+                    {% if liste.avec_ca %}<th class="num">CA actuel</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in liste.lignes %}
+                {% with client=ligne.client %}
+                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
+                    <td class="center">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
+                    <td class="num">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-souple strong" title="{{ client.nom }}">
+                        {% if client.archive %}<span class="nom-badge"><span class="nom-badge-nom">{{ client.nom }}</span><span class="badge neutral">Archivé</span></span>{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
+                    </td>
+                    {% if liste.avec_ca %}<td class="num">{{ ligne.ca }}</td>{% endif %}
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr><td class="muted" colspan="{% if liste.avec_ca %}4{% else %}3{% endif %}">{{ liste.vide }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="{{ liste.id }}" hidden>Aucun client ne correspond au filtre.</p>
+    </div>
+</section>

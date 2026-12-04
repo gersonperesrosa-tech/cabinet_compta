@@ -1,9 +1,0 @@
-{% load suivi_tags %}{% with statut=suivi|statut_suivi %}
-{% if statut == "termine" %}
-    <span class="badge bg-success">Terminé</span>
-{% elif statut == "en_cours" %}
-    <span class="badge bg-warning text-dark">En cours</span>
-{% else %}
-    <span class="badge bg-secondary">À faire</span>
-{% endif %}
-{% endwith %}

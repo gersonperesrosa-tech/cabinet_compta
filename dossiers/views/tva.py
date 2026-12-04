@@ -1,6 +1,4 @@
-"""TVA : franchise, exonérés, années, modules et historique."""
-
-from datetime import datetime
+"""TVA : années, modules et historique."""
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -11,56 +9,6 @@ from dossiers.audit import audit
 from dossiers.brouillon import ligne_ou_brouillon
 
 from ..models import Client, TVAAnnee, TVAClientAnnee, TVADeclaration, TVAModule
-
-
-# ----------------------------------------------------
-#   FRANCHISE TVA
-# ----------------------------------------------------
-
-@login_required
-def tva_franchise(request):
-    # Année sélectionnée ou année courante
-    annee = int(request.GET.get("annee", datetime.now().year))
-
-    # Liste des années disponibles
-    annees = list(range(2020, datetime.now().year + 2))
-
-    # Clients en franchise de TVA
-    clients = Client.objects.filter(
-        module_tva=True,
-        regime_tva="FRANCHISE"
-    ).order_by("nom")
-
-    return render(request, "dossiers/tva/franchise.html", {
-        "annee": annee,
-        "annees": annees,
-        "clients": clients,
-    })
-
-
-# ----------------------------------------------------
-#   EXONERE TVA
-# ----------------------------------------------------
-
-@login_required
-def tva_exoneres(request):
-    # Année sélectionnée ou année courante
-    annee = int(request.GET.get("annee", datetime.now().year))
-
-    # Liste des années disponibles
-    annees = list(range(2020, datetime.now().year + 2))
-
-    # Clients exonérés de TVA
-    clients = Client.objects.filter(
-        module_tva=True,
-        regime_tva="EXO"
-    ).order_by("nom")
-
-    return render(request, "dossiers/tva/exoneres.html", {
-        "annee": annee,
-        "annees": annees,
-        "clients": clients,
-    })
 
 
 # ----------------------------------------------------

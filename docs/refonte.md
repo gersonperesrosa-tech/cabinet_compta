@@ -83,7 +83,7 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
 2. **4.2** Reste de la TVA, en trois push :
    - **4.2a** (préparé le 04/12/2026, sans migration) : CA3M terminée. Cellule modifiable de type **texte** ; **un seul point d'entrée pour toute la TVA** (`tva_cellule`, colonnes déclarées par régime dans `CELLULES_TVA`, remplace `tva_ca3m_cellule`) ; responsable modifiable dans le tableau (0 à 2 lettres) ; nom du client → fiche client ; **page de détail CA3M supprimée** (`tva_saisie_ca3m`, son template et `tva/partials/statut_options_tva.html`) ; liens Modules TVA et fiche client (hub) vers la page de gestion (`?annee=` = id de `TVAAnnee`).
    - **4.2b** (préparé le 04/12/2026, **migration `dossiers/0031`**, ajouts seulement) : CA3T et CA12 au nouveau thème, sur le gabarit commun des trois régimes (`REGIMES_TVA`, `_page_gestion`, `tva/gestion/gestion.html`, la CA3M rendue à l'identique). Initiales des trimestres et des échéances CA12 (`user_t1` à `user_t4`, `user_acompte_1`, `user_acompte_2`, `user_solde`). CA12 : TVA N‑1 enregistrée ou calculée, total recalculé après chaque saisie (valeurs dépendantes du composant), commentaire en cellule texte. Pages de détail `tva_saisie_ca3t` et `tva_saisie_ca12` supprimées, ainsi que `dossiers/views/tva_saisie.py` et `tva/partials/statut_badge_mini.html`. Plus aucune route ne porte `tva_client_annee_id` : le test « client archivé toujours bloqué » vérifie l'historique TVA du client à la place.
-   - **4.2c** : Franchise et Exonérés.
+   - **4.2c** (faite le 04/12/2026, sans migration) : page unique « Franchise et exonérés » ; anciennes pages en double (`tva_franchise`, `tva_exoneres`) et pages séparées supprimées ; code mort de la 4.2b retiré. **La TVA est terminée.** Suite : 4.3 Fiscal et URSSAF.
 3. **4.3** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.
 4. **4.4** Suivi comptable (liste + fiche).
 5. **4.5** Clôture (Suivi Clôture, Juridique, années).
@@ -156,8 +156,8 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `ca3t.html`, `ca12.html` : gardent leur tri au clic et leur recherche ; à reprendre en 4.2b avec `filtres.js` et la cellule. **Réglé en 4.2b** (gabarit commun, filtre en direct, tri par échéance puis nom).
 
 ### Repéré pendant la phase 4.2b
-- `clean_statut` (`dossiers/views/commun.py`) n'est plus appelé nulle part depuis la suppression des pages de détail CA3T et CA12. Gardé (hors de la liste des suppressions) : à retirer avec accord.
-- `TVADeclaration.get_trimestriels()` et `get_annuel()` ne sont appelés nulle part (`get_mensuels()` sert encore au hub client). Gardés, même raison.
+- `clean_statut` (`dossiers/views/commun.py`) n'est plus appelé nulle part depuis la suppression des pages de détail CA3T et CA12. Gardé (hors de la liste des suppressions) : à retirer avec accord. **Supprimé en 4.2c**, avec `TVA_ALLOWED_STATUTS`.
+- `TVADeclaration.get_trimestriels()` et `get_annuel()` ne sont appelés nulle part (`get_mensuels()` sert encore au hub client). Gardés, même raison. **Supprimés en 4.2c.**
 - L'ancienne saisie CA12 enregistrait **0** pour une case vide (TVA N‑1, acomptes, solde) et un calcul N‑1 pris dans n'importe quelle déclaration de l'année précédente. Décision du 04/12/2026 : un 0 enregistré dans la TVA N‑1 vaut « pas de valeur » (le calcul s'affiche) ; acomptes et solde à 0 restent affichés « 0 ». Aucune donnée modifiée.
 - `ClientArchiveMiddleware` reconnaît toujours `tva_client_annee_id`, alors qu'aucune route ne le porte plus : laissé tel quel pour une future route (le test des routes attend un ensemble vide).
 
@@ -179,7 +179,7 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - Les lignes vides créées par l'ancien fonctionnement restent en base (statut gris « — » dans les pages de gestion).
 
 ### Repéré pendant la phase 2a
-- `tva_franchise` et `tva_exoneres` : aucune page n'y mène.
+- `tva_franchise` et `tva_exoneres` : aucune page n'y mène. **Supprimées en 4.2c.**
 - Copies de `tva_admin.js` et `tva_admin.css` encore dans `staticfiles/` (à régler avec ce dossier).
 - Après la migration, les types de contenu et permissions des modèles supprimés restent en base (comportement normal de Django). Ils ne gênent pas : l'export les retire.
 

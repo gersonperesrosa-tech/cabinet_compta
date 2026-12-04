@@ -2,6 +2,20 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-04 · Refonte, phase 4.2c (Franchise et exonérés) : TVA terminée
+
+**Migration** : aucune. Aucun paquet.
+
+**Fait** (branche `refonte-phase-4-2c`)
+1. Page unique « Franchise et exonérés » (`tva/gestion/franchise-exoneres/`) : deux cartes côte à côte, filtre commun, statut du suivi comptable et CA actuel lus en un nombre fixe de requêtes.
+2. Composants communs : `.grid-cartes`, `.col-souple` / `.nom-badge` ; `filtres.js` accepte plusieurs tableaux pour un champ.
+3. Menu (`menu.py` et ancien menu de `base.html`) : un seul lien, « Franchise et exonérés ». `tva/gestion/fr/` et `exo/` redirigent (301, `?annee=` gardé).
+4. Supprimés : `tva_franchise`, `tva_exoneres`, `tva_gestion_fr`, `tva_gestion_exo`, leurs templates, `tva/partials/pastille_suivi.html` et son test, `clean_statut`, `TVA_ALLOWED_STATUTS`, `get_trimestriels`, `get_annuel`.
+5. Tests : `dossiers/test_tva_franchise_exoneres.py` ; **376 tests, tous passés** ; `check` et `makemigrations --check` propres.
+6. Essai dans Chrome sans interface (1366 px menu déplié et replié, puis 1000 px ; base jetable, faux clients) : cartes côte à côte sans défilement (l'une sous l'autre à 1000 px), filtre commun, filtres CA3M, CA3T et CA12 inchangés, libellé du menu sur une ligne, aucune erreur JavaScript.
+
+**Suite** : 4.3 Fiscal et URSSAF.
+
 ## 2026-12-04 · Refonte, phase 4.2b (TVA CA3T et CA12, gabarit commun)
 
 **Migration** : `dossiers/0031_tvadeclaration_initiales` (validée par Gerson). 7 `AddField` sur `TVADeclaration` : `user_t1` à `user_t4`, `user_acompte_1`, `user_acompte_2`, `user_solde` (CharField 3, vides). Rien d'autre : aucune donnée modifiée, rien de supprimé ni renommé.

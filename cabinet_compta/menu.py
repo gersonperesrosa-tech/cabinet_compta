@@ -70,8 +70,7 @@ MENU_CABINET = (
             Lien("CA3 mensuelle", "tva_gestion_ca3m"),
             Lien("CA3 trimestrielle", "tva_gestion_ca3t"),
             Lien("CA12", "tva_gestion_ca12"),
-            Lien("Franchise", "tva_gestion_fr", ("tva_franchise",)),
-            Lien("Exonérés", "tva_gestion_exo", ("tva_exoneres",)),
+            Lien("Franchise et exonérés", "tva_gestion_fr_exo"),
         )),
         Groupe("Fiscalité", "banque", (
             Lien("IS", "is_gestion", ("is_saisie",), parametre=ANNEE_FISCALE),

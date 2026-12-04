@@ -1,9 +1,13 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
 # Sans namespace. L'ordre des routes compte : la première qui correspond gagne.
+REDIRECTION_FR_EXO = RedirectView.as_view(
+    pattern_name="tva_gestion_fr_exo", permanent=True, query_string=True)
+
 urlpatterns = [
     # ---- Comptes : connexion et profil ----
     path("login/", views.CustomLoginView.as_view(), name="login"),
@@ -95,10 +99,6 @@ urlpatterns = [
     path("seuils/<int:pk>/edit/", views.seuils_edit, name="seuils_edit"),
     path("seuils/<int:pk>/delete/", views.seuils_delete, name="seuils_delete"),
 
-    # ---- TVA : franchise et exonérés ----
-    path("tva/franchise/", views.tva_franchise, name="tva_franchise"),
-    path("tva/exoneres/", views.tva_exoneres, name="tva_exoneres"),
-
     # ---- TVA : années, modules, saisie et historique ----
     path("tva/annees/", views.tva_annees, name="tva_annees"),
     path("tva/annees/creer/", views.tva_creer_annee, name="tva_creer_annee"),
@@ -113,8 +113,10 @@ urlpatterns = [
     path("tva/gestion/cellule/", views.tva_cellule, name="tva_cellule"),
     path("tva/gestion/ca3t/", views.tva_gestion_ca3t, name="tva_gestion_ca3t"),
     path("tva/gestion/ca12/", views.tva_gestion_ca12, name="tva_gestion_ca12"),
-    path("tva/gestion/fr/", views.tva_gestion_fr, name="tva_gestion_fr"),
-    path("tva/gestion/exo/", views.tva_gestion_exo, name="tva_gestion_exo"),
+    path("tva/gestion/franchise-exoneres/", views.tva_gestion_fr_exo, name="tva_gestion_fr_exo"),
+    # Anciennes pages séparées : redirigées vers la page commune (?annee= gardé).
+    path("tva/gestion/fr/", REDIRECTION_FR_EXO, name="tva_gestion_fr"),
+    path("tva/gestion/exo/", REDIRECTION_FR_EXO, name="tva_gestion_exo"),
 
     # ---- TVA : validations ----
     path("tva/ca3m/valider/<int:annee_id>/", views.tva_valider_ca3m, name="tva_valider_ca3m"),
