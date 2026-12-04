@@ -83,7 +83,7 @@ class ParametresLusParLeMiddlewareTests(TestCase):
             "cabinet_creer_mois_paie", "liste_mois_client", "cabinet_creer_mois_suivant",
             "cloture_remove_client", "cloture_add_juridique", "cloture_remove_juridique",
         },
-        "tva_client_annee_id": {"tva_saisie_ca3m", "tva_saisie_ca3t", "tva_saisie_ca12"},
+        "tva_client_annee_id": {"tva_saisie_ca3t", "tva_saisie_ca12"},
         "client_module_id": {
             "is_saisie", "cfe_saisie", "cvae_saisie", "tvs_saisie", "desdeb_saisie",
             "dividendes_saisie",
@@ -111,13 +111,15 @@ class ParametresLusParLeMiddlewareTests(TestCase):
         annee = AnneeFiscale.objects.create(annee=2026)
         cm = ClientModuleFiscal.objects.create(
             client=archive, module=ModuleFiscal.objects.create(nom="TVS"), annee=annee)
+        # Page de détail CA3T : supprimée en 4.2b, prendre alors une autre route
+        # portant tva_client_annee_id (voir docs/refonte.md, phase 4.2b).
         tca = TVAClientAnnee.objects.create(
             client=archive, annee=TVAAnnee.objects.create(annee=2026),
-            module=TVAModule.objects.create(annee=TVAAnnee.objects.get(), type="CA3M"))
+            module=TVAModule.objects.create(annee=TVAAnnee.objects.get(), type="CA3T"))
         for url in (
             reverse("fiche_client", args=[archive.pk]),
             reverse("tvs_saisie", args=[cm.pk]),
-            reverse("tva_saisie_ca3m", args=[tca.pk]),
+            reverse("tva_saisie_ca3t", args=[tca.pk]),
         ):
             with self.subTest(url=url):
                 self.assertRedirects(self.client.post(url, {}), reverse("client_archive_interdit"),

@@ -102,8 +102,8 @@ from .tva import (
     tva_modules_annee,
 )
 from .tva_gestion import (
+    tva_cellule,
     tva_gestion_ca12,
-    tva_ca3m_cellule,
     tva_gestion_ca3m,
     tva_gestion_ca3t,
     tva_gestion_exo,
@@ -114,7 +114,6 @@ from .tva_gestion import (
 )
 from .tva_saisie import (
     tva_saisie_ca12,
-    tva_saisie_ca3m,
     tva_saisie_ca3t,
 )
 from .urssaf import (
@@ -191,8 +190,8 @@ __all__ = [
     "tva_creer_annee",
     "tva_exoneres",
     "tva_franchise",
+    "tva_cellule",
     "tva_gestion_ca12",
-    "tva_ca3m_cellule",
     "tva_gestion_ca3m",
     "tva_gestion_ca3t",
     "tva_gestion_exo",
@@ -200,7 +199,6 @@ __all__ = [
     "tva_historique_client",
     "tva_modules_annee",
     "tva_saisie_ca12",
-    "tva_saisie_ca3m",
     "tva_saisie_ca3t",
     "tva_valider_ca12",
     "tva_valider_ca3m",

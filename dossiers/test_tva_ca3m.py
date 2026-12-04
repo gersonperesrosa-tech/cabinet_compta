@@ -1,4 +1,10 @@
-"""Phase 4.1b : page de gestion TVA CA3M au nouveau thème et cellule modifiable."""
+"""Page de gestion TVA CA3M et cellule modifiable.
+
+Phase 4.1b : page au nouveau thème, cellule montant et pastille.
+Phase 4.2a : point d'entrée commun de la TVA (tva_cellule), responsable
+modifiable (cellule texte), nom du client vers la fiche client, page de
+détail CA3M supprimée.
+"""
 
 import json
 import re
@@ -8,7 +14,7 @@ from unittest import mock
 
 from django.contrib.auth.models import Group, User
 from django.test import Client as Navigateur, TestCase
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from cabinet_compta.test_actions_post import photo_de_la_base
 from dossiers.cellule import analyser_montant_entier, CelluleRefusee, format_montant
@@ -157,21 +163,51 @@ class PageGestionTests(BaseCA3M):
         self.assertIn('data-valeur="BLANC"', fevrier)
         self.assertIn('title="À faire"', fevrier)
         self.assertIn('title="Rejeté"', mars)
-        self.assertIn(">JB</td>", ligne)
+        self.assertIn("<span data-cell-texte>JB</span>", ligne)
+
+    def test_responsable_modifiable(self):
+        TVADeclaration.objects.create(tva_client_annee=self.alpha, responsable_declaration="JB")
+        lignes = self.lignes(self.ouvrir().content.decode())
+        alpha = [l for l in lignes if "Alpha" in l][0]
+        resp = re.search(r'<td class="col-fixe cell-edit is-texte"[^>]*>.*?</td>', alpha, re.S).group()
+        self.assertIn('style="--w: 56px; --left: 44px"', resp)
+        self.assertIn(f'data-url="{reverse("tva_cellule")}"', resp)
+        self.assertIn(f'data-ligne="{self.alpha.pk}"', resp)
+        self.assertIn('data-colonne="responsable"', resp)
+        self.assertIn('data-cell-texte-zone data-valeur="JB"', resp)
+        self.assertIn('title="JB"', resp)
+        self.assertIn('tabindex="0"', resp)
+        # Sans responsable : l'indication au survol.
+        gamma = [l for l in lignes if "Gamma" in l][0]
+        self.assertIn('title="Responsable de la déclaration : double-clic ou Entrée pour modifier"',
+                      gamma)
 
     def test_client_archive(self):
-        TVADeclaration.objects.create(tva_client_annee=self.delta, tva_mars=Decimal("50"))
+        TVADeclaration.objects.create(tva_client_annee=self.delta, tva_mars=Decimal("50"),
+                                      responsable_declaration="ZZ")
         ligne = [l for l in self.lignes(self.ouvrir().content.decode()) if "Delta" in l][0]
         self.assertIn('class="is-archived"', ligne)
         self.assertIn('<span class="badge neutral">Archivé</span>', ligne)
         self.assertNotIn("data-cell", ligne)
         self.assertNotIn("tabindex", ligne)
-        self.assertNotIn(reverse("tva_saisie_ca3m", args=[self.delta.pk]), ligne)
+        self.assertNotIn("<a ", ligne)
+        self.assertNotIn(reverse("fiche_client", args=[self.delta.client_id]), ligne)
         self.assertIn(">50</span>", ligne)
+        self.assertIn('title="ZZ">ZZ</td>', ligne)
 
-    def test_nom_mene_a_la_saisie(self):
+    def test_nom_mene_a_la_fiche_client(self):
         html = self.ouvrir().content.decode()
-        self.assertIn(f'<a href="{reverse("tva_saisie_ca3m", args=[self.alpha.pk])}">Alpha</a>', html)
+        self.assertIn(
+            f'<a href="{reverse("fiche_client", args=[self.alpha.client_id])}">Alpha</a>', html)
+
+    def test_page_de_detail_supprimee(self):
+        with self.assertRaises(NoReverseMatch):
+            reverse("tva_saisie_ca3m", args=[self.alpha.pk])
+        with self.assertRaises(NoReverseMatch):
+            reverse("tva_ca3m_cellule")
+        ancienne = reverse("tva_saisie_ca3t", args=[self.alpha.pk]).replace("/ca3t/", "/ca3m/")
+        self.assertEqual(self.client.get(ancienne).status_code, 404)
+        self.assertNotIn("tva/module/client", self.ouvrir().content.decode())
 
     def test_legende_et_palette(self):
         html = self.ouvrir().content.decode()
@@ -225,11 +261,11 @@ class PageGestionTests(BaseCA3M):
 
 
 # ----------------------------------------------------
-#   CELLULE MODIFIABLE (tva_ca3m_cellule)
+#   CELLULE MODIFIABLE (point d'entrée commun tva_cellule)
 # ----------------------------------------------------
 
 class CelluleTests(BaseCA3M):
-    url = reverse("tva_ca3m_cellule")
+    url = reverse("tva_cellule")
 
     def poster(self, donnees, navigateur=None):
         return (navigateur or self.client).post(
@@ -242,6 +278,10 @@ class CelluleTests(BaseCA3M):
     def statut(self, valeur, avant="BLANC", mois="janvier", tca=None):
         return self.poster({"ligne": (tca or self.alpha).pk, "colonne": mois,
                             "champ": "statut", "valeur": valeur, "avant": avant})
+
+    def responsable(self, valeur, avant="", tca=None):
+        return self.poster({"ligne": (tca or self.alpha).pk, "colonne": "responsable",
+                            "champ": "texte", "valeur": valeur, "avant": avant})
 
     def declaration(self):
         return TVADeclaration.objects.get(tva_client_annee=self.alpha)
@@ -385,13 +425,32 @@ class CelluleTests(BaseCA3M):
         self.assert_refus(self.montant("5", tca=self.delta), 403, "Client archivé")
         self.assert_refus(self.statut("ROUGE", tca=self.delta), 403, "Client archivé")
 
-    def test_pas_inscrit_au_ca3m(self):
-        self.assert_refus(self.montant("5", tca=self.epsilon), 400, "pas inscrit à la TVA mensuelle")
+    def test_regime_non_declare(self):
+        # Epsilon est en CA3T : pas encore de saisie directe (4.2b).
+        self.assert_refus(self.montant("5", tca=self.epsilon), 400,
+                          "Saisie directe impossible pour ce régime de TVA")
+        self.assert_refus(self.responsable("JB", tca=self.epsilon), 400,
+                          "Saisie directe impossible")
+
+    def test_module_d_une_autre_annee(self):
+        autre = TVAModule.objects.create(annee=TVAAnnee.objects.create(annee=2025), type="CA3M")
+        TVAClientAnnee.objects.filter(pk=self.alpha.pk).update(module=autre)
+        self.assert_refus(self.montant("5"), 400, "pas inscrit à ce module")
+
+    def test_colonne_ou_champ_non_declares(self):
+        self.assert_refus(self.montant("5", mois="treizieme"), 400, "Colonne inconnue")
+        self.assert_refus(self.montant("5", mois="t1"), 400, "Colonne inconnue")
+        # Champ d'une autre colonne : texte sur un mois, montant sur le responsable.
+        self.assert_refus(self.poster({"ligne": self.alpha.pk, "colonne": "janvier",
+                                       "champ": "texte", "valeur": "JB", "avant": ""}), 400)
+        self.assert_refus(self.poster({"ligne": self.alpha.pk, "colonne": "responsable",
+                                       "champ": "montant", "valeur": "5", "avant": ""}), 400)
+        self.assert_refus(self.poster({"ligne": self.alpha.pk, "colonne": "user_janvier",
+                                       "champ": "texte", "valeur": "JB", "avant": ""}), 400)
 
     def test_ligne_mois_champ_statut_inconnus(self):
         self.assert_refus(self.poster({"ligne": 99999, "colonne": "janvier", "champ": "montant",
                                        "valeur": "1", "avant": ""}), 404)
-        self.assert_refus(self.montant("5", mois="treizieme"), 400, "Mois inconnu")
         self.assert_refus(self.poster({"ligne": self.alpha.pk, "colonne": "janvier",
                                        "champ": "user", "valeur": "XX", "avant": ""}), 400)
         self.assert_refus(self.statut("VERT"), 400, "Statut inconnu")
@@ -447,21 +506,145 @@ class CelluleTests(BaseCA3M):
         self.assertEqual(reponse.status_code, 200)
 
 
+
+
 # ----------------------------------------------------
-#   SAISIE CA3M : « Rejeté » dans la liste
+#   RESPONSABLE (cellule texte)
 # ----------------------------------------------------
 
-class SaisieTests(BaseCA3M):
-    def test_liste_des_statuts(self):
-        TVADeclaration.objects.create(tva_client_annee=self.alpha, statut_mars="ROUGE")
-        html = self.client.get(reverse("tva_saisie_ca3m", args=[self.alpha.pk])).content.decode()
-        mars = html.split('name="statut_mars"')[1].split("</select>")[0]
-        self.assertIn('<option value="ROUGE" selected>Rejeté</option>', mars)
-        self.assertIn('<option value="BLANC">À faire</option>', mars)
-        self.assertEqual(len(re.findall("<option", mars)), 7)
+class ResponsableTests(BaseCA3M):
+    # Outils de CelluleTests (sans hériter de ses tests).
+    url = CelluleTests.url
+    poster = CelluleTests.poster
+    responsable = CelluleTests.responsable
+    declaration = CelluleTests.declaration
+    assert_refus = CelluleTests.assert_refus
 
-    def test_rejete_conserve_a_l_enregistrement(self):
-        url = reverse("tva_saisie_ca3m", args=[self.alpha.pk])
-        self.client.post(url, {"statut_mars": "ROUGE", "tva_mars": "1 240"})
-        decl = TVADeclaration.objects.get()
-        self.assertEqual((decl.statut_mars, decl.tva_mars), ("ROUGE", Decimal("1240")))
+    def test_premiere_saisie_cree_la_declaration(self):
+        self.assertFalse(TVADeclaration.objects.exists())
+        reponse = self.responsable("jb")
+        self.assertEqual(reponse.status_code, 200)
+        self.assertEqual(reponse.json(), {"ok": True, "valeur": "JB", "affichage": "JB",
+                                          "initiales": ""})
+        decl = self.declaration()
+        self.assertEqual(decl.responsable_declaration, "JB")
+        # Pas d'initiales enregistrées pour un champ texte.
+        self.assertEqual([getattr(decl, f"user_{m}") for m in ("janvier", "decembre")],
+                         [None, None])
+
+    def test_majuscules_et_espaces(self):
+        for saisie, attendu in (("md", "MD"), (" Jb ", "JB"), ("a", "A"), ("Z", "Z")):
+            with self.subTest(saisie=saisie):
+                TVADeclaration.objects.all().delete()
+                self.assertEqual(self.responsable(saisie).json()["valeur"], attendu)
+                self.assertEqual(self.declaration().responsable_declaration, attendu)
+
+    def test_refus(self):
+        TVADeclaration.objects.create(tva_client_annee=self.alpha, responsable_declaration="JB")
+        for saisie, message in (("ABC", "2 lettres maximum"), ("jbx", "2 lettres maximum"),
+                                ("J1", "lettres uniquement"), ("12", "lettres uniquement"),
+                                ("J B", "lettres uniquement"), ("J-", "lettres uniquement"),
+                                ("ÉB", "lettres uniquement")):
+            with self.subTest(saisie=saisie):
+                reponse = self.responsable(saisie, avant="JB")
+                self.assertEqual(reponse.status_code, 400)
+                self.assertIn(message, reponse.json()["erreur"])
+        self.assertEqual(self.declaration().responsable_declaration, "JB")
+        self.assertFalse(AuditLog.objects.filter(app="dossiers").exists())
+
+    def test_effacer(self):
+        TVADeclaration.objects.create(tva_client_annee=self.alpha, responsable_declaration="JB")
+        reponse = self.responsable("", avant="JB")
+        self.assertEqual(reponse.json(), {"ok": True, "valeur": "", "affichage": "", "initiales": ""})
+        self.assertEqual(self.declaration().responsable_declaration, "")
+        # Vide sur une ligne sans déclaration : rien n'est créé.
+        self.responsable("  ", tca=self.beta)
+        self.assertFalse(TVADeclaration.objects.filter(tva_client_annee=self.beta).exists())
+
+    def test_ancienne_valeur_de_trois_lettres_remplacee(self):
+        TVADeclaration.objects.create(tva_client_annee=self.alpha, responsable_declaration="ABC")
+        html = self.client.get(reverse("tva_gestion_ca3m")).content.decode()
+        self.assertIn('data-valeur="ABC"', html)
+        self.assertIn("<span data-cell-texte>ABC</span>", html)
+        self.assertEqual(self.responsable("MD", avant="ABC").status_code, 200)
+        self.assertEqual(self.declaration().responsable_declaration, "MD")
+
+    def test_conflit(self):
+        TVADeclaration.objects.create(tva_client_annee=self.alpha, responsable_declaration="JB")
+        reponse = self.responsable("MD", avant="")
+        self.assertEqual(reponse.status_code, 409)
+        self.assertIn("modifiée par quelqu'un d'autre", reponse.json()["erreur"])
+        self.assertEqual(self.declaration().responsable_declaration, "JB")
+
+    def test_deux_onglets(self):
+        self.assertEqual(self.responsable("JB", avant="").status_code, 200)
+        self.assertEqual(self.responsable("MD", avant="").status_code, 409)
+        self.assertEqual(self.declaration().responsable_declaration, "JB")
+
+    def test_client_archive(self):
+        self.assert_refus(self.responsable("JB", tca=self.delta), 403, "Client archivé")
+
+    def test_audit(self):
+        self.responsable("jb")
+        ligne = AuditLog.objects.filter(app="dossiers").get()
+        self.assertEqual(ligne.action, "TVA CA3M 2026, responsable : (vide) → JB")
+        self.assertEqual((ligne.client, ligne.user), (self.alpha.client, self.staff))
+        self.assertEqual(ligne.metadata["champ"], "responsable_declaration")
+        self.assertEqual((ligne.metadata["ancienne"], ligne.metadata["nouvelle"]), (None, "JB"))
+
+        self.responsable("", avant="JB")
+        ligne = AuditLog.objects.filter(app="dossiers").latest("pk")
+        self.assertEqual(ligne.action, "TVA CA3M 2026, responsable : JB → (vide)")
+
+    def test_n_ecrit_que_le_responsable(self):
+        TVADeclaration.objects.create(tva_client_annee=self.alpha, tva_mars=7,
+                                      statut_mars="JAUNE", user_mars="ZZ")
+        self.responsable("MD")
+        decl = self.declaration()
+        self.assertEqual((decl.tva_mars, decl.statut_mars, decl.user_mars),
+                         (Decimal("7"), "JAUNE", "ZZ"))
+
+
+# ----------------------------------------------------
+#   LIENS VERS LA PAGE DE GESTION (Modules TVA, hub client)
+# ----------------------------------------------------
+
+class LiensVersLaGestionTests(TestCase):
+    """Les liens passent l'id de TVAAnnee dans ?annee=, pas l'année en chiffres."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user("marie", password="x", is_staff=True)
+        annee = date.today().year   # le hub client prend l'année du jour
+        # Quelques années avant : l'id de l'année ne peut pas se confondre avec un petit nombre.
+        for a in (annee - 3, annee - 2, annee - 1):
+            TVAAnnee.objects.create(annee=a)
+        cls.annee = TVAAnnee.objects.create(annee=annee)
+        cls.module = TVAModule.objects.create(annee=cls.annee, type="CA3M")
+        cls.client_ca3m = Client.objects.create(nom="Alpha", forme_juridique="SARL")
+        cls.tca = TVAClientAnnee.objects.create(client=cls.client_ca3m, annee=cls.annee,
+                                                module=cls.module)
+
+    def setUp(self):
+        self.client.force_login(self.staff)
+        self.lien = f'{reverse("tva_gestion_ca3m")}?annee={self.annee.pk}'
+        self.assertNotEqual(self.annee.pk, self.annee.annee)
+
+    def test_modules_tva(self):
+        html = self.client.get(reverse("tva_clients_module", args=[self.module.pk])).content.decode()
+        self.assertIn(f'href="{self.lien}"', html)
+        self.assertNotIn(f"?annee={self.annee.annee}", html)
+        self.assertNotIn(f"/tva/module/client/{self.tca.pk}/ca3m/", html)
+
+    def test_hub_client(self):
+        reponse = self.client.get(reverse("client_hub", args=[self.client_ca3m.pk]))
+        self.assertEqual(reponse.status_code, 200)
+        html = reponse.content.decode()
+        self.assertIn(f'href="{self.lien}"', html)
+        self.assertNotIn(f"?annee={self.annee.annee}", html)
+        self.assertNotIn(f"/tva/module/client/{self.tca.pk}/ca3m/", html)
+
+    def test_le_lien_ouvre_la_bonne_annee(self):
+        reponse = self.client.get(self.lien)
+        self.assertEqual(reponse.context["annee"], self.annee)
+        self.assertContains(reponse, "Alpha")

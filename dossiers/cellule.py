@@ -6,9 +6,11 @@ avec le jeton CSRF, un JSON :
 « avant » est la valeur que la page affichait : si la base a changé depuis,
 l'enregistrement est refusé (conflit, code 409) au lieu d'écraser.
 
-Chaque page a son point d'entrée (ex. tva_ca3m_cellule) qui vérifie ce qui lui
-est propre (inscription au module, colonne, valeurs permises), puis appelle
-enregistrer_cellule(). Réponse : {"ok": true, …} ou {"ok": false, "erreur": …}.
+Chaque page (ou famille de pages) a son point d'entrée (ex. tva_cellule pour
+toute la TVA) qui vérifie ce qui lui est propre (inscription au module), puis
+déclare ses colonnes : {colonne: (libellé, {champ: description})}, chaque
+description étant un Montant, un Statut ou un Texte (ci-dessous). La fonction
+enregistrer() fait le reste. Réponse : {"ok": true, …} ou {"ok": false, "erreur": …}.
 """
 
 import json
@@ -212,3 +214,151 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
         )
     return {"ancienne": actuelle, "nouvelle": nouvelle, "change": True,
             "initiales": initiales_user if champ_initiales else ""}
+
+
+# ----------------------------------------------------
+#   DESCRIPTIONS DE CHAMP (types de cellule)
+# ----------------------------------------------------
+# Chaque description sait : lire la saisie (lire), lire la valeur « avant »
+# renvoyée par la page (lire_avant), comparer (normaliser), afficher pour
+# l'audit (afficher) et préparer la réponse JSON (reponse).
+#   nom        : mot ajouté au libellé de l'audit (« montant », « statut »),
+#                None pour n'afficher que le libellé de la colonne.
+#   initiales  : champ qui reçoit les initiales de l'utilisateur, ou None.
+
+class Montant:
+    """Montant en euros entiers (TVA, fiscalité)."""
+
+    def __init__(self, champ, *, initiales=None, nom="montant"):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+
+    def lire(self, saisie):
+        return analyser_montant_entier(saisie)
+
+    def lire_avant(self, avant):
+        return lire_montant_affiche(avant)
+
+    def normaliser(self, valeur):
+        return comparer_montant(valeur)
+
+    def afficher(self, valeur):
+        return format_montant(valeur)
+
+    def reponse(self, valeur):
+        return {"valeur": montant_brut(valeur), "affichage": format_montant(valeur)}
+
+
+class Statut:
+    """Pastille : un code parmi une liste permise (ex. dossiers/tva_statuts.py).
+
+    normaliser(code) rend comparables les anciens codes (ex. NONE = BLANC),
+    classe(code) et libelle(code) servent à l'affichage.
+    """
+
+    def __init__(self, champ, *, codes, normaliser, classe, libelle, initiales=None, nom="statut"):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+        self.codes = list(codes)
+        self._normaliser, self._classe, self._libelle = normaliser, classe, libelle
+
+    def lire(self, saisie):
+        if saisie not in self.codes:
+            raise CelluleRefusee("Statut inconnu. Rechargez la page.")
+        return saisie
+
+    def lire_avant(self, avant):
+        return avant
+
+    def normaliser(self, valeur):
+        return self._normaliser(valeur)
+
+    def afficher(self, valeur):
+        return self._libelle(valeur)
+
+    def reponse(self, valeur):
+        code = self._normaliser(valeur)
+        return {"valeur": code, "classe": self._classe(code), "libelle": self._libelle(code)}
+
+
+class Texte:
+    """Texte court sur une ligne.
+
+    - longueur_max : nombre de caractères permis (message_longueur si dépassé) ;
+    - majuscules : la saisie est mise en majuscules avant les contrôles ;
+    - permis : expression régulière que toute la valeur doit respecter
+      (message_permis sinon), ex. r"[A-Z]*" ;
+    - vide_permis : une saisie vide efface (valeur "").
+    Les espaces de début et de fin sont retirés. Pas d'initiales par défaut.
+    """
+
+    def __init__(self, champ, *, longueur_max, majuscules=False, permis=None,
+                 message_permis="Caractères non permis.", message_longueur=None,
+                 vide_permis=True, initiales=None, nom=None):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+        self.longueur_max = longueur_max
+        self.majuscules = majuscules
+        self.permis = re.compile(permis) if permis else None
+        self.message_permis = message_permis
+        self.message_longueur = message_longueur or f"{longueur_max} caractères maximum."
+        self.vide_permis = vide_permis
+
+    def lire(self, saisie):
+        valeur = saisie.strip()
+        if self.majuscules:
+            valeur = valeur.upper()
+        if valeur == "":
+            if not self.vide_permis:
+                raise CelluleRefusee("Ce champ ne peut pas être vide.")
+            return ""
+        if self.permis is not None and not self.permis.fullmatch(valeur):
+            raise CelluleRefusee(self.message_permis)
+        if len(valeur) > self.longueur_max:
+            raise CelluleRefusee(self.message_longueur)
+        return valeur
+
+    def lire_avant(self, avant):
+        return avant
+
+    def normaliser(self, valeur):
+        return valeur or ""
+
+    def afficher(self, valeur):
+        return valeur or ""
+
+    def reponse(self, valeur):
+        return {"valeur": valeur or "", "affichage": valeur or ""}
+
+
+def description_declaree(colonnes, colonne, champ):
+    """(libellé de la colonne, description) d'après la déclaration d'une page.
+
+    colonnes = {colonne: (libellé, {champ: description})}. Toute colonne ou
+    tout champ non déclaré est refusé.
+    """
+    if colonne not in colonnes:
+        raise CelluleRefusee("Colonne inconnue. Rechargez la page.")
+    libelle, champs = colonnes[colonne]
+    if champ not in champs:
+        raise CelluleRefusee("Requête illisible. Rechargez la page.")
+    return libelle, champs[champ]
+
+
+def enregistrer(*, request, donnees, description, modele, cles, client, verrou=None,
+                app="dossiers", libelle=""):
+    """Lit valeur et « avant » selon la description, enregistre, renvoie la réponse JSON (dict)."""
+    resultat = enregistrer_cellule(
+        request=request,
+        modele=modele,
+        cles=cles,
+        champ=description.champ,
+        nouvelle=description.lire(texte(donnees, "valeur")),
+        avant=description.lire_avant(texte(donnees, "avant")),
+        client=client,
+        normaliser=description.normaliser,
+        afficher=description.afficher,
+        champ_initiales=description.initiales,
+        verrou=verrou,
+        app=app,
+        libelle=", ".join(p for p in (libelle, description.nom) if p),
+    )
+    return {"ok": True, "initiales": resultat["initiales"] or "",
+            **description.reponse(resultat["nouvelle"])}

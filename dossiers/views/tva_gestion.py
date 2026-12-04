@@ -12,13 +12,14 @@ from dossiers import tva_statuts
 from dossiers.brouillon import declaration_vide
 from dossiers.cellule import (
     CelluleRefusee,
-    analyser_montant_entier,
-    comparer_montant,
-    enregistrer_cellule,
+    Montant,
+    Statut,
+    Texte,
+    description_declaree,
+    enregistrer,
     entier,
     format_montant,
     lire_donnees,
-    lire_montant_affiche,
     montant_brut,
     reponse_refus,
     texte,
@@ -73,7 +74,7 @@ def tva_gestion_ca3m(request):
     """Gestion TVA mensuelle (CA3M), nouveau thème : docs/theme.md § 6 et § 7.
 
     Ouvrir la page n'écrit rien : la déclaration est créée au premier
-    enregistrement d'une cellule (tva_ca3m_cellule).
+    enregistrement d'une cellule (tva_cellule).
     """
     annee_id = request.GET.get("annee", "")
     if annee_id.isdigit():
@@ -140,13 +141,57 @@ def tva_gestion_ca3m(request):
     })
 
 
+# -------------------------
+# CELLULE MODIFIABLE : UN SEUL POINT D'ENTRÉE POUR TOUTE LA TVA
+# -------------------------
+
+# Responsable de la déclaration : 0 à 2 lettres, en majuscules. Le champ en base
+# accepte 3 caractères : une ancienne valeur de 3 lettres reste affichée telle
+# quelle et peut être remplacée.
+RESPONSABLE = Texte(
+    "responsable_declaration",
+    longueur_max=2,
+    majuscules=True,
+    permis=r"[A-Z]*",
+    message_permis="Responsable : lettres uniquement (ex. JB).",
+    message_longueur="Responsable : 2 lettres maximum (ex. JB).",
+)
+
+
+def _statut_tva(champ, initiales):
+    return Statut(champ, codes=tva_statuts.CODES, normaliser=tva_statuts.normaliser,
+                  classe=tva_statuts.classe, libelle=tva_statuts.libelle, initiales=initiales)
+
+
+def _colonnes_ca3m():
+    colonnes = {
+        cle: (nom, {
+            "montant": Montant(f"tva_{cle}", initiales=f"user_{cle}"),
+            "statut": _statut_tva(f"statut_{cle}", initiales=f"user_{cle}"),
+        })
+        for cle, _, nom in tva_statuts.MOIS
+    }
+    colonnes["responsable"] = ("responsable", {"texte": RESPONSABLE})
+    return colonnes
+
+
+# Colonnes modifiables, par régime (type du TVAModule) :
+#   {colonne: (libellé pour l'audit, {champ: description})}.
+# Un régime absent d'ici est refusé. CA3T et CA12 : à ajouter en 4.2b.
+CELLULES_TVA = {
+    "CA3M": _colonnes_ca3m(),
+}
+
+
 @login_required
 @require_POST
-def tva_ca3m_cellule(request):
-    """Enregistre une cellule du tableau CA3M (montant ou statut d'un mois).
+def tva_cellule(request):
+    """Enregistre une cellule d'un tableau de gestion TVA (docs/theme.md § 6).
 
-    JSON : {"ligne": id du TVAClientAnnee, "colonne": mois ("janvier"…),
-    "champ": "montant" | "statut", "valeur": …, "avant": valeur affichée}.
+    JSON : {"ligne": id du TVAClientAnnee, "colonne": ex. "janvier" ou
+    "responsable", "champ": "montant" | "statut" | "texte", "valeur": …,
+    "avant": valeur affichée}. Le régime est celui du module de l'inscription ;
+    seules les colonnes déclarées dans CELLULES_TVA sont acceptées.
     Logique commune (conflit, création, initiales, audit) : dossiers/cellule.py.
     """
     try:
@@ -156,55 +201,29 @@ def tva_ca3m_cellule(request):
                .filter(pk=entier(donnees, "ligne")).first())
         if tca is None:
             raise CelluleRefusee("Client introuvable. Rechargez la page.", 404)
-        if tca.module.type != "CA3M" or tca.module.annee_id != tca.annee_id:
+        regime = tca.module.type
+        if regime not in CELLULES_TVA:
             raise CelluleRefusee(
-                "Ce client n'est pas inscrit à la TVA mensuelle (CA3M) cette année.", 400)
+                f"Saisie directe impossible pour ce régime de TVA ({tca.module.get_type_display()}).")
+        if tca.module.annee_id != tca.annee_id:
+            raise CelluleRefusee("Ce client n'est pas inscrit à ce module de TVA cette année.")
         verifier_client_modifiable(tca.client)
 
-        mois = texte(donnees, "colonne")
-        if mois not in tva_statuts.CLES_MOIS:
-            raise CelluleRefusee("Mois inconnu. Rechargez la page.")
+        libelle_colonne, description = description_declaree(
+            CELLULES_TVA[regime], texte(donnees, "colonne"), texte(donnees, "champ"))
 
-        champ = texte(donnees, "champ")
-        if champ == "montant":
-            nouvelle = analyser_montant_entier(texte(donnees, "valeur"))
-            avant = lire_montant_affiche(texte(donnees, "avant"))
-            options = {"champ": f"tva_{mois}", "normaliser": comparer_montant,
-                       "afficher": format_montant}
-        elif champ == "statut":
-            nouvelle = texte(donnees, "valeur")
-            if nouvelle not in tva_statuts.CODES:
-                raise CelluleRefusee("Statut inconnu. Rechargez la page.")
-            avant = texte(donnees, "avant")
-            options = {"champ": f"statut_{mois}", "normaliser": tva_statuts.normaliser,
-                       "afficher": tva_statuts.libelle}
-        else:
-            raise CelluleRefusee("Requête illisible. Rechargez la page.")
-
-        resultat = enregistrer_cellule(
+        reponse = enregistrer(
             request=request,
+            donnees=donnees,
+            description=description,
             modele=TVADeclaration,
             cles={"tva_client_annee": tca},
-            nouvelle=nouvelle,
-            avant=avant,
             client=tca.client,
-            champ_initiales=f"user_{mois}",
             verrou=TVAClientAnnee.objects.filter(pk=tca.pk),
-            libelle=f"TVA CA3M {tca.annee.annee}, {tva_statuts.NOM_MOIS[mois]}, "
-                    f"{'montant' if champ == 'montant' else 'statut'}",
-            **options,
+            libelle=f"TVA {regime} {tca.annee.annee}, {libelle_colonne}",
         )
     except CelluleRefusee as erreur:
         return reponse_refus(erreur)
-
-    reponse = {"ok": True, "initiales": resultat["initiales"] or ""}
-    valeur = resultat["nouvelle"]
-    if champ == "montant":
-        reponse.update(valeur=montant_brut(valeur), affichage=format_montant(valeur))
-    else:
-        code = tva_statuts.normaliser(valeur)
-        reponse.update(valeur=code, classe=tva_statuts.classe(code),
-                       libelle=tva_statuts.libelle(code))
     return JsonResponse(reponse)
 
 

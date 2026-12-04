@@ -1,6 +1,0 @@
-{% comment %}
-Options des statuts de déclaration TVA (dossiers/tva_statuts.py), « Rejeté » compris.
-Paramètres : statuts (tva_statuts.PASTILLES), selected (code en base).
-« NONE » ou valeur inconnue : aucune option sélectionnée, donc « À faire » (BLANC).
-{% endcomment %}{% for code, classe, libelle in statuts %}
-<option value="{{ code }}"{% if selected == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}

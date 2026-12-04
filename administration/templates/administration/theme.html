@@ -341,7 +341,22 @@
         </table>
         <p class="table-empty">Aucun client ne correspond au filtre.</p>
     </div>
-    <div class="card-foot">En service sur la page TVA mensuelle (CA3M). Comportement : static/js/cellule.js, docs/theme.md § 6.</div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th class="col-fixe" style="--w: 56px; --left: 0px">Texte</th><th class="col-fixe" style="--w: 56px; --left: 56px">Saisie</th><th class="col-fixe col-fixe-fin" style="--w: 120px; --left: 112px">Texte long</th><th>Cellule texte (ex. responsable) : une ligne, coupée par « … », texte complet au survol</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-fixe cell-edit is-texte" style="--w: 56px; --left: 0px"><span class="cell-texte" title="JB">JB</span></td>
+                    <td class="col-fixe cell-edit is-texte" style="--w: 56px; --left: 56px"><span class="cell-texte"><input class="cell-input is-texte" type="text" value="MD" aria-label="Exemple de saisie de texte"></span></td>
+                    <td class="col-fixe col-fixe-fin cell-edit is-texte" style="--w: 120px; --left: 112px"><span class="cell-texte" title="Un commentaire trop long pour la cellule">Un commentaire trop long pour la cellule</span></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">En service sur la page TVA mensuelle (CA3M) : montants, pastilles et responsable. Comportement : static/js/cellule.js, docs/theme.md § 6.</div>
 </section>
 
 {% endblock %}

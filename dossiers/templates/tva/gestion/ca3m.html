@@ -3,7 +3,8 @@
 {% comment %}
   Gestion TVA mensuelle (CA3M), nouveau thème : docs/theme.md § 6 et § 7.
   Colonnes fixes : 44 + 56 + 64 + 230 + 90 px (--left = somme des précédentes).
-  Les cellules des clients non archivés sont modifiables (static/js/cellule.js).
+  Les cellules des clients non archivés sont modifiables (static/js/cellule.js),
+  responsable compris (cellule texte). Le nom du client mène à la fiche client.
 {% endcomment %}
 
 {% block titre_onglet %}TVA mensuelle (CA3M) · Gestion Expertea{% endblock %}
@@ -89,10 +90,17 @@
                 {% with client=ligne.client %}
                 <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
                     <td class="col-fixe center" style="--w: 44px; --left: 0px">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
-                    <td class="col-fixe" style="--w: 56px; --left: 44px">{{ ligne.responsable }}</td>
+                    {% if client.archive %}
+                    <td class="col-fixe" style="--w: 56px; --left: 44px" title="{{ ligne.responsable }}">{{ ligne.responsable }}</td>
+                    {% else %}
+                    <td class="col-fixe cell-edit is-texte" style="--w: 56px; --left: 44px" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="responsable">
+                        <span class="cell-texte" data-cell-texte-zone data-valeur="{{ ligne.responsable }}" data-indication="Responsable de la déclaration : double-clic ou Entrée pour modifier" tabindex="0"
+                              title="{{ ligne.responsable|default:'Responsable de la déclaration : double-clic ou Entrée pour modifier' }}"><span data-cell-texte>{{ ligne.responsable }}</span></span>
+                    </td>
+                    {% endif %}
                     <td class="col-fixe num" style="--w: 64px; --left: 100px">{{ client.numero|default_if_none:"" }}</td>
                     <td class="col-fixe strong" style="--w: 230px; --left: 164px" title="{{ client.nom }}">
-                        {% if client.archive %}{{ client.nom }}{% else %}<a href="{% url 'tva_saisie_ca3m' ligne.tca.pk %}">{{ client.nom }}</a>{% endif %}
+                        {% if client.archive %}{{ client.nom }}{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
                     </td>
                     <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px">
                         {% if client.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ client.jour_echeance_tva|default_if_none:"" }}{% endif %}
@@ -107,7 +115,7 @@
                         </span>
                     </td>
                     {% else %}
-                    <td class="cell-edit{% if c.courant %} is-current{% endif %}" data-cell data-url="{% url 'tva_ca3m_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="{{ c.cle }}">
+                    <td class="cell-edit{% if c.courant %} is-current{% endif %}" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="{{ c.cle }}">
                         <span class="cell-content">
                             <span class="cell-montant num" data-cell-montant data-valeur="{{ c.montant_brut }}" tabindex="0"
                                   title="Montant de {{ c.nom }} : double-clic ou Entrée pour modifier"><span data-cell-texte>{{ c.montant }}</span></span>

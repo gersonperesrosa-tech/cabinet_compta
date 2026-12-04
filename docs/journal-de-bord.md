@@ -2,6 +2,24 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-04 · Refonte, phase 4.2a (TVA CA3M terminée, point d'entrée commun)
+
+**Migration** : aucune.
+
+**Fait** (branche `refonte-phase-4-2a`)
+1. **Cellule texte** dans le composant commun. `cellule.js` : zone `data-cell-texte-zone`, même comportement que le montant (double-clic, Entrée, F2 ou une lettre tapée ; Entrée, Échap, Tab, clic ailleurs = enregistrer). Tab et les flèches parcourent montants et textes dans l'ordre de la ligne. `cellule.py` : descriptions `Montant`, `Statut`, `Texte` et `enregistrer()`. `theme.css` § 18 : `.cell-texte`, `.is-texte`. Exemple ajouté sur la planche du thème.
+2. **Point d'entrée unique de la TVA** `tva_cellule` (`tva/gestion/cellule/`) : régime lu dans le module, colonnes déclarées dans `CELLULES_TVA` (CA3M seulement). Remplace `tva_ca3m_cellule` (vue et URL supprimées). Les vérifications restent les mêmes ; en plus, un régime non déclaré et une colonne inconnue sont refusés.
+3. **Responsable modifiable** dans le tableau CA3M : 0 à 2 lettres, majuscules, vide permis. Messages : « 2 lettres maximum (ex. JB) », « lettres uniquement (ex. JB) ». Audit « TVA CA3M 2026, responsable : JB → MD ».
+4. **Nom du client → fiche client** (non cliquable si archivé).
+5. **Page de détail CA3M supprimée** : vue `tva_saisie_ca3m`, URL, templates `tva/tva_saisie_ca3m.html` et `tva/partials/statut_options_tva.html`. Les liens Modules TVA (« Voir la gestion CA3M ») et fiche client / hub (« TVA (CA3M) ») mènent à `tva_gestion_ca3m?annee=<id TVAAnnee>`. Menu, tests du middleware et d'ouverture sans écriture mis à jour.
+6. Tests : responsable (création, majuscules, refus, effacement, 3 lettres remplacées, conflit, deux onglets, archivé, audit, seule cellule écrite), point d'entrée commun (régime non déclaré, module d'une autre année, colonne ou champ non déclarés), page (cellule Resp., lien fiche client, archivé sans lien, page de détail disparue), liens Modules TVA et hub (id de `TVAAnnee`, pas l'année).
+7. **Essai réel dans Chrome sans interface** (1366 px, base jetable, faux clients) : 32 vérifications, toutes bonnes, aucune erreur JavaScript. Colonne Resp. à 56 px, lignes de 34 px, champ dans la cellule, refus avec valeur rétablie, ancienne valeur « ABC » remplacée, Tab, flèches, Échap, clic ailleurs (texte et montant), montants inchangés.
+
+**À savoir**
+- « Clic ailleurs enregistre » : comportement des montants **inchangé**, le texte fait exactement pareil (même code).
+- Pages CA3M ouvertes au moment de la mise en production : leurs saisies partent vers l'ancienne adresse, refusées avec « réponse inattendue… rechargez la page », valeur rétablie. Rien n'est perdu.
+- `test_client_archive_toujours_bloque` (`test_middleware_archive.py`) utilise maintenant `tva_saisie_ca3t` : à déplacer en 4.2b (noté dans `docs/refonte.md`).
+
 ## 2026-12-04 · Refonte, phase 4.1c (largeur et tableaux)
 
 **Migration** : aucune. Retour d'usage de Gerson (écran 17 pouces, zoom 100 %).

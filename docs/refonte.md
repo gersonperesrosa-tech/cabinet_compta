@@ -80,9 +80,12 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
    - **4.1a mis en production et vérifié le 03/12/2026.**
    - **4.1b** (préparé le 03/12/2026, sans migration) : page pilote CA3M au nouveau thème, composant **cellule modifiable** (`docs/theme.md` § 6), montants TVA et fiscalité en euros entiers, « Rejeté » dans la saisie CA3M. Les autres pages TVA ne changent pas.
    - **4.1c** (préparé le 04/12/2026, sans migration) : listes et gestion en pleine largeur, texte des tableaux 12,5 px, lignes de 34 px (`docs/theme.md`).
-2. **4.2** CA3T, CA12, franchise, exonérés.
-3. **4.3** Suivi comptable (liste + fiche).
-4. **4.4** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.
+2. **4.2** Reste de la TVA, en trois push :
+   - **4.2a** (préparé le 04/12/2026, sans migration) : CA3M terminée. Cellule modifiable de type **texte** ; **un seul point d'entrée pour toute la TVA** (`tva_cellule`, colonnes déclarées par régime dans `CELLULES_TVA`, remplace `tva_ca3m_cellule`) ; responsable modifiable dans le tableau (0 à 2 lettres) ; nom du client → fiche client ; **page de détail CA3M supprimée** (`tva_saisie_ca3m`, son template et `tva/partials/statut_options_tva.html`) ; liens Modules TVA et fiche client (hub) vers la page de gestion (`?annee=` = id de `TVAAnnee`).
+   - **4.2b** : CA3T et CA12 au nouveau thème, sur le même modèle (déclarer leurs colonnes dans `CELLULES_TVA`, commentaire CA12 en cellule texte), migration des initiales, suppression des pages de détail `tva_saisie_ca3t` et `tva_saisie_ca12`. **À ce moment-là** : le test « client archivé toujours bloqué » de `cabinet_compta/test_middleware_archive.py` (`test_client_archive_toujours_bloque`) utilise `tva_saisie_ca3t` depuis la 4.2a ; il faudra le déplacer vers une autre route qui porte `tva_client_annee_id` (ou retirer ce cas s'il n'en reste aucune), et mettre à jour la liste `ROUTES` du même fichier.
+   - **4.2c** : Franchise et Exonérés.
+3. **4.3** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.
+4. **4.4** Suivi comptable (liste + fiche).
 5. **4.5** Clôture (Suivi Clôture, Juridique, années).
 6. **4.6** Paie cabinet.
 7. **4.7** Facturation sociale.
@@ -148,9 +151,9 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
 
 ### Repéré pendant la phase 4.1b
-- **Liste de statuts `partials/statut_options.html`** : elle ne sert plus à la TVA (la saisie CA3M a sa liste, `tva/partials/statut_options_tva.html`, avec « Rejeté ») mais reste utilisée par 8 saisies fiscales : IS, CFE, CVAE, TVS, DES/DEB, URSSAF mensuel et trimestriel, Dividendes. Elle ne propose pas « Rejeté » (ROUGE), alors que les modèles URSSAF et Dividendes l'ont dans leurs choix : un statut « Rejeté » y repasse à « Blanc » si on réenregistre la saisie. À régler en 4.4 (même risque que celui corrigé ici pour CA3M).
-- Saisie CA3M : un montant à centimes (ancien) est effacé si l'on réenregistre la page de saisie (`clean_int`). Décision du 03/12/2026 : euros entiers, la cellule refuse les centimes ; aucun montant à centimes ne peut plus être créé par la page de gestion.
-- `ca3t.html`, `ca12.html` : gardent leur tri au clic et leur recherche ; à reprendre en 4.2 avec `filtres.js` et la cellule.
+- **Liste de statuts `partials/statut_options.html`** : elle ne sert plus à la TVA (la saisie CA3M a sa liste, `tva/partials/statut_options_tva.html`, avec « Rejeté ») mais reste utilisée par 8 saisies fiscales : IS, CFE, CVAE, TVS, DES/DEB, URSSAF mensuel et trimestriel, Dividendes. Elle ne propose pas « Rejeté » (ROUGE), alors que les modèles URSSAF et Dividendes l'ont dans leurs choix : un statut « Rejeté » y repasse à « Blanc » si on réenregistre la saisie. À régler en 4.3 (même risque que celui corrigé ici pour CA3M).
+- Saisie CA3M : un montant à centimes (ancien) était effacé si l'on réenregistrait la page de saisie (`clean_int`). Décision du 03/12/2026 : euros entiers, la cellule refuse les centimes. **Réglé en 4.2a** : la page de saisie CA3M est supprimée.
+- `ca3t.html`, `ca12.html` : gardent leur tri au clic et leur recherche ; à reprendre en 4.2b avec `filtres.js` et la cellule.
 
 ### Repéré pendant la phase 2c
 - **Corrigé (push 2)** : Suivi Clôture et Juridique insèraient le texte des cellules comme du HTML (faille : un texte contenant du code s'exécutait chez les collègues, vérifié dans Chromium). Tous les formatteurs Tabulator renvoient désormais un élément rempli par `textContent`.

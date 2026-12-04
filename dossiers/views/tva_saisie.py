@@ -1,4 +1,8 @@
-"""TVA : saisie CA3 mensuelle, CA3 trimestrielle et CA12."""
+"""TVA : pages de détail CA3 trimestrielle et CA12 (supprimées en phase 4.2b).
+
+La page de détail CA3M est supprimée depuis la phase 4.2a : tout se saisit
+dans le tableau de gestion (tva_gestion_ca3m, cellule modifiable).
+"""
 
 from decimal import Decimal
 
@@ -6,73 +10,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
-from dossiers import tva_statuts
 from dossiers.brouillon import ligne_ou_brouillon
 
 from ..models import TVAClientAnnee, TVADeclaration
 
 from .commun import clean_statut
-
-
-@login_required
-def tva_saisie_ca3m(request, tva_client_annee_id):
-    tca = get_object_or_404(TVAClientAnnee, id=tva_client_annee_id)
-
-    declaration = ligne_ou_brouillon(request, TVADeclaration, tva_client_annee=tca)
-
-    # Nettoyage pour ENTIER avec espaces FR
-    def clean_int(value):
-        if not value:
-            return None
-
-        value = value.replace(" ", "").replace("\u00A0", "")
-
-        if "," in value or "." in value:
-            return None
-
-        try:
-            return int(value)
-        except:
-            return None
-
-    # Liste des mois
-    mois = [
-        "janvier", "fevrier", "mars", "avril", "mai", "juin",
-        "juillet", "aout", "septembre", "octobre", "novembre", "decembre"
-    ]
-
-    if request.method == "POST":
-        declaration.responsable_declaration = request.POST.get("responsable_declaration", "").strip().upper()[:3]
-
-        for m in mois:
-            montant_key = f"tva_{m}"
-            statut_key = f"statut_{m}"
-            user_key = f"user_{m}"
-
-            # MONTANT
-            if montant_key in request.POST:
-                montant_brut = request.POST.get(montant_key)
-                montant_net = clean_int(montant_brut)
-                setattr(declaration, montant_key, montant_net)
-
-            # STATUT
-            if statut_key in request.POST:
-                setattr(declaration, statut_key, clean_statut(request.POST.get(statut_key)))
-
-            # INITIALLES
-            if user_key in request.POST:
-                initials = request.POST.get(user_key).strip().upper() or None
-                setattr(declaration, user_key, initials)
-
-        declaration.save()
-        messages.success(request, "Déclaration TVA mensuelle enregistrée.")
-        return redirect("tva_gestion_ca3m")
-
-    return render(request, "tva/tva_saisie_ca3m.html", {
-        "tca": tca,
-        "declaration": declaration,
-        "statuts_tva": tva_statuts.PASTILLES,
-    })
 
 
 @login_required

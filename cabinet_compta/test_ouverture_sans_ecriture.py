@@ -48,8 +48,9 @@ MODULES_FISCAUX = (
      "urssaf_trimestriel_gestion",
      {"urssaf_2tri": "4321", **{f"statut_urssaf_{t}tri": "BLANC" for t in "1234"}}, "4 321"),
 )
+# Régimes qui ont encore une page de détail (CA3M : plus depuis la 4.2a, la
+# saisie se fait dans le tableau, voir dossiers/test_tva_ca3m.py).
 REGIMES_TVA = (
-    ("CA3M", "tva_saisie_ca3m", "tva_gestion_ca3m", {"tva_mars": "4321"}, "4 321"),
     ("CA3T", "tva_saisie_ca3t", "tva_gestion_ca3t", {"ca3t_t2": "4321"}, "4 321"),
     ("CA12", "tva_saisie_ca12", "tva_gestion_ca12", {"tva_acompte_1": "4321"}, "4 321"),
 )
@@ -162,13 +163,12 @@ class ModulesFiscauxTests(BaseOuverture):
 
 class TVATests(BaseOuverture):
     def test_client_sans_declaration_affiche_dans_la_gestion(self):
+        # CA3M, nouveau thème : 12 pastilles « À faire » (docs/theme.md § 5).
+        ligne = "".join(self.ligne_du_client(self.ouvrir(reverse("tva_gestion_ca3m"))))
+        self.assertEqual(ligne.count('data-valeur="BLANC"'), 12)
         for regime, _, gestion, _, _ in REGIMES_TVA:
             with self.subTest(regime=regime):
                 ligne = "".join(self.ligne_du_client(self.ouvrir(reverse(gestion))))
-                if regime == "CA3M":
-                    # Nouveau thème : 12 pastilles « À faire » (docs/theme.md § 5).
-                    self.assertEqual(ligne.count('data-valeur="BLANC"'), 12)
-                    continue
                 self.assertIn("background:#ffffff", ligne)
                 # Gris : pastille d'un statut inconnu
                 self.assertNotIn("background:#bdbdbd", ligne)

@@ -101,6 +101,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-04 · Refonte phase 4.2a : TVA CA3M terminée, point d'entrée commun
+- **Cellule texte** dans le composant commun (`cellule.js` + `cellule.py`) : même comportement que le montant (double-clic, Entrée, Échap, Tab, clic ailleurs = enregistrer, conflit, audit). Options par champ : longueur, majuscules, caractères permis, vide permis. Pas d'initiales.
+- Types de cellule = **descriptions** `Montant`, `Statut`, `Texte` (`dossiers/cellule.py`). Une page déclare ses colonnes `{colonne: (libellé, {champ: description})}` ; tout ce qui n'est pas déclaré est refusé.
+- **TVA : un seul point d'entrée, `tva_cellule`.** Régime lu dans le module de l'inscription ; colonnes par régime dans `CELLULES_TVA` (`dossiers/views/tva_gestion.py`). CA3T et CA12 s'y ajoutent en 4.2b, sans nouvelle vue.
+- Responsable CA3M : 0 à 2 lettres, majuscules, vide permis. Champ en base inchangé (3 caractères), aucune migration.
+- **Pas de page de détail quand tout tient dans le tableau. Le nom du client mène à la fiche client ; client archivé : nom non cliquable.** Page de détail CA3M supprimée. Les liens vers une page de gestion TVA passent l'**id de `TVAAnnee`** dans `?annee=`, jamais l'année en chiffres.
+- Nouvel ordre : 4.2b CA3T + CA12, 4.2c Franchise + Exonérés, 4.3 Fiscal et URSSAF, 4.4 Suivi comptable.
+
 ### 2026-12-04 · Refonte phase 4.1c : largeur et tableaux
 - **Deux largeurs** : listes et gestion sans largeur maximale ; formulaires seuls bornés à 1180 px, par le bloc `largeur` = `is-form`.
 - Tableaux : 12,5 px, lignes de 34 px ; **seul le nom du client est appuyé** (600), initiales en italique. Valeurs dans les variables `--table-*` de `theme.css`, à ajuster là seulement.

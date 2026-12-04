@@ -34,8 +34,8 @@
                     <td class="d-flex gap-2">
 
                         {% if module.type == "CA3M" %}
-                            <a href="{% url 'tva_saisie_ca3m' c.id %}" class="btn btn-sm btn-outline-success">
-                                Saisir TVA
+                            <a href="{% url 'tva_gestion_ca3m' %}?annee={{ module.annee_id }}" class="btn btn-sm btn-outline-success">
+                                Voir la gestion CA3M
                             </a>
                         {% endif %}
 

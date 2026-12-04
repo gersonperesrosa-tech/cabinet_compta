@@ -2,6 +2,7 @@
 //
 // Aucune règle métier ici : tout vient des attributs data- du HTML.
 //
+//   Montant + pastille + initiales :
 //   <td data-cell data-url="…" data-ligne="…" data-colonne="…">
 //     <span class="cell-content">
 //       <span data-cell-montant data-valeur="1240" tabindex="0"><span data-cell-texte>1 240</span></span>
@@ -10,17 +11,25 @@
 //       <span data-cell-initiales>MD</span>
 //     </span>
 //   </td>
+//   Texte (une ligne, coupé par « … », texte complet au survol) :
+//   <td class="cell-edit is-texte" data-cell data-url="…" data-ligne="…" data-colonne="…">
+//     <span class="cell-texte" data-cell-texte-zone data-valeur="JB" data-indication="Responsable : …"
+//           tabindex="0" title="JB"><span data-cell-texte>JB</span></span>
+//   </td>
 //   <div id="id" class="cell-palette" hidden>
 //     <button data-valeur="CODE" data-classe="…" title="Nom" aria-label="Nom">…</button> …
 //   </div>
 //   <p data-cell-annonce role="status">   message de la dernière saisie
 //
-// Montant : double-clic, Entrée (ou un chiffre tapé) → champ ; Entrée enregistre,
-// Échap annule, Tab enregistre et passe à la cellule suivante (Maj+Tab : précédente).
-// Flèches : se déplacer entre les montants. Pastille : clic → palette ; un clic
-// sur une couleur enregistre ; flèches et Échap dans la palette.
+// Montant ou texte : double-clic, Entrée ou F2 (ou un chiffre tapé pour un
+// montant, une lettre pour un texte) → champ ; Entrée enregistre, Échap annule,
+// Tab enregistre et passe à la cellule suivante (Maj+Tab : précédente), un clic
+// ailleurs enregistre. Flèches : se déplacer entre les cellules modifiables.
+// Pastille : clic → palette ; un clic sur une couleur enregistre ; flèches et
+// Échap dans la palette.
 //
-// Envoi : POST JSON {ligne, colonne, champ, valeur, avant} avec le jeton CSRF.
+// Envoi : POST JSON {ligne, colonne, champ, valeur, avant} avec le jeton CSRF ;
+// champ = "montant", "texte" ou "statut".
 // « avant » = la valeur affichée : le serveur refuse si elle a changé entre-temps.
 // Réponse : {ok: true, valeur, affichage | classe + libelle, initiales}
 //           ou {ok: false, erreur} (la valeur précédente est alors rétablie).
@@ -29,6 +38,13 @@
 
     var annonce = document.querySelector("[data-cell-annonce]");
     var minuteurAnnonce = null;
+
+    // Zones qui s'ouvrent en champ de saisie (montant ou texte)
+    var ZONES = "[data-cell] [data-cell-montant], [data-cell] [data-cell-texte-zone]";
+
+    function estTexte(zone) {
+        return zone.hasAttribute("data-cell-texte-zone");
+    }
 
     // ------------------------------------------------------------------
     // Envoi au serveur
@@ -123,11 +139,12 @@
     }
 
     // ------------------------------------------------------------------
-    // Déplacement entre les montants
+    // Déplacement entre les cellules modifiables
     // ------------------------------------------------------------------
 
     // Fait défiler le tableau pour que l'élément ne soit ni caché sous les
-    // colonnes fixes (.col-fixe-fin de sa ligne) ni coupé à droite.
+    // colonnes fixes (.col-fixe-fin de sa ligne) ni coupé à droite. Un élément
+    // situé dans une colonne fixe est toujours visible en largeur.
     function rendreVisible(element) {
         var conteneur = element.closest(".table-wrap");
         if (!conteneur) {
@@ -136,7 +153,8 @@
         }
         var cadre = element.getBoundingClientRect();
         var bord = conteneur.getBoundingClientRect();
-        var fixe = element.closest("tr") && element.closest("tr").querySelector(".col-fixe-fin");
+        var fixe = !element.closest(".col-fixe") && element.closest("tr") &&
+            element.closest("tr").querySelector(".col-fixe-fin");
         var gauche = fixe ? fixe.getBoundingClientRect().right : bord.left;
         if (cadre.left < gauche) {
             conteneur.scrollLeft -= gauche - cadre.left + 8;
@@ -156,12 +174,12 @@
 
     function lignesVisibles(table) {
         return Array.prototype.filter.call(table.tBodies[0].rows, function (ligne) {
-            return !ligne.hidden && ligne.querySelector("[data-cell] [data-cell-montant]");
+            return !ligne.hidden && ligne.querySelector(ZONES);
         });
     }
 
-    function montantsDe(ligne) {
-        return Array.prototype.slice.call(ligne.querySelectorAll("[data-cell] [data-cell-montant]"));
+    function zonesDe(ligne) {
+        return Array.prototype.slice.call(ligne.querySelectorAll(ZONES));
     }
 
     // sens : "suivante", "precedente", "haut", "bas"
@@ -170,18 +188,18 @@
         var lignes = lignesVisibles(table);
         var ligne = zone.closest("tr");
         var i = lignes.indexOf(ligne);
-        var montants = montantsDe(ligne);
-        var j = montants.indexOf(zone);
+        var zones = zonesDe(ligne);
+        var j = zones.indexOf(zone);
         var cible = null;
         if (sens === "suivante" || sens === "precedente") {
             var tous = [];
-            lignes.forEach(function (l) { tous = tous.concat(montantsDe(l)); });
+            lignes.forEach(function (l) { tous = tous.concat(zonesDe(l)); });
             var k = tous.indexOf(zone) + (sens === "suivante" ? 1 : -1);
             cible = tous[k] || null;
         } else {
             var autre = lignes[i + (sens === "bas" ? 1 : -1)];
             if (autre) {
-                cible = montantsDe(autre)[j] || null;
+                cible = zonesDe(autre)[j] || null;
             }
         }
         if (cible) {
@@ -191,23 +209,31 @@
     }
 
     // ------------------------------------------------------------------
-    // Montant
+    // Montant ou texte : même champ, même comportement
     // ------------------------------------------------------------------
 
-    function ouvrirMontant(zone, premierCaractere) {
+    // Texte d'une zone texte au survol : la valeur complète, ou l'indication si vide.
+    function titreTexte(zone) {
+        return zone.dataset.valeur || zone.dataset.indication || "";
+    }
+
+    function ouvrirChamp(zone, premierCaractere) {
         var cellule = zone.closest("[data-cell]");
         if (occupee(cellule) || zone.querySelector("input")) {
             return;
         }
         fermerPalette(false);
+        var enTexte = estTexte(zone);
         var texte = zone.querySelector("[data-cell-texte]");
         var affiche = texte.textContent.trim();
         var champ = document.createElement("input");
         champ.type = "text";
-        champ.className = "cell-input";
-        champ.inputMode = "numeric";
+        champ.className = enTexte ? "cell-input is-texte" : "cell-input";
+        champ.inputMode = enTexte ? "text" : "numeric";
         champ.autocomplete = "off";
-        champ.setAttribute("aria-label", zone.title || "Montant");
+        champ.spellcheck = false;
+        champ.setAttribute("aria-label",
+            (enTexte ? zone.dataset.indication : zone.title) || (enTexte ? "Texte" : "Montant"));
         champ.value = premierCaractere !== undefined ? premierCaractere : affiche;
         texte.hidden = true;
         zone.appendChild(champ);
@@ -233,12 +259,15 @@
             if (saisie !== affiche) {
                 var precedent = texte.textContent;
                 texte.textContent = saisie;
-                envoyer(cellule, "montant", saisie, zone.dataset.valeur).then(function (resultat) {
+                envoyer(cellule, enTexte ? "texte" : "montant", saisie, zone.dataset.valeur).then(function (resultat) {
                     if (resultat.ok) {
                         zone.dataset.valeur = resultat.valeur;
                         texte.textContent = resultat.affichage;
                     } else {
                         texte.textContent = precedent;
+                    }
+                    if (enTexte) {
+                        zone.title = titreTexte(zone);
                     }
                 });
             }
@@ -382,9 +411,9 @@
     // ------------------------------------------------------------------
 
     document.addEventListener("dblclick", function (evenement) {
-        var zone = evenement.target.closest("[data-cell] [data-cell-montant]");
+        var zone = evenement.target.closest(ZONES);
         if (zone) {
-            ouvrirMontant(zone);
+            ouvrirChamp(zone);
         }
     });
 
@@ -401,7 +430,7 @@
     document.addEventListener("focusin", function (evenement) {
         var cible = evenement.target;
         if (cible.matches && cible.matches(":focus-visible") &&
-                cible.matches("[data-cell] [data-cell-montant], [data-cell] [data-cell-statut]")) {
+                (cible.matches(ZONES) || cible.matches("[data-cell] [data-cell-statut]"))) {
             rendreVisible(cible);
         }
     });
@@ -410,21 +439,23 @@
 
     document.addEventListener("keydown", function (evenement) {
         var zone = evenement.target;
-        if (!zone.matches || !zone.matches("[data-cell] [data-cell-montant]")) {
+        if (!zone.matches || !zone.matches(ZONES)) {
             return;
         }
         if (evenement.ctrlKey || evenement.metaKey || evenement.altKey) {
             return;
         }
+        // Caractère qui ouvre le champ directement : chiffre (montant), lettre (texte)
+        var ouvreAvec = estTexte(zone) ? /^\p{L}$/u : /^[0-9-]$/;
         if (evenement.key === "Enter" || evenement.key === "F2") {
             evenement.preventDefault();
-            ouvrirMontant(zone);
+            ouvrirChamp(zone);
         } else if (FLECHES[evenement.key]) {
             evenement.preventDefault();
             voisine(zone, FLECHES[evenement.key]);
-        } else if (/^[0-9-]$/.test(evenement.key)) {
+        } else if (ouvreAvec.test(evenement.key)) {
             evenement.preventDefault();
-            ouvrirMontant(zone, evenement.key);
+            ouvrirChamp(zone, evenement.key);
         }
     });
 })();
