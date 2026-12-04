@@ -13,6 +13,7 @@ from django.urls import resolve, reverse
 from cabinet_compta import acces, menu
 from cabinet_compta.tests import toutes_les_urls
 from cloture.models import ClotureAnnee
+from dossiers.cellule import format_montant
 from dossiers.models import AnneeFiscale, Client, Todo
 from dossiers.templatetags.theme import ICONES
 
@@ -330,6 +331,8 @@ class PageThemeTests(TestCase):
         html = self.client.get(reverse("admin_theme")).content.decode()
         tableaux = "".join(re.findall(r"<table.*?</table>", html, flags=re.S))
         self.assertNotRegex(tableaux, r"\d,\d{2}")
+        # Même espace des milliers que les vraies pages.
+        self.assertIn(format_montant(1000), tableaux)
 
     def test_refusee_au_personnel_du_cabinet(self):
         self.client.force_login(self.staff)

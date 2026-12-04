@@ -22,6 +22,7 @@ from .etat_donnees import (
 )
 from .forms import UserAddForm, UserEditForm
 from dossiers.audit import audit
+from dossiers.cellule import format_montant
 from dossiers.models import EmailLog
 
 
@@ -257,11 +258,11 @@ def _lignes_de_demonstration(mois_courant):
         for m in range(12):
             if m < mois_courant:
                 pastille = PASTILLES[4] if (m + i) % 5 else PASTILLES[3]
-                montant = f"{(i + 1) * 1000 + m * 137:,}".replace(",", " ")
+                montant = format_montant((i + 1) * 1000 + m * 137)
                 initiales = resp
             elif m == mois_courant:
                 pastille = PASTILLES[(i + 1) % 4]
-                montant = "" if i == 2 else f"{(i + 2) * 640:,}".replace(",", " ")
+                montant = "" if i == 2 else format_montant((i + 2) * 640)
                 initiales = "" if i == 2 else resp
             else:
                 pastille, montant, initiales = PASTILLES[0], "", ""
