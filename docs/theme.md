@@ -144,7 +144,7 @@ Vide `#FFFFFF` ; Gris `#E6EAF0` / `#4A5568` ; Jaune `#FBEFC4` / `#6B4E00` ; Oran
 ### Tableau — `.table`
 - En-tête : fond `--head`, 11/700 `--muted`, bordure basse `--line`.
 - Texte : voir § 1 ; tailles et graisses sont des variables de la section 2 de `theme.css`, à ajuster à cet endroit seulement.
-- Lignes : séparateur `--line-soft`, survol `--hover` sur toute la ligne.
+- Lignes : **34 px** de haut, bordure comprise (`--table-row-h`), séparateur `--line-soft`, survol `--hover` sur toute la ligne. Un contenu de cellule ne dépasse pas **29 px** (padding vertical 2 px) : pastille, badge, champ de saisie (24 px) et palette (28 px) y tiennent.
 - Client archivé : texte `--faint` + badge neutre « Archivé ».
 - Colonne du mois en cours : en-tête `--marine-soft` 800 marine, cellules `--current-col`.
 - **Colonnes fixes** (identification) : `position: sticky`, fond opaque, **largeur imposée** (width = min-width = max-width, box-sizing border-box, texte coupé par « … »), `left` = somme exacte des largeurs précédentes, bordure droite `--line` sur la dernière. Aucun espace entre colonnes fixes : rien ne doit transparaître au défilement.

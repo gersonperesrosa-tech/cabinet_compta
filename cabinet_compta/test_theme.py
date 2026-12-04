@@ -57,6 +57,8 @@ class ThemeCssTests(SimpleTestCase):
             self.assertIn(f"{variable}: {valeur};", self.css)
         self.assertRegex(self.css, r"\.table \.strong \{\s*font-weight: var\(--table-name-weight\)")
         self.assertRegex(self.css, r"\.cell-ini \{[^}]*font-style: italic")
+        self.assertIn("--table-row-h: 34px;", self.css)
+        self.assertRegex(self.css, r"\.table td \{\s*height: var\(--table-row-h\)")
 
     def test_aucun_mode_sombre(self):
         self.assertNotIn("prefers-color-scheme", self.css)

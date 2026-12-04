@@ -116,6 +116,7 @@
   --table-weight: 500;             /* montants et autres textes : pas de gras */
   --table-name-weight: 600;        /* nom du client : seul texte appuyé */
   --table-ini-size: 11px;          /* initiales, en italique et --muted */
+  --table-row-h: 34px;             /* hauteur des lignes, bordure comprise */
 
   /* --- Dimensions --- */
   --sidebar-w: 240px;
@@ -1107,7 +1108,9 @@ body.theme {
 }
 
 .table td {
-  padding: 10px 12px;
+  height: var(--table-row-h);
+  padding: 2px 12px;
+  line-height: 20px;
   border-bottom: 1px solid var(--line-soft);
   font-weight: var(--table-weight);
   color: var(--text-2);
@@ -1396,7 +1399,7 @@ body.theme {
 
 .table td.cell-edit {
   min-width: 124px;
-  padding: 6px 10px;
+  padding: 2px 10px;
 }
 
 /* Montant + pastille + initiales, sur une ligne */
@@ -1466,9 +1469,10 @@ button.cell-dot:hover {
 
 /* Champ de saisie ouvert dans la cellule */
 .cell-input {
+  display: block;                  /* sans ligne de base : n'agrandit pas la ligne */
   width: 100%;
   min-width: 64px;
-  height: 26px;
+  height: 24px;
   padding: 0 6px;
   border: 1px solid var(--marine);
   border-radius: 6px;
