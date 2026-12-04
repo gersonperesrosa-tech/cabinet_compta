@@ -2,6 +2,17 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-04 · Refonte, phase 4.1c (largeur et tableaux)
+
+**Migration** : aucune. Retour d'usage de Gerson (écran 17 pouces, zoom 100 %).
+
+**Fait** (branche `refonte-phase-4-1c`)
+1. Pages de liste et de gestion sans largeur maximale ; seuls les formulaires (`is-form`) restent à 1180 px.
+2. Tableaux : 12,5 px, montants et cellules sans gras (500), nom du client en 600, initiales en italique. Variables en tête de `theme.css`. Planche : montants en euros entiers.
+3. Lignes de tableau de 34 px, saisie et palette comprises.
+- 304 tests passés, `check` et `makemigrations --check` propres. Mesures dans Chrome (1366 et 1920 px, menu déplié et replié) : toutes les lignes font 34 px, la page ne déborde pas, colonnes fixes opaques.
+- À savoir : le tableau CA3M fait environ 1 970 px (12 mois de 124 px), il défile donc encore à 1920 px.
+
 ## 2026-12-03 · Refonte, phase 4.1b (page CA3M et cellule modifiable)
 
 **Migration** : aucune. Le push 4.1a (migration `dossiers/0030`) est en production et vérifié par Gerson.

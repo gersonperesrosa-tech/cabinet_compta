@@ -101,6 +101,10 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-04 · Refonte phase 4.1c : largeur et tableaux
+- **Deux largeurs** : listes et gestion sans largeur maximale ; formulaires seuls bornés à 1180 px, par le bloc `largeur` = `is-form`.
+- Tableaux : 12,5 px, lignes de 34 px ; **seul le nom du client est appuyé** (600), initiales en italique. Valeurs dans les variables `--table-*` de `theme.css`, à ajuster là seulement.
+
 ### 2026-12-03 · Refonte phase 4.1b : page CA3M et cellule modifiable
 - **Cellule modifiable** = un seul composant : `dossiers/static/js/cellule.js` (aucune règle métier, attributs `data-`) + `dossiers/cellule.py` (`enregistrer_cellule`) + un point d'entrée par page qui vérifie ce qui lui est propre. Mode d'emploi : `docs/theme.md` § 6. Une page de gestion à montants n'écrit pas son propre JS de saisie.
 - **Conflit sans champ de version** : la page renvoie la valeur qu'elle affichait (« avant ») ; si la base a changé, refus 409 sans écraser. Seule la cellule modifiée est écrite (`update_fields`).

@@ -79,6 +79,7 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
    - **4.1a** (préparé le 03/12/2026) : statut du suivi comptable à trois valeurs, mensuel (migration `dossiers/0030`), règle commune `dossiers/statut_suivi.py`, remise à zéro supprimée. Les anciennes cases `saisie_en_cours` / `saisie_terminee` restent en base : **à supprimer plus tard**, après vérification en production et accord de Gerson.
    - **4.1a mis en production et vérifié le 03/12/2026.**
    - **4.1b** (préparé le 03/12/2026, sans migration) : page pilote CA3M au nouveau thème, composant **cellule modifiable** (`docs/theme.md` § 6), montants TVA et fiscalité en euros entiers, « Rejeté » dans la saisie CA3M. Les autres pages TVA ne changent pas.
+   - **4.1c** (préparé le 04/12/2026, sans migration) : listes et gestion en pleine largeur, texte des tableaux 12,5 px, lignes de 34 px (`docs/theme.md`).
 2. **4.2** CA3T, CA12, franchise, exonérés.
 3. **4.3** Suivi comptable (liste + fiche).
 4. **4.4** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF.
