@@ -106,8 +106,6 @@ urlpatterns = [
     path("tva/module/<int:module_id>/clients/", views.tva_clients_module, name="tva_clients_module"),
     path("tva/module/<int:module_id>/clients/ajouter/", views.tva_clients_module_ajouter, name="tva_clients_module_ajouter"),
     path("tva/module/client/<int:client_annee_id>/supprimer/", views.tva_clients_module_supprimer, name="tva_clients_module_supprimer"),
-    path("tva/module/client/<int:tva_client_annee_id>/ca3t/", views.tva_saisie_ca3t, name="tva_saisie_ca3t"),
-    path("tva/module/client/<int:tva_client_annee_id>/ca12/", views.tva_saisie_ca12, name="tva_saisie_ca12"),
     path("tva/client/<int:client_id>/annee/<int:annee_id>/historique/", views.tva_historique_client, name="tva_historique_client"),
 
     # ---- TVA : gestion par régime ----

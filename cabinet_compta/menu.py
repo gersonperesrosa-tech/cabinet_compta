@@ -68,8 +68,8 @@ MENU_CABINET = (
     Section("Fiscal", (
         Groupe("Déclarations TVA", "recu", (
             Lien("CA3 mensuelle", "tva_gestion_ca3m"),
-            Lien("CA3 trimestrielle", "tva_gestion_ca3t", ("tva_saisie_ca3t",)),
-            Lien("CA12", "tva_gestion_ca12", ("tva_saisie_ca12",)),
+            Lien("CA3 trimestrielle", "tva_gestion_ca3t"),
+            Lien("CA12", "tva_gestion_ca12"),
             Lien("Franchise", "tva_gestion_fr", ("tva_franchise",)),
             Lien("Exonérés", "tva_gestion_exo", ("tva_exoneres",)),
         )),

@@ -2,6 +2,26 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-04 · Refonte, phase 4.2b (TVA CA3T et CA12, gabarit commun)
+
+**Migration** : `dossiers/0031_tvadeclaration_initiales` (validée par Gerson). 7 `AddField` sur `TVADeclaration` : `user_t1` à `user_t4`, `user_acompte_1`, `user_acompte_2`, `user_solde` (CharField 3, vides). Rien d'autre : aucune donnée modifiée, rien de supprimé ni renommé.
+
+**Fait** (branche `refonte-phase-4-2b`)
+1. **Une seule construction pour CA3M, CA3T, CA12** : `REGIMES_TVA` (périodes, période mise en avant, règle d'indicateur, textes, colonnes en plus), `_page_gestion`, gabarit `tva/gestion/gestion.html` + `_cellule.html`. `ca3m.html`, `ca3t.html`, `ca12.html` remplacés. Validations « Valider les télétransmissions » par une fonction commune, comportement inchangé.
+2. **CA3M identique** : HTML de la page (jeton CSRF mis à part) et captures PNG comparés avant/après, menu déplié et replié : identiques.
+3. **CA3T** : T1 à T4 (montant + pastille + initiales), plus de colonne Total, trimestre en cours mis en avant, indicateurs sur le dernier trimestre échu (`dernier_trimestre_echu`).
+4. **CA12** : TVA N‑1 (enregistrée, sinon calcul CA12 de l'année précédente en gris, 0 enregistré = pas de valeur), Acompte 1, Acompte 2, Solde en N+1, Total TVA année (recalculé après chaque saisie), Commentaire (500 caractères). Indicateurs sur la prochaine échéance, mois en cours compris (`prochaine_echeance_ca12`).
+5. **Composant cellule** : valeurs dépendantes (`dependants`, `data-cell-dependant`), montant avec valeur calculée (`Montant(zero_vide=True)`, `data-cell-calcul`, `.cell-calcule`), `.col-largeur` ; rien n'est envoyé si le champ n'a pas changé (comparaison avec sa valeur de départ). Planche du thème complétée.
+6. **Supprimés** : vues `tva_saisie_ca3t` et `tva_saisie_ca12`, leurs URL et exports, `dossiers/views/tva_saisie.py`, templates `tva/tva_saisie_ca3t.html`, `tva/tva_saisie_ca12.html`, `tva/partials/statut_badge_mini.html`. Liens hub client (« TVA (CA3T) », « TVA (CA12) ») et Modules TVA (« Voir la gestion CA3T / CA12 ») vers la page de gestion avec `?annee=<id TVAAnnee>` ; `menu.py` nettoyé.
+7. **Middleware** : plus aucune route ne porte `tva_client_annee_id` ; `test_client_archive_toujours_bloque` vérifie `tva_historique_client` (seule page TVA attachée à un client).
+8. Tests : `dossiers/test_tva_ca3t_ca12.py` (43 tests) ; `test_tva_ca3m.py`, `test_ouverture_sans_ecriture.py`, `test_middleware_archive.py`, `test_theme.py` adaptés. **363 tests, tous passés.** `makemigrations --check` (« No changes detected ») et `manage.py check` propres.
+9. **Essai réel dans Chrome sans interface** (1366 px, menu déplié et replié, base jetable, faux clients) : 42 vérifications, toutes bonnes, aucune erreur JavaScript. CA3M (double-clic, Entrée, Tab, Échap, centimes refusés, palette, responsable), CA3T (saisie, palette au clavier, flèches, rechargement, T4 mis en avant), CA12 (total mis à jour aussitôt, N‑1 calculé / saisi / effacé, commentaire long non renvoyé, 501 caractères refusés, archivé en lecture seule), lignes de 34 px, page sans débordement.
+
+**À savoir**
+- Pages CA3T ou CA12 ouvertes au moment de la mise en production : l'ancienne page n'a pas de cellule ; un lien vers une page de détail renvoie une erreur 404. Recharger suffit.
+- Laissés en place (hors liste des suppressions) : `clean_statut`, `TVADeclaration.get_trimestriels()` et `get_annuel()`, plus utilisés (noté dans `docs/refonte.md`).
+- Suite : 4.2c (Franchise, Exonérés).
+
 ## 2026-12-04 · Refonte, phase 4.2a (TVA CA3M terminée, point d'entrée commun)
 
 **Migration** : aucune.

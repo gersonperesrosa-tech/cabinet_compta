@@ -112,10 +112,6 @@ from .tva_gestion import (
     tva_valider_ca3m,
     tva_valider_ca3t,
 )
-from .tva_saisie import (
-    tva_saisie_ca12,
-    tva_saisie_ca3t,
-)
 from .urssaf import (
     urssaf_mensuel_gestion,
     urssaf_mensuel_saisie,
@@ -198,8 +194,6 @@ __all__ = [
     "tva_gestion_fr",
     "tva_historique_client",
     "tva_modules_annee",
-    "tva_saisie_ca12",
-    "tva_saisie_ca3t",
     "tva_valider_ca12",
     "tva_valider_ca3m",
     "tva_valider_ca3t",

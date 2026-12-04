@@ -453,7 +453,8 @@ class GardeDuThemeTests(SimpleTestCase):
         for attendu in ("layout/app.html", "layout/menu_lateral.html",
                         "layout/barre_du_haut.html", "layout/messages.html",
                         "layout/retour.html", "administration/theme.html",
-                        "tva/gestion/ca3m.html", "composants/statut_suivi.html"):
+                        "tva/gestion/gestion.html", "tva/gestion/_cellule.html",
+                        "composants/statut_suivi.html"):
             self.assertIn(attendu, noms)
         # Les anciennes pages ne sont pas concernées tant qu'elles ne sont pas migrées.
         self.assertNotIn("base.html", noms)

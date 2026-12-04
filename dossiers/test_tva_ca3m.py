@@ -205,7 +205,7 @@ class PageGestionTests(BaseCA3M):
             reverse("tva_saisie_ca3m", args=[self.alpha.pk])
         with self.assertRaises(NoReverseMatch):
             reverse("tva_ca3m_cellule")
-        ancienne = reverse("tva_saisie_ca3t", args=[self.alpha.pk]).replace("/ca3t/", "/ca3m/")
+        ancienne = f"/dossiers/tva/module/client/{self.alpha.pk}/ca3m/"
         self.assertEqual(self.client.get(ancienne).status_code, 404)
         self.assertNotIn("tva/module/client", self.ouvrir().content.decode())
 
@@ -227,7 +227,7 @@ class PageGestionTests(BaseCA3M):
         TVADeclaration.objects.create(tva_client_annee=self.delta, statut_novembre="JAUNE")
         reponse = self.ouvrir()
         self.assertEqual(reponse.context["indicateurs"], {
-            "clients": 3, "mois": "novembre", "acceptees": 1, "attente_client": 1, "a_faire": 1})
+            "clients": 3, "periode": "Novembre", "acceptees": 1, "attente_client": 1, "a_faire": 1})
         self.assertContains(reponse, "Acceptées · Novembre")
 
         TVADeclaration.objects.filter(tva_client_annee=self.alpha).update(statut_novembre="NONE")
@@ -246,7 +246,7 @@ class PageGestionTests(BaseCA3M):
     def test_sans_mois_echu(self):
         future = TVAAnnee.objects.create(annee=2027)
         reponse = self.ouvrir(annee=future.pk)
-        self.assertNotIn("mois", reponse.context["indicateurs"])
+        self.assertNotIn("periode", reponse.context["indicateurs"])
         self.assertContains(reponse, "Aucun mois échu")
 
     def test_sans_annee_tva(self):
@@ -426,11 +426,18 @@ class CelluleTests(BaseCA3M):
         self.assert_refus(self.statut("ROUGE", tca=self.delta), 403, "Client archivé")
 
     def test_regime_non_declare(self):
-        # Epsilon est en CA3T : pas encore de saisie directe (4.2b).
-        self.assert_refus(self.montant("5", tca=self.epsilon), 400,
+        # Franchise : pas de saisie directe (CA3T et CA12 déclarés depuis la 4.2b).
+        franchise = TVAClientAnnee.objects.create(
+            client=Client.objects.create(nom="Zeta", forme_juridique="SARL"), annee=self.annee,
+            module=TVAModule.objects.create(annee=self.annee, type="FR"))
+        self.assert_refus(self.montant("5", tca=franchise), 400,
                           "Saisie directe impossible pour ce régime de TVA")
-        self.assert_refus(self.responsable("JB", tca=self.epsilon), 400,
+        self.assert_refus(self.responsable("JB", tca=franchise), 400,
                           "Saisie directe impossible")
+
+    def test_colonne_ca3m_refusee_pour_un_client_ca3t(self):
+        # Epsilon est en CA3T : « janvier » n'est pas une de ses colonnes.
+        self.assert_refus(self.montant("5", tca=self.epsilon), 400, "Colonne inconnue")
 
     def test_module_d_une_autre_annee(self):
         autre = TVAModule.objects.create(annee=TVAAnnee.objects.create(annee=2025), type="CA3M")

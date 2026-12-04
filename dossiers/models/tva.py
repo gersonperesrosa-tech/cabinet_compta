@@ -123,15 +123,19 @@ class TVADeclaration(models.Model):
     # -------------------------
     ca3t_t1 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_t1 = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_t1 = models.CharField(max_length=3, null=True, blank=True)
 
     ca3t_t2 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_t2 = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_t2 = models.CharField(max_length=3, null=True, blank=True)
 
     ca3t_t3 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_t3 = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_t3 = models.CharField(max_length=3, null=True, blank=True)
 
     ca3t_t4 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_t4 = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_t4 = models.CharField(max_length=3, null=True, blank=True)
 
     # -------------------------
     # CA12 (Annuel)
@@ -140,12 +144,15 @@ class TVADeclaration(models.Model):
 
     tva_acompte_1 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_acompte_1 = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_acompte_1 = models.CharField(max_length=3, null=True, blank=True)
 
     tva_acompte_2 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_acompte_2 = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_acompte_2 = models.CharField(max_length=3, null=True, blank=True)
 
     tva_solde = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_solde = models.CharField(max_length=20, choices=TVA_STATUTS, default="NONE")
+    user_solde = models.CharField(max_length=3, null=True, blank=True)
 
     commentaire_tva_plus_1000 = models.TextField(null=True, blank=True)
 

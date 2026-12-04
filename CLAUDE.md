@@ -101,6 +101,15 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-04 · Refonte phase 4.2b : TVA CA3T et CA12, gabarit commun
+- Migration `dossiers/0031` (accord de Gerson) : 7 `AddField` d'initiales sur `TVADeclaration` (`user_t1` à `user_t4`, `user_acompte_1`, `user_acompte_2`, `user_solde`). Aucune donnée modifiée.
+- **CA3M, CA3T, CA12 = une seule construction et un seul gabarit** : régime décrit dans `REGIMES_TVA` (`dossiers/views/tva_gestion.py`), page par `_page_gestion`, affichage `tva/gestion/gestion.html` + `_cellule.html`. Ne jamais recopier une page de régime : ajouter une entrée. La CA3M est rendue à l'identique (HTML et capture comparés).
+- **Indicateurs** : « période échue » pour CA3M (dernier mois) et CA3T (dernier trimestre) ; « prochaine échéance, mois en cours compris » pour la CA12 (`prochaine_echeance_ca12`).
+- **CA12** : TVA N‑1 = valeur enregistrée, sinon total CA12 (CA12 uniquement) de l'année précédente, en gris ; **un 0 enregistré vaut « pas de valeur »** (anciennes saisies) ; ouvrir la page n'enregistre jamais le calcul ; conflit contrôlé sur la valeur enregistrée. Total = acompte 1 + acompte 2 + solde, lecture seule. Commentaire : 500 caractères à la saisie, un ancien plus long reste lisible et remplaçable. Libellé « Si >1000€ » → « Commentaire ».
+- Composant cellule : **valeurs dépendantes** (`enregistrer(..., dependants=…)`, `data-cell-dependant`), **montant avec valeur calculée** (`Montant(zero_vide=True)`, `data-cell-calcul`, `.cell-calcule`), colonnes à largeur imposée `.col-largeur`.
+- Pages de détail `tva_saisie_ca3t` / `tva_saisie_ca12` supprimées : plus aucune page de détail TVA. Plus aucune route ne porte `tva_client_annee_id` (le middleware le reconnaît toujours) ; test « client archivé toujours bloqué » déplacé sur `tva_historique_client`.
+- Suite : 4.2c Franchise + Exonérés.
+
 ### 2026-12-04 · Refonte phase 4.2a : TVA CA3M terminée, point d'entrée commun
 - **Cellule texte** dans le composant commun (`cellule.js` + `cellule.py`) : même comportement que le montant (double-clic, Entrée, Échap, Tab, clic ailleurs = enregistrer, conflit, audit). Options par champ : longueur, majuscules, caractères permis, vide permis. Pas d'initiales.
 - Types de cellule = **descriptions** `Montant`, `Statut`, `Texte` (`dossiers/cellule.py`). Une page déclare ses colonnes `{colonne: (libellé, {champ: description})}` ; tout ce qui n'est pas déclaré est refusé.

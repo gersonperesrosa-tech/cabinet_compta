@@ -1,5 +1,6 @@
 """Ouvrir une page ne crée ni ne modifie rien : la ligne est créée à « Enregistrer »."""
 
+import json
 import re
 
 from django.urls import reverse
@@ -48,11 +49,13 @@ MODULES_FISCAUX = (
      "urssaf_trimestriel_gestion",
      {"urssaf_2tri": "4321", **{f"statut_urssaf_{t}tri": "BLANC" for t in "1234"}}, "4 321"),
 )
-# Régimes qui ont encore une page de détail (CA3M : plus depuis la 4.2a, la
-# saisie se fait dans le tableau, voir dossiers/test_tva_ca3m.py).
+# Gestion TVA : plus aucune page de détail (CA3M depuis la 4.2a, CA3T et CA12
+# depuis la 4.2b) ; la saisie se fait dans le tableau (tva_cellule).
+# régime, page de gestion, nombre de pastilles, cellule enregistrée, texte attendu
 REGIMES_TVA = (
-    ("CA3T", "tva_saisie_ca3t", "tva_gestion_ca3t", {"ca3t_t2": "4321"}, "4 321"),
-    ("CA12", "tva_saisie_ca12", "tva_gestion_ca12", {"tva_acompte_1": "4321"}, "4 321"),
+    ("CA3M", "tva_gestion_ca3m", 12, {"colonne": "mars"}, "4 321"),
+    ("CA3T", "tva_gestion_ca3t", 4, {"colonne": "t2"}, "4 321"),
+    ("CA12", "tva_gestion_ca12", 3, {"colonne": "acompte_1"}, "4 321"),
 )
 
 
@@ -163,45 +166,43 @@ class ModulesFiscauxTests(BaseOuverture):
 
 class TVATests(BaseOuverture):
     def test_client_sans_declaration_affiche_dans_la_gestion(self):
-        # CA3M, nouveau thème : 12 pastilles « À faire » (docs/theme.md § 5).
-        ligne = "".join(self.ligne_du_client(self.ouvrir(reverse("tva_gestion_ca3m"))))
-        self.assertEqual(ligne.count('data-valeur="BLANC"'), 12)
-        for regime, _, gestion, _, _ in REGIMES_TVA:
+        # Nouveau thème : une pastille « À faire » par période (docs/theme.md § 5).
+        for regime, gestion, pastilles, _, _ in REGIMES_TVA:
             with self.subTest(regime=regime):
                 ligne = "".join(self.ligne_du_client(self.ouvrir(reverse(gestion))))
-                self.assertIn("background:#ffffff", ligne)
-                # Gris : pastille d'un statut inconnu
-                self.assertNotIn("background:#bdbdbd", ligne)
+                self.assertEqual(ligne.count('data-valeur="BLANC"'), pastilles)
         for gestion in ("tva_gestion_fr", "tva_gestion_exo"):
             with self.subTest(gestion=gestion):
                 self.assertContains(self.ouvrir(reverse(gestion)), "Alpha")
         self.assertFalse(TVADeclaration.objects.exists())
 
-    def test_ouvrir_la_saisie_puis_enregistrer(self):
-        for regime, saisie, gestion, donnees, attendu in REGIMES_TVA:
+    def test_enregistrer_une_cellule_puis_ouvrir(self):
+        for regime, gestion, _, cellule, attendu in REGIMES_TVA:
             with self.subTest(regime=regime):
                 tca = self.tcas[regime]
-                url = reverse(saisie, args=[tca.pk])
-                self.ouvrir(url)
+                self.ouvrir(reverse(gestion))
                 self.assertFalse(tca.declarations.exists())
 
-                self.assertEqual(self.client.post(url, donnees).status_code, 302)
+                reponse = self.client.post(
+                    reverse("tva_cellule"),
+                    data=json.dumps({"ligne": tca.pk, "champ": "montant", "valeur": "4321",
+                                     "avant": "", **cellule}),
+                    content_type="application/json")
+                self.assertEqual(reponse.status_code, 200)
                 self.assertEqual(tca.declarations.count(), 1)
                 ligne = "".join(self.ligne_du_client(self.ouvrir(reverse(gestion))))
                 self.assertIn(attendu, ligne)
-                self.ouvrir(url)
-                self.client.post(url, donnees)
                 self.assertEqual(tca.declarations.count(), 1)
 
-    def test_ca12_n_1(self):
+    def test_ca12_n_1_calcule_jamais_enregistre_a_l_ouverture(self):
         annee_prec = TVAAnnee.objects.create(annee=2025)
         module = TVAModule.objects.create(annee=annee_prec, type="CA12")
         tca = TVAClientAnnee.objects.create(client=self.fiche_a, annee=annee_prec, module=module)
         TVADeclaration.objects.create(tva_client_annee=tca, tva_solde=777)
-        url = reverse("tva_saisie_ca12", args=[self.tcas["CA12"].pk])
-        self.assertEqual(self.ouvrir(url).context["declaration"].tva_n_1, 777)
-        self.client.post(url, {"tva_n_1": "777"})
-        self.assertEqual(self.tcas["CA12"].declarations.get().tva_n_1, 777)
+        TVADeclaration.objects.create(tva_client_annee=self.tcas["CA12"], tva_acompte_1=5)
+        ligne = "".join(self.ligne_du_client(self.ouvrir(reverse("tva_gestion_ca12"))))
+        self.assertIn('data-cell-calcul="777"', ligne)
+        self.assertIsNone(self.tcas["CA12"].declarations.get().tva_n_1)
 
     def test_historique(self):
         # Un seul régime par client : la page prend le premier trouvé

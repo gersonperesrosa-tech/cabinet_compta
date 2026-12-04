@@ -11,6 +11,11 @@ toute la TVA) qui vérifie ce qui lui est propre (inscription au module), puis
 déclare ses colonnes : {colonne: (libellé, {champ: description})}, chaque
 description étant un Montant, un Statut ou un Texte (ci-dessous). La fonction
 enregistrer() fait le reste. Réponse : {"ok": true, …} ou {"ok": false, "erreur": …}.
+
+Valeurs dépendantes : enregistrer(..., dependants=fonction(ligne)) ajoute à la
+réponse {"dependants": {nom: {"valeur", "affichage"}}} ; cellule.js met à jour,
+dans la même ligne du tableau, les éléments data-cell-dependant="nom"
+(ex. le total CA12 après un acompte).
 """
 
 import json
@@ -183,7 +188,7 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
 
         if normaliser(actuelle) == normaliser(nouvelle):
             return {
-                "ancienne": actuelle, "nouvelle": actuelle, "change": False,
+                "ancienne": actuelle, "nouvelle": actuelle, "change": False, "ligne": ligne,
                 "initiales": getattr(ligne, champ_initiales, "") if champ_initiales and ligne else "",
             }
 
@@ -212,7 +217,7 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
             },
             app=app,
         )
-    return {"ancienne": actuelle, "nouvelle": nouvelle, "change": True,
+    return {"ancienne": actuelle, "nouvelle": nouvelle, "change": True, "ligne": ligne,
             "initiales": initiales_user if champ_initiales else ""}
 
 
@@ -227,10 +232,21 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
 #   initiales  : champ qui reçoit les initiales de l'utilisateur, ou None.
 
 class Montant:
-    """Montant en euros entiers (TVA, fiscalité)."""
+    """Montant en euros entiers (TVA, fiscalité).
 
-    def __init__(self, champ, *, initiales=None, nom="montant"):
+    zero_vide : un 0 enregistré vaut « pas de valeur » (affiché vide, égal à
+    vide pour le contrôle de conflit). Ex. TVA N-1 de la CA12, où l'ancienne
+    saisie enregistrait 0 pour une case vide.
+    """
+
+    def __init__(self, champ, *, initiales=None, nom="montant", zero_vide=False):
         self.champ, self.initiales, self.nom = champ, initiales, nom
+        self.zero_vide = zero_vide
+
+    def _vide_si_zero(self, valeur):
+        if self.zero_vide and valeur is not None and Decimal(valeur) == 0:
+            return None
+        return valeur
 
     def lire(self, saisie):
         return analyser_montant_entier(saisie)
@@ -239,12 +255,13 @@ class Montant:
         return lire_montant_affiche(avant)
 
     def normaliser(self, valeur):
-        return comparer_montant(valeur)
+        return comparer_montant(self._vide_si_zero(valeur))
 
     def afficher(self, valeur):
         return format_montant(valeur)
 
     def reponse(self, valeur):
+        valeur = self._vide_si_zero(valeur)
         return {"valeur": montant_brut(valeur), "affichage": format_montant(valeur)}
 
 
@@ -343,8 +360,12 @@ def description_declaree(colonnes, colonne, champ):
 
 
 def enregistrer(*, request, donnees, description, modele, cles, client, verrou=None,
-                app="dossiers", libelle=""):
-    """Lit valeur et « avant » selon la description, enregistre, renvoie la réponse JSON (dict)."""
+                app="dossiers", libelle="", dependants=None):
+    """Lit valeur et « avant » selon la description, enregistre, renvoie la réponse JSON (dict).
+
+    dependants : fonction(ligne enregistrée, ou None) → {nom: {"valeur", "affichage"}},
+    valeurs calculées de la même ligne à mettre à jour dans la page.
+    """
     resultat = enregistrer_cellule(
         request=request,
         modele=modele,
@@ -360,5 +381,8 @@ def enregistrer(*, request, donnees, description, modele, cles, client, verrou=N
         app=app,
         libelle=", ".join(p for p in (libelle, description.nom) if p),
     )
-    return {"ok": True, "initiales": resultat["initiales"] or "",
-            **description.reponse(resultat["nouvelle"])}
+    reponse = {"ok": True, "initiales": resultat["initiales"] or "",
+               **description.reponse(resultat["nouvelle"])}
+    if dependants is not None:
+        reponse["dependants"] = dependants(resultat["ligne"])
+    return reponse

@@ -18,7 +18,7 @@
      10. Pastilles de déclaration   .dot
      11. Étiquettes de paie         .tag-paie
      12. Cellules colorées          .cell-color, .palette
-     13. Tableau                    .table, .col-fixe
+     13. Tableau                    .table, .col-fixe, .col-largeur
      14. Champs                     .field
      15. Choix segmenté             .seg
      16. Messages                   .notice
@@ -1184,6 +1184,19 @@ body.theme {
   border-right: 1px solid var(--line);
 }
 
+/* Colonne à largeur imposée, hors colonnes fixes (ex. CA12) :
+   class="col-largeur" style="--w: 110px" sur l'en-tête et les cellules ;
+   texte coupé par « … ». */
+.table .col-largeur,
+.table td.cell-edit.col-largeur {
+  width: var(--w);
+  min-width: var(--w);
+  max-width: var(--w);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 
 /* =====================================================================
    14. Champs — .field
@@ -1446,6 +1459,12 @@ body.theme {
   font-weight: var(--table-weight);
   line-height: 20px;
   color: var(--text);
+}
+
+/* Montant calculé, affiché quand rien n'est enregistré (ex. TVA N-1 de la
+   CA12) : gris, origine du calcul au survol. Une saisie le remplace. */
+.cell-montant.cell-calcule {
+  color: var(--muted);
 }
 
 .table tr.is-archived .cell-montant,

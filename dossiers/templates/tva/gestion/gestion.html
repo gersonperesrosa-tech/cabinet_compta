@@ -1,15 +1,19 @@
 {% extends "layout/app.html" %}
 {% load static theme %}
 {% comment %}
-  Gestion TVA mensuelle (CA3M), nouveau thème : docs/theme.md § 6 et § 7.
+  Gestion TVA, gabarit commun aux régimes CA3M, CA3T et CA12 : docs/theme.md § 6 et § 7.
+  Construit par _page_gestion (dossiers/views/tva_gestion.py, REGIMES_TVA).
   Colonnes fixes : 44 + 56 + 64 + 230 + 90 px (--left = somme des précédentes).
   Les cellules des clients non archivés sont modifiables (static/js/cellule.js),
   responsable compris (cellule texte). Le nom du client mène à la fiche client.
+  Types de cellule : « periode » (montant + pastille + initiales), « montant »
+  (montant seul, avec valeur calculée affichée quand rien n'est enregistré),
+  « total » (calculé, mis à jour après un enregistrement), « texte ».
 {% endcomment %}
 
-{% block titre_onglet %}TVA mensuelle (CA3M) · Gestion Expertea{% endblock %}
+{% block titre_onglet %}{{ regime.titre }} · Gestion Expertea{% endblock %}
 {% block surtitre %}Fiscal · Déclarations TVA{% if annee %} · {{ annee.annee }}{% endif %}{% endblock %}
-{% block titre %}TVA mensuelle (CA3M){% endblock %}
+{% block titre %}{{ regime.titre }}{% endblock %}
 
 {% block actions %}
 {% if annee %}
@@ -21,9 +25,9 @@
         {% endfor %}
     </select>
 </form>
-<form method="post" action="{% url 'tva_valider_ca3m' annee.id %}">
+<form method="post" action="{% url regime.url_valider annee.id %}">
     {% csrf_token %}
-    <button type="submit" class="btn btn-primary" title="Tous les mois « Télétransmis » passent à « Accepté »">Valider les télétransmissions</button>
+    <button type="submit" class="btn btn-primary" title="{{ regime.titre_valider }}">Valider les télétransmissions</button>
 </form>
 {% endif %}
 {% endblock %}
@@ -36,30 +40,30 @@
 
 <div class="grid-4">
     <div class="kpi">
-        <span class="kpi-label">Clients CA3M</span>
+        <span class="kpi-label">Clients {{ regime.code }}</span>
         <span class="kpi-value num">{{ indicateurs.clients }}</span>
         <span class="kpi-note">Hors clients archivés</span>
     </div>
-    {% if indicateurs.mois %}
+    {% if indicateurs.periode %}
     <div class="kpi">
-        <span class="kpi-label">Acceptées · {{ indicateurs.mois|capfirst }}</span>
+        <span class="kpi-label">Acceptées · {{ indicateurs.periode }}</span>
         <span class="kpi-value num">{{ indicateurs.acceptees }}</span>
-        <span class="kpi-note">Dernier mois échu</span>
+        <span class="kpi-note">{{ regime.note_indicateur }}</span>
     </div>
     <div class="kpi">
-        <span class="kpi-label">En attente client · {{ indicateurs.mois|capfirst }}</span>
+        <span class="kpi-label">En attente client · {{ indicateurs.periode }}</span>
         <span class="kpi-value num">{{ indicateurs.attente_client }}</span>
         <span class="kpi-note">À envoyer + envoyé client</span>
     </div>
     <div class="kpi">
-        <span class="kpi-label">À faire · {{ indicateurs.mois|capfirst }}</span>
+        <span class="kpi-label">À faire · {{ indicateurs.periode }}</span>
         <span class="kpi-value num">{{ indicateurs.a_faire }}</span>
-        <span class="kpi-note">Dernier mois échu</span>
+        <span class="kpi-note">{{ regime.note_indicateur }}</span>
     </div>
     {% else %}
-    <div class="kpi"><span class="kpi-label">Acceptées</span><span class="kpi-value">—</span><span class="kpi-note">Aucun mois échu</span></div>
-    <div class="kpi"><span class="kpi-label">En attente client</span><span class="kpi-value">—</span><span class="kpi-note">Aucun mois échu</span></div>
-    <div class="kpi"><span class="kpi-label">À faire</span><span class="kpi-value">—</span><span class="kpi-note">Aucun mois échu</span></div>
+    <div class="kpi"><span class="kpi-label">Acceptées</span><span class="kpi-value">—</span><span class="kpi-note">{{ regime.aucun_indicateur }}</span></div>
+    <div class="kpi"><span class="kpi-label">En attente client</span><span class="kpi-value">—</span><span class="kpi-note">{{ regime.aucun_indicateur }}</span></div>
+    <div class="kpi"><span class="kpi-label">À faire</span><span class="kpi-value">—</span><span class="kpi-note">{{ regime.aucun_indicateur }}</span></div>
     {% endif %}
 </div>
 
@@ -70,11 +74,11 @@
         <div class="field field-filtre">
             <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
             <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
-                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-ca3m">
+                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-{{ regime.code|lower }}">
         </div>
     </div>
     <div class="table-wrap">
-        <table class="table" id="tableau-ca3m">
+        <table class="table" id="tableau-{{ regime.code|lower }}">
             <thead>
                 <tr>
                     <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
@@ -82,7 +86,7 @@
                     <th class="col-fixe num" style="--w: 64px; --left: 100px">N°</th>
                     <th class="col-fixe" style="--w: 230px; --left: 164px">Client</th>
                     <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px">Échéance</th>
-                    {% for m in mois %}<th class="num{% if m.courant %} is-current{% endif %}" title="{{ m.nom|capfirst }}">{{ m.court }}</th>{% endfor %}
+                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% endif %} title="{{ m.titre }}">{{ m.court }}</th>{% endfor %}
                 </tr>
             </thead>
             <tbody>
@@ -106,34 +110,16 @@
                         {% if client.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ client.jour_echeance_tva|default_if_none:"" }}{% endif %}
                     </td>
                     {% for c in ligne.cellules %}
-                    {% if client.archive %}
-                    <td class="cell-edit{% if c.courant %} is-current{% endif %}">
-                        <span class="cell-content">
-                            <span class="cell-montant num">{{ c.montant }}</span>
-                            <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut de {{ c.nom }} : {{ c.libelle }}"></span>
-                            <span class="cell-ini">{{ c.initiales }}</span>
-                        </span>
-                    </td>
-                    {% else %}
-                    <td class="cell-edit{% if c.courant %} is-current{% endif %}" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="{{ c.cle }}">
-                        <span class="cell-content">
-                            <span class="cell-montant num" data-cell-montant data-valeur="{{ c.montant_brut }}" tabindex="0"
-                                  title="Montant de {{ c.nom }} : double-clic ou Entrée pour modifier"><span data-cell-texte>{{ c.montant }}</span></span>
-                            <button type="button" class="dot cell-dot {{ c.classe }}" data-cell-statut data-valeur="{{ c.statut }}" data-classe="{{ c.classe }}"
-                                    data-palette="palette-tva" data-prefixe="Statut de {{ c.nom }}" title="{{ c.libelle }}" aria-label="Statut de {{ c.nom }} : {{ c.libelle }}"></button>
-                            <span class="cell-ini" data-cell-initiales>{{ c.initiales }}</span>
-                        </span>
-                    </td>
-                    {% endif %}
+                    {% include "tva/gestion/_cellule.html" with archive=client.archive tca=ligne.tca %}
                     {% endfor %}
                 </tr>
                 {% endwith %}
                 {% empty %}
-                <tr><td class="muted" colspan="17">Aucun client inscrit à la TVA mensuelle pour {{ annee.annee }}.</td></tr>
+                <tr><td class="muted" colspan="{{ nb_colonnes }}">Aucun client inscrit {{ regime.inscrits }} pour {{ annee.annee }}.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p class="table-empty" data-filtre-vide="tableau-ca3m" hidden>Aucun client ne correspond au filtre.</p>
+        <p class="table-empty" data-filtre-vide="tableau-{{ regime.code|lower }}" hidden>Aucun client ne correspond au filtre.</p>
     </div>
     <div class="card-foot">
         <div class="legend">

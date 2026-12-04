@@ -31,12 +31,12 @@
                         🧾 TVA (CA3M)
                     </a>
                 {% elif tva.module.type == "CA3T" %}
-                    <a href="{% url 'tva_saisie_ca3t' tva.id %}" class="btn btn-outline-warning">
-                        🧾 Saisie TVA (CA3T)
+                    <a href="{% url 'tva_gestion_ca3t' %}?annee={{ tva.annee_id }}" class="btn btn-outline-warning">
+                        🧾 TVA (CA3T)
                     </a>
                 {% elif tva.module.type == "CA12" %}
-                    <a href="{% url 'tva_saisie_ca12' tva.id %}" class="btn btn-outline-warning">
-                        🧾 Saisie TVA (CA12)
+                    <a href="{% url 'tva_gestion_ca12' %}?annee={{ tva.annee_id }}" class="btn btn-outline-warning">
+                        🧾 TVA (CA12)
                     </a>
                 {% endif %}
             {% endwith %}

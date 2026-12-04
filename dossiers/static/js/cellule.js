@@ -16,6 +16,12 @@
 //     <span class="cell-texte" data-cell-texte-zone data-valeur="JB" data-indication="Responsable : …"
 //           tabindex="0" title="JB"><span data-cell-texte>JB</span></span>
 //   </td>
+//   Montant seul (sans pastille ni initiales), avec une valeur calculée affichée
+//   quand rien n'est enregistré (data-valeur vide) :
+//     <span data-cell-montant data-valeur="" data-cell-calcul="1 234"
+//           data-titre-calcul="Calculé : …" data-titre-saisie="…" class="… cell-calcule">
+//   Valeur dépendante (recalculée par le serveur après un enregistrement de la ligne) :
+//     <td data-cell-dependant="total">…</td>
 //   <div id="id" class="cell-palette" hidden>
 //     <button data-valeur="CODE" data-classe="…" title="Nom" aria-label="Nom">…</button> …
 //   </div>
@@ -31,7 +37,8 @@
 // Envoi : POST JSON {ligne, colonne, champ, valeur, avant} avec le jeton CSRF ;
 // champ = "montant", "texte" ou "statut".
 // « avant » = la valeur affichée : le serveur refuse si elle a changé entre-temps.
-// Réponse : {ok: true, valeur, affichage | classe + libelle, initiales}
+// Réponse : {ok: true, valeur, affichage | classe + libelle, initiales,
+//            dependants: {nom: {valeur, affichage}} (facultatif)}
 //           ou {ok: false, erreur} (la valeur précédente est alors rétablie).
 (function () {
     "use strict";
@@ -124,6 +131,7 @@
                 if (initiales && typeof resultat.initiales === "string") {
                     initiales.textContent = resultat.initiales;
                 }
+                majDependants(cellule, resultat.dependants);
                 annoncer("Enregistré.", "ok");
             } else {
                 var erreur = (resultat && resultat.erreur) || "Enregistrement impossible.";
@@ -131,6 +139,20 @@
                 annoncer(erreur, "erreur");
             }
             return resultat || {ok: false};
+        });
+    }
+
+    // Valeurs calculées de la même ligne (ex. total), renvoyées par le serveur.
+    function majDependants(cellule, dependants) {
+        var ligne = cellule.closest("tr");
+        if (!ligne || !dependants) {
+            return;
+        }
+        Array.prototype.forEach.call(ligne.querySelectorAll("[data-cell-dependant]"), function (element) {
+            var valeur = dependants[element.dataset.cellDependant];
+            if (valeur && typeof valeur.affichage === "string") {
+                element.textContent = valeur.affichage;
+            }
         });
     }
 
@@ -217,6 +239,20 @@
         return zone.dataset.valeur || zone.dataset.indication || "";
     }
 
+    // Montant avec valeur calculée : rien d'enregistré → le calcul, en gris.
+    function afficherCalcul(zone, texte) {
+        if (!zone.hasAttribute("data-cell-calcul")) {
+            return;
+        }
+        var vide = zone.dataset.valeur === "";
+        var calcule = vide && zone.dataset.cellCalcul !== "";
+        if (vide) {
+            texte.textContent = zone.dataset.cellCalcul;
+        }
+        zone.classList.toggle("cell-calcule", calcule);
+        zone.title = (calcule ? zone.dataset.titreCalcul : zone.dataset.titreSaisie) || "";
+    }
+
     function ouvrirChamp(zone, premierCaractere) {
         var cellule = zone.closest("[data-cell]");
         if (occupee(cellule) || zone.querySelector("input")) {
@@ -234,7 +270,14 @@
         champ.spellcheck = false;
         champ.setAttribute("aria-label",
             (enTexte ? zone.dataset.indication : zone.title) || (enTexte ? "Texte" : "Montant"));
-        champ.value = premierCaractere !== undefined ? premierCaractere : affiche;
+        champ.value = affiche;
+        // Valeur de départ telle que le champ la contient (un champ d'une ligne
+        // retire les retours à la ligne d'un ancien texte) : sans modification,
+        // rien n'est envoyé.
+        var depart = champ.value.trim();
+        if (premierCaractere !== undefined) {
+            champ.value = premierCaractere;
+        }
         texte.hidden = true;
         zone.appendChild(champ);
         champ.focus();
@@ -256,9 +299,10 @@
             }
             var saisie = champ.value.trim();
             fermer();
-            if (saisie !== affiche) {
+            if (saisie !== depart) {
                 var precedent = texte.textContent;
                 texte.textContent = saisie;
+                zone.classList.remove("cell-calcule");
                 envoyer(cellule, enTexte ? "texte" : "montant", saisie, zone.dataset.valeur).then(function (resultat) {
                     if (resultat.ok) {
                         zone.dataset.valeur = resultat.valeur;
@@ -269,6 +313,7 @@
                     if (enTexte) {
                         zone.title = titreTexte(zone);
                     }
+                    afficherCalcul(zone, texte);
                 });
             }
             ensuite();

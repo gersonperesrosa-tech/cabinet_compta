@@ -83,7 +83,9 @@ class ParametresLusParLeMiddlewareTests(TestCase):
             "cabinet_creer_mois_paie", "liste_mois_client", "cabinet_creer_mois_suivant",
             "cloture_remove_client", "cloture_add_juridique", "cloture_remove_juridique",
         },
-        "tva_client_annee_id": {"tva_saisie_ca3t", "tva_saisie_ca12"},
+        # Plus aucune route depuis la 4.2b (pages de détail CA3T et CA12
+        # supprimées) ; le middleware reconnaît toujours ce paramètre.
+        "tva_client_annee_id": set(),
         "client_module_id": {
             "is_saisie", "cfe_saisie", "cvae_saisie", "tvs_saisie", "desdeb_saisie",
             "dividendes_saisie",
@@ -111,15 +113,18 @@ class ParametresLusParLeMiddlewareTests(TestCase):
         annee = AnneeFiscale.objects.create(annee=2026)
         cm = ClientModuleFiscal.objects.create(
             client=archive, module=ModuleFiscal.objects.create(nom="TVS"), annee=annee)
-        # Page de détail CA3T : supprimée en 4.2b, prendre alors une autre route
-        # portant tva_client_annee_id (voir docs/refonte.md, phase 4.2b).
-        tca = TVAClientAnnee.objects.create(
-            client=archive, annee=TVAAnnee.objects.create(annee=2026),
-            module=TVAModule.objects.create(annee=TVAAnnee.objects.get(), type="CA3T"))
+        # TVA : depuis la 4.2b, plus aucune route ne porte tva_client_annee_id.
+        # Reste la seule page TVA attachée à un client, l'historique (client_id).
+        # La saisie dans les tableaux (tva_cellule, JSON) fait sa propre
+        # vérification : dossiers/test_tva_ca3m.py, dossiers/test_tva_ca3t_ca12.py.
+        tva_annee = TVAAnnee.objects.create(annee=2026)
+        TVAClientAnnee.objects.create(
+            client=archive, annee=tva_annee,
+            module=TVAModule.objects.create(annee=tva_annee, type="CA3T"))
         for url in (
             reverse("fiche_client", args=[archive.pk]),
             reverse("tvs_saisie", args=[cm.pk]),
-            reverse("tva_saisie_ca3t", args=[tca.pk]),
+            reverse("tva_historique_client", args=[archive.pk, tva_annee.pk]),
         ):
             with self.subTest(url=url):
                 self.assertRedirects(self.client.post(url, {}), reverse("client_archive_interdit"),
