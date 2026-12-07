@@ -74,6 +74,10 @@ ICONES = {
                'c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/>'
                '<circle cx="15" cy="7.5" r="1"/>',
     "telecharger": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    # Triangle d'alerte : avec la classe "icon-seuil", triangle plein et
+    # point d'exclamation blanc (theme.css, marque de seuil).
+    "alerte": '<path class="icon-fond" d="M12 3.5L21.5 20h-19z"/>'
+              '<path class="icon-trait" d="M12 10v4.5M12 17.4v.1"/>',
 }
 
 

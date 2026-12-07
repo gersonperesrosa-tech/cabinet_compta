@@ -1510,7 +1510,9 @@ body.theme {
 }
 
 /* Au-dessus du seuil (N-1, N-2 de l'IS, la CFE, la CVAE) : valeur en gras
-   + marque « Seuil » à côté, message au survol de la marque. */
+   800 (encore grise si elle est calculée), précédée d'un triangle d'alerte
+   plein (couleur « relance » forte, point d'exclamation blanc), message au
+   survol. Icône "alerte" de dossiers/templatetags/theme.py, gestion/_seuil.html. */
 .cell-montant.is-seuil {
   font-weight: 800;
   color: var(--text);
@@ -1522,24 +1524,31 @@ body.theme {
 
 .seuil {
   display: inline-flex;
-  flex: none;
   align-items: center;
-  height: 18px;
-  padding: 0 6px;
-  border: 1px solid var(--warn-strong);
-  border-radius: 999px;
-  background: var(--warn-soft);
-  color: var(--warn-text);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  margin-right: 4px;
+  vertical-align: -2px;
   cursor: help;
 }
 
-.seuil[hidden] {
+.seuil[hidden],
+.cell-montant:has(> .cell-input) .seuil {
   display: none;
+}
+
+.seuil .icon-seuil {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-seuil .icon-fond {
+  fill: var(--warn-strong);
+  stroke: var(--warn-strong);
+  stroke-width: 2;
+}
+
+.icon-seuil .icon-trait {
+  stroke: var(--white);
+  stroke-width: 2.6;
 }
 
 /* Texte + pastille dans la même cellule (ex. 1447C de la CFE) */

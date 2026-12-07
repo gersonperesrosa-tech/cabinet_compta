@@ -242,6 +242,15 @@ class PagesTests(BaseImpots):
         ligne = self.ligne(self.html("cfe_gestion"), "Alpha")
         self.assertEqual(ligne.count('data-valeur="BLANC"'), 3)
 
+    def test_marque_de_seuil_client_archive(self):
+        ISDeclaration.objects.create(client_module=self.cms["IS", "Delta"], is_n_1="9000")
+        cellules = re.findall(r"<td.*?</td>", self.ligne(self.html("is_gestion"), "Delta"))
+        self.assertNotIn("double-clic", cellules[4])  # N-2 vide : pas d'indication de saisie
+        n_1 = cellules[5]
+        self.assertIn("is-seuil", n_1)
+        self.assertIn('<span class="seuil" role="img" title="Au-dessus du seuil de 3 000 € : acomptes obligatoires"', n_1)
+        self.assertNotIn("data-cell-seuil", n_1)
+
     def test_client_archive_lecture_seule(self):
         ISDeclaration.objects.create(client_module=self.cms["IS", "Delta"], acompte_1="N/A",
                                      commentaire_plus_3000="Ancien")
@@ -324,7 +333,7 @@ class PrecedentesEtSeuilTests(BaseImpots):
         self.assertIn('data-cell-calcul="1 804"', n_1)
         self.assertIn('title="Calculé : total CFE 2025"', n_1)
         self.assertNotIn("is-seuil", n_1)
-        self.assertRegex(n_1, r'<span class="seuil" data-cell-seuil [^>]*hidden>Seuil</span>')
+        self.assertRegex(n_1, r'<span class="seuil" role="img" [^>]*data-cell-seuil hidden><svg class="icon icon-seuil"')
 
     def test_n_1_et_n_2_de_l_is(self):
         self.precedente("IS", self.alpha, self.n_1, solde="2000")
@@ -337,8 +346,9 @@ class PrecedentesEtSeuilTests(BaseImpots):
         # N-2 comparé au seuil N_1 de l'IS (3 000) : marque visible, calcul compris
         self.assertIn("is-seuil", n_2)
         self.assertIn('data-calcul-seuil="1"', n_2)
-        self.assertRegex(n_2, r'<span class="seuil" data-cell-seuil title="Au-dessus du seuil de 3 000 € : '
-                              r'acomptes obligatoires">Seuil</span>')
+        self.assertIn('<span class="seuil" role="img" title="Au-dessus du seuil de 3 000 € : acomptes obligatoires" '
+                      'aria-label="Au-dessus du seuil de 3 000 € : acomptes obligatoires" data-cell-seuil>'
+                      '<svg class="icon icon-seuil"', n_2)
 
     def test_valeur_saisie_prioritaire_zero_et_texte(self):
         self.precedente("CVAE", self.alpha, self.n_1, solde_cvae="9000")
@@ -364,7 +374,10 @@ class PrecedentesEtSeuilTests(BaseImpots):
         html = self.html("cfe_gestion")
         dessus = self.cellule(self.ligne(html, "Alpha"), "n_1")
         self.assertIn("is-seuil", dessus)
-        self.assertRegex(dessus, r'<span class="seuil" data-cell-seuil title="[^"]+">Seuil</span>')
+        self.assertRegex(dessus, r'<span class="seuil" role="img" title="[^"]+" aria-label="[^"]+" data-cell-seuil>'
+                                 r'<svg class="icon icon-seuil"[^>]*><path class="icon-fond"')
+        # Icône devant le montant, dans la zone du montant
+        self.assertRegex(dessus, r'data-cell-montant[^>]*>\s*<span class="seuil".*?</span><span data-cell-texte>3 500</span>')
         self.assertNotIn("is-seuil", self.cellule(self.ligne(html, "beta"), "n_1"))
 
     def test_sans_seuil_en_base_aucune_marque(self):
@@ -372,7 +385,7 @@ class PrecedentesEtSeuilTests(BaseImpots):
         CFEDeclaration.objects.create(client_module=self.cms["CFE", "Alpha"], cfe_n_1="99999")
         n_1 = self.cellule(self.ligne(self.html("cfe_gestion"), "Alpha"), "n_1")
         self.assertNotIn("is-seuil", n_1)
-        self.assertNotIn("Seuil", n_1)
+        self.assertNotIn("seuil", n_1.replace("data-calcul-seuil", ""))
 
     def test_seuil_lu_en_base(self):
         SeuilFiscal.objects.filter(module="CVAE").update(valeur=10000)

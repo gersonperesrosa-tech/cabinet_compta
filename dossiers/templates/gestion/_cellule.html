@@ -3,7 +3,7 @@
   fiscalité : fiscal/gestion/periodes.html). docs/theme.md § 6.
   c : la cellule (type « periode », « montant », « total » ou « texte » ;
       fiscalité : « montant_texte » (N-1, N-2 : montant enregistré en texte,
-      calcul et marque de seuil), « info » (lecture seule), « texte_statut »
+      calcul et marque de seuil, gestion/_seuil.html), « info » (lecture seule), « texte_statut »
       (texte + pastille, ex. 1447C)), préparée par dossiers/gestion_periodes.py
       (cellules_periodes) et dossiers/views/fiscal_gestion.py ;
   Montant enregistré en texte (IS, CFE, CVAE) : data-saisie="texte", texte libre
@@ -54,8 +54,7 @@
 {% if archive %}
 <td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px">
     <span class="cell-content">
-        <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}"{% if c.titre_affiche %} title="{{ c.titre_affiche }}"{% endif %}>{{ c.montant }}</span>
-        {% if c.seuil %}<span class="seuil" title="{{ c.message_seuil }}">Seuil</span>{% endif %}
+        <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}"{% if c.calcule %} title="{{ c.titre_calcul }}"{% elif c.titre_valeur %} title="{{ c.titre_valeur }}"{% endif %}>{% if c.seuil %}{% include "gestion/_seuil.html" %}{% endif %}{{ c.montant }}</span>
     </span>
 </td>
 {% else %}
@@ -64,8 +63,7 @@
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}" data-cell-montant data-saisie="texte" data-valeur="{{ c.valeur }}"
               data-cell-calcul="{{ c.calcul }}" data-titre-calcul="{{ c.titre_calcul }}" data-calcul-seuil="{% if c.calcul_seuil %}1{% endif %}"
               data-titre-saisie="{{ c.titre }}" data-titre-valeur="{{ c.titre_valeur }}" tabindex="0"
-              title="{{ c.titre_affiche }}"><span data-cell-texte>{{ c.montant }}</span></span>
-        {% if c.message_seuil %}<span class="seuil" data-cell-seuil title="{{ c.message_seuil }}"{% if not c.seuil %} hidden{% endif %}>Seuil</span>{% endif %}
+              title="{{ c.titre_affiche }}">{% if c.message_seuil %}{% include "gestion/_seuil.html" with modifiable=True %}{% endif %}<span data-cell-texte>{{ c.montant }}</span></span>
     </span>
 </td>
 {% endif %}

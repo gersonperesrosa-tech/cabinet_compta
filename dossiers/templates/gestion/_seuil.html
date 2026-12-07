@@ -1,0 +1,6 @@
+{% load theme %}{% comment %}
+  Marque de seuil (docs/theme.md § 5) : triangle d'alerte devant un montant au-dessus
+  du seuil. c.message_seuil : texte au survol et nom accessible. modifiable : cellule
+  modifiable, la marque est toujours là (data-cell-seuil) et cachée sous le seuil ;
+  cellule.js l'affiche ou la cache après chaque saisie.
+{% endcomment %}<span class="seuil" role="img" title="{{ c.message_seuil }}" aria-label="{{ c.message_seuil }}"{% if modifiable %} data-cell-seuil{% if not c.seuil %} hidden{% endif %}{% endif %}>{% icone "alerte" "icon-seuil" %}</span>
