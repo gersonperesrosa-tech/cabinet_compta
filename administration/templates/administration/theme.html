@@ -378,14 +378,28 @@
     <div class="table-wrap">
         <table class="table">
             <thead>
-                <tr><th class="num col-largeur" style="--w: 110px">Saisi</th><th class="num col-largeur" style="--w: 110px">Calculé</th><th class="num col-largeur" style="--w: 110px">Total</th><th class="col-largeur" style="--w: 260px">Texte long (260 px)</th><th>Montant seul, valeur calculée en gris, valeur dépendante, colonnes à largeur imposée (.col-largeur)</th></tr>
+                <tr><th class="num col-largeur" style="--w: 110px">Saisi</th><th class="num col-largeur" style="--w: 110px">Calculé</th><th class="num col-largeur col-total" style="--w: 110px">Total</th><th class="col-largeur" style="--w: 260px">Texte long (260 px)</th><th>Montant seul, valeur calculée en gris, colonne Total (.col-total, valeur dépendante), colonnes à largeur imposée (.col-largeur)</th></tr>
             </thead>
             <tbody>
                 <tr>
                     <td class="cell-edit col-largeur" style="--w: 110px"><span class="cell-content"><span class="cell-montant num">4 000</span></span></td>
                     <td class="cell-edit col-largeur" style="--w: 110px"><span class="cell-content"><span class="cell-montant num cell-calcule" title="Calculé : total CA12 2025">850</span></span></td>
-                    <td class="num col-largeur" style="--w: 110px">1 950</td>
+                    <td class="num col-largeur col-total" style="--w: 110px">1 950</td>
                     <td class="cell-edit is-texte col-largeur" style="--w: 260px"><span class="cell-texte" title="Relancer le client pour la régularisation de TVA sur les acquisitions intracommunautaires">Relancer le client pour la régularisation de TVA sur les acquisitions intracommunautaires</span></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="cell-edit col-largeur" style="--w: 110px"></td>
+                    <td class="cell-edit col-largeur" style="--w: 110px"></td>
+                    <td class="num col-largeur col-total" style="--w: 110px"></td>
+                    <td class="col-largeur" style="--w: 260px">Total vide : reste vide</td>
+                    <td></td>
+                </tr>
+                <tr class="is-archived">
+                    <td class="col-largeur" style="--w: 110px"><span class="cell-montant num">1 000</span></td>
+                    <td class="col-largeur" style="--w: 110px"></td>
+                    <td class="num col-largeur col-total" style="--w: 110px">1 000</td>
+                    <td class="col-largeur" style="--w: 260px">Client archivé : Total grisé</td>
                     <td></td>
                 </tr>
             </tbody>

@@ -182,6 +182,14 @@ Hors colonnes fixes, une colonne dont la largeur est décidée (ex. CA12) porte 
 
 ### Cellule modifiable — `.cell-edit` (composant JS commun, voir § 6)
 
+### Colonne Total — `.col-total` (4.3b)
+Une colonne Total (calculée, jamais saisie) se distingue des montants saisis : classe `col-total` sur **l'en-tête et toutes les cellules** de la colonne.
+- fond `--neutral-soft` (en-tête et cellules), montant en graisse **700**, couleur `--marine` ; **pas de vert** (réservé aux états) ;
+- le survol de ligne reste visible (`--hover` sur la cellule Total aussi) ; client archivé : texte grisé (`--faint`) ;
+- un total vide reste vide ; la mise à jour immédiate (`data-cell-dependant`) ne change que le texte, le style reste.
+
+Appliquée à toutes les colonnes Total : IS, CFE, CVAE (`_colonnes_page`, `gestion/_cellule.html` type « total ») et « Total TVA année » de la CA12. Une nouvelle colonne Total = type « total » + classe `col-total` sur l'en-tête.
+
 ### Texte libre dans une colonne de montants — `.cell-libre` (4.3b)
 Montant enregistré en texte qui n'est pas un nombre (« N/A », « ROLE SUPP EN 2027 ») : affiché tel quel, **gris italique** (`--muted`), coupé par « … » au-delà de 120 px, texte complet au survol (`title`). Jamais compté dans un total.
 

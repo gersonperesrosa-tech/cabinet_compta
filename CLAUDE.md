@@ -108,6 +108,7 @@ Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nou
 - **Seuil** : lu dans `SeuilFiscal` (code `N_1`), jamais en dur ; au-dessus → gras 800 + triangle d'alerte (icône `alerte`, `gestion/_seuil.html`, composant commun). Pas de seuil en base → rien.
 - Colonnes hors périodes de la fiscalité : `ColonneEnPlus` dans `GESTIONS_FISCALES`, pas de code propre à une page. Commentaire IS et CFE : 500 caractères à la saisie, jamais tronqué à l'affichage.
 - Bouton « Masquer… » : composant commun de `filtres.js` (`data-masquer-lignes`), règle relue au clic ou au changement de filtre.
+- **Colonne Total = `.col-total`** (en-tête et cellules) : fond `--neutral-soft`, montant 700 marine, jamais de vert (réservé aux états). Pour toute colonne Total, y compris la CA12.
 
 ### 2026-12-07 · Refonte phase 4.3a : URSSAF mensuelle et trimestrielle
 - Phase 4.3 : **simplifier, pas révolutionner** : mêmes informations, nouveau thème, saisie dans le tableau, pages de saisie supprimées.

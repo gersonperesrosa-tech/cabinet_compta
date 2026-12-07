@@ -286,6 +286,15 @@ class PagesTests(BaseImpots):
         self.assertIn('data-cell-dependant="total"></td>', self.ligne(self.html("cvae_gestion"), "Alpha"))
         self.assertIn('data-cell-dependant="total"></td>', self.ligne(self.html("cvae_gestion"), "beta"))
 
+    def test_colonne_total_mise_en_evidence(self):
+        for nom in ("is_gestion", "cfe_gestion", "cvae_gestion"):
+            with self.subTest(nom):
+                html = self.html(nom)
+                self.assertEqual(len(re.findall(r'<th class="num col-total col-largeur"[^>]*>Total</th>', html)), 1)
+                for ligne in self.lignes(html):
+                    self.assertEqual(ligne.count('class="num col-largeur col-total"'), 1)
+                    self.assertIn('class="num col-largeur col-total" style="--w: 110px" data-cell-dependant="total">', ligne)
+
     def test_commentaire_cfe_et_is(self):
         long = "x" * 700
         CFEDeclaration.objects.create(client_module=self.cms["CFE", "Alpha"],

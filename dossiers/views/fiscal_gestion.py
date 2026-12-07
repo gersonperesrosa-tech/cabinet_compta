@@ -365,7 +365,7 @@ def _colonnes_page(gestion, colonnes_periodes_):
                 "classe": "num" if c.sorte == "precedente" else ""}
     colonnes = [entete(c) for c in gestion.avant] + colonnes_periodes_
     if gestion.total:
-        colonnes.append({"court": gestion.total[0], "titre": gestion.total[1], "classe": "num", "largeur": 110})
+        colonnes.append({"court": gestion.total[0], "titre": gestion.total[1], "classe": "num col-total", "largeur": 110})
     return colonnes + [entete(c) for c in gestion.apres]
 
 

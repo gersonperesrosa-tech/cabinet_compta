@@ -134,7 +134,7 @@ def _colonnes_ca12(colonnes):
         {"court": "TVA N‑1", "classe": "num", "largeur": 110,
          "titre": "TVA de l'année précédente : valeur saisie, sinon total CA12 de l'année précédente"},
         *[dict(c, largeur=124) for c in colonnes],
-        {"court": "Total TVA année", "titre": "Acompte 1 + acompte 2 + solde", "classe": "num", "largeur": 110},
+        {"court": "Total TVA année", "titre": "Acompte 1 + acompte 2 + solde", "classe": "num col-total", "largeur": 110},
         {"court": "Commentaire", "titre": "Commentaire", "classe": "", "largeur": 260},
     ]
 

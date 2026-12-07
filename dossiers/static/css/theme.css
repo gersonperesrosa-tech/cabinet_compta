@@ -1192,6 +1192,26 @@ body.theme {
   background: var(--current-col);
 }
 
+/* Colonne Total (calculée) : fond neutre sur l'en-tête et les cellules,
+   montant 700 marine. Pas de vert (réservé aux états). Le survol de ligne
+   reste visible, un client archivé reste grisé. */
+.table .col-total {
+  background: var(--neutral-soft);
+}
+
+.table td.col-total {
+  font-weight: 700;
+  color: var(--marine);
+}
+
+.table tbody tr:hover td.col-total {
+  background: var(--hover);
+}
+
+.table tr.is-archived td.col-total {
+  color: var(--faint);
+}
+
 /* Colonnes fixes */
 .table .col-fixe {
   position: sticky;

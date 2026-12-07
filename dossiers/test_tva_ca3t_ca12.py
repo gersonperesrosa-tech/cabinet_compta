@@ -304,6 +304,11 @@ class PageCA12Tests(BaseTVA):
         self.assertIn('data-cell-dependant="total">1 950</td>', self.ligne(html, "Alpha A"))
         self.assertIn('data-cell-dependant="total"></td>', self.ligne(html, "beta A"))
         self.assertIn('data-cell-dependant="total"></td>', self.ligne(html, "Gamma A"))
+        # Colonne Total mise en évidence : en-tête et cellules
+        self.assertIn('<th class="num col-total col-largeur" style="--w: 110px" title="Acompte 1 + acompte 2 + solde">'
+                      'Total TVA année</th>', html)
+        self.assertIn('<td class="num col-largeur col-total" style="--w: 110px" data-cell-dependant="total">1 950</td>',
+                      self.ligne(html, "Alpha A"))
 
     def test_commentaire_long_affiche_en_entier(self):
         ancien = "Régularisation " + "x" * 640

@@ -88,7 +88,7 @@
 </td>
 {% endif %}
 {% elif c.type == "total" %}
-<td class="num col-largeur" style="--w: {{ c.largeur }}px" data-cell-dependant="{{ c.nom }}">{{ c.affichage }}</td>
+<td class="num col-largeur col-total" style="--w: {{ c.largeur }}px" data-cell-dependant="{{ c.nom }}">{{ c.affichage }}</td>
 {% elif c.type == "texte" %}
 {% if archive %}
 <td class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
