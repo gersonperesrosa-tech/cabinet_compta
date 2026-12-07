@@ -107,6 +107,30 @@ def annee_fiscale_demandee(request):
             or AnneeFiscale.objects.order_by("-annee").first())
 
 
+def _inscriptions(gestion, annee):
+    """Inscriptions au module pour l'année (clients archivés compris) et
+    {id du ClientModuleFiscal: déclaration}."""
+    cms = list(
+        ClientModuleFiscal.objects.filter(annee=annee, module__nom=gestion.module)
+        .select_related("client")
+    )
+    declarations = {
+        decl.client_module_id: decl
+        for decl in gestion.modele.objects.filter(client_module__in=cms)
+    }
+    return cms, declarations
+
+
+def indicateurs_fiscaux(gestion, annee):
+    """Indicateurs de la page du module pour l'année, relus en base : renvoyés
+    par fiscal_cellule après un enregistrement. Même règle que l'affichage
+    (indicateurs_periodes) ; la page, elle, réutilise ses lignes déjà chargées."""
+    cms, declarations = _inscriptions(gestion, annee)
+    lignes = [{"client": cm.client, "declaration": declarations.get(cm.pk)} for cm in cms]
+    index = gestion.periode_indicateur(annee.annee, timezone.localdate())
+    return indicateurs_periodes(lignes, gestion.periodes, index)
+
+
 def page_gestion_fiscale(request, gestion):
     """Page de gestion d'un module fiscal par périodes (docs/theme.md § 6 et § 7).
 
@@ -122,14 +146,7 @@ def page_gestion_fiscale(request, gestion):
         indicateur = gestion.periode_indicateur(annee.annee, aujourd_hui)
 
         # Clients archivés compris (grisés, lecture seule).
-        cms = list(
-            ClientModuleFiscal.objects.filter(annee=annee, module__nom=gestion.module)
-            .select_related("client")
-        )
-        declarations = {
-            decl.client_module_id: decl
-            for decl in gestion.modele.objects.filter(client_module__in=cms)
-        }
+        cms, declarations = _inscriptions(gestion, annee)
         statuts = statuts_suivi_comptable([cm.client_id for cm in cms], annee.annee)
 
         for cm in cms:
@@ -210,6 +227,8 @@ def fiscal_cellule(request):
             verrou=ClientModuleFiscal.objects.filter(pk=cm.pk),
             libelle=f"{gestion.module} {cm.annee.annee}, {libelle_colonne}",
         )
+        # Indicateurs de la page, mis à jour aussitôt (cellule.js, data-indicateur).
+        reponse["indicateurs"] = indicateurs_fiscaux(gestion, cm.annee)
     except CelluleRefusee as erreur:
         return reponse_refus(erreur)
     return JsonResponse(reponse)

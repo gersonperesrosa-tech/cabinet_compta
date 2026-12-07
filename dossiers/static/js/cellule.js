@@ -26,6 +26,8 @@
 //     <button data-valeur="CODE" data-classe="…" title="Nom" aria-label="Nom">…</button> …
 //   </div>
 //   <p data-cell-annonce role="status">   message de la dernière saisie
+//   Indicateurs de la page (recalculés par le serveur après un enregistrement) :
+//     <span data-indicateur="acceptees">12</span>
 //
 // Montant ou texte : double-clic, Entrée ou F2 (ou un chiffre tapé pour un
 // montant, une lettre pour un texte) → champ ; Entrée enregistre, Échap annule,
@@ -38,7 +40,8 @@
 // champ = "montant", "texte" ou "statut".
 // « avant » = la valeur affichée : le serveur refuse si elle a changé entre-temps.
 // Réponse : {ok: true, valeur, affichage | classe + libelle, initiales,
-//            dependants: {nom: {valeur, affichage}} (facultatif)}
+//            dependants: {nom: {valeur, affichage}} (facultatif),
+//            indicateurs: {nom: valeur} (facultatif)}
 //           ou {ok: false, erreur} (la valeur précédente est alors rétablie).
 (function () {
     "use strict";
@@ -132,6 +135,7 @@
                     initiales.textContent = resultat.initiales;
                 }
                 majDependants(cellule, resultat.dependants);
+                majIndicateurs(resultat.indicateurs);
                 annoncer("Enregistré.", "ok");
             } else {
                 var erreur = (resultat && resultat.erreur) || "Enregistrement impossible.";
@@ -152,6 +156,20 @@
             var valeur = dependants[element.dataset.cellDependant];
             if (valeur && typeof valeur.affichage === "string") {
                 element.textContent = valeur.affichage;
+            }
+        });
+    }
+
+    // Indicateurs de la page (ex. « Acceptées »), renvoyés par le serveur après
+    // un enregistrement réussi, calculés par la même règle que l'affichage.
+    function majIndicateurs(indicateurs) {
+        if (!indicateurs) {
+            return;
+        }
+        Array.prototype.forEach.call(document.querySelectorAll("[data-indicateur]"), function (element) {
+            var valeur = indicateurs[element.dataset.indicateur];
+            if (typeof valeur === "number" || typeof valeur === "string") {
+                element.textContent = String(valeur);
             }
         });
     }

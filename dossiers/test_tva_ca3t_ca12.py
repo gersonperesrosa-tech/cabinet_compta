@@ -18,7 +18,7 @@ from django.urls import NoReverseMatch, reverse
 
 from cabinet_compta.test_actions_post import photo_de_la_base
 from dossiers.models import AuditLog, Client, TVAAnnee, TVAClientAnnee, TVADeclaration, TVAModule
-from dossiers.test_tva_ca3m import figer_la_date
+from dossiers.test_tva_ca3m import figer_la_date, sans_indicateurs
 from dossiers.views.tva_gestion import dernier_trimestre_echu, prochaine_echeance_ca12
 
 AUJOURDHUI = date(2026, 12, 4)
@@ -194,7 +194,7 @@ class PageCA3TTests(BaseTVA):
 class CelluleCA3TTests(BaseTVA):
     def test_montant_et_initiales(self):
         reponse = self.poster(self.t_alpha, "t2", "montant", "1 240")
-        self.assertEqual(reponse.json(), {"ok": True, "valeur": "1240", "affichage": "1 240",
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "valeur": "1240", "affichage": "1 240",
                                           "initiales": "MD"})
         decl = TVADeclaration.objects.get(tva_client_annee=self.t_alpha)
         self.assertEqual((decl.ca3t_t2, decl.user_t2, decl.user_t1), (Decimal("1240"), "MD", None))
@@ -355,7 +355,7 @@ class CelluleCA12Tests(BaseTVA):
 
     def test_acomptes_et_solde_avec_initiales_et_total(self):
         reponse = self.poster(self.a_alpha, "acompte_1", "montant", "800")
-        self.assertEqual(reponse.json(), {
+        self.assertEqual(sans_indicateurs(reponse), {
             "ok": True, "valeur": "800", "affichage": "800", "initiales": "MD",
             "dependants": {"total": {"valeur": "800", "affichage": "800"}}})
         self.poster(self.a_alpha, "acompte_2", "montant", "1 200")

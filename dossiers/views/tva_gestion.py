@@ -224,6 +224,28 @@ REGIMES_TVA = {
 # GESTION TVA : CONSTRUCTION COMMUNE DES PAGES CA3M, CA3T, CA12
 # -------------------------
 
+def _inscriptions(regime, annee):
+    """Inscriptions du régime pour l'année (clients archivés compris) et
+    {id de l'inscription: déclaration} (la première, s'il y en a plusieurs)."""
+    tcas = list(
+        TVAClientAnnee.objects.filter(annee=annee, module__type=regime.code).select_related("client")
+    )
+    declarations = {}
+    for decl in TVADeclaration.objects.filter(tva_client_annee__in=tcas).order_by("pk"):
+        declarations.setdefault(decl.tva_client_annee_id, decl)
+    return tcas, declarations
+
+
+def indicateurs_tva(regime, annee):
+    """Indicateurs de la page du régime pour l'année, relus en base : renvoyés
+    par tva_cellule après un enregistrement. Même règle que l'affichage
+    (indicateurs_periodes) ; la page, elle, réutilise ses lignes déjà chargées."""
+    tcas, declarations = _inscriptions(regime, annee)
+    lignes = [{"client": tca.client, "declaration": declarations.get(tca.pk)} for tca in tcas]
+    index = regime.periode_indicateur(annee.annee, timezone.localdate())
+    return indicateurs_periodes(lignes, regime.periodes, index)
+
+
 def _page_gestion(request, regime):
     """Page de gestion d'un régime (docs/theme.md § 6 et § 7).
 
@@ -244,12 +266,7 @@ def _page_gestion(request, regime):
         indicateur = regime.periode_indicateur(annee.annee, aujourd_hui)
 
         # Clients archivés compris (grisés, lecture seule).
-        tcas = list(
-            TVAClientAnnee.objects.filter(annee=annee, module__type=regime.code).select_related("client")
-        )
-        declarations = {}
-        for decl in TVADeclaration.objects.filter(tva_client_annee__in=tcas).order_by("pk"):
-            declarations.setdefault(decl.tva_client_annee_id, decl)
+        tcas, declarations = _inscriptions(regime, annee)
         statuts = statuts_suivi_comptable([tca.client_id for tca in tcas], annee.annee)
         preparation = regime.preparer(tcas, annee) if regime.preparer else None
 
@@ -400,6 +417,8 @@ def tva_cellule(request):
             libelle=f"TVA {regime} {tca.annee.annee}, {libelle_colonne}",
             dependants=DEPENDANTS_TVA.get(regime),
         )
+        # Indicateurs de la page, mis à jour aussitôt (cellule.js, data-indicateur).
+        reponse["indicateurs"] = indicateurs_tva(REGIMES_TVA[regime], tca.annee)
     except CelluleRefusee as erreur:
         return reponse_refus(erreur)
     return JsonResponse(reponse)

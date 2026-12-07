@@ -26,7 +26,7 @@ from dossiers.models import (
     URSSAFMensuelle,
     URSSAFTrimestrielle,
 )
-from dossiers.test_tva_ca3m import figer_la_date
+from dossiers.test_tva_ca3m import figer_la_date, sans_indicateurs
 from dossiers.views.fiscal_gestion import CELLULES_FISCAL, GESTIONS_FISCALES
 
 AUJOURDHUI = date(2026, 12, 7)
@@ -351,7 +351,7 @@ class CelluleTests(BaseURSSAF):
     def test_montant_mensuel_cree_la_ligne(self):
         reponse = self.poster(self.m_alpha, "mars", "montant", "1 240 €")
         self.assertEqual(reponse.status_code, 200)
-        self.assertEqual(reponse.json(), {"ok": True, "initiales": "", "valeur": "1240",
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "initiales": "", "valeur": "1240",
                                           "affichage": "1 240"})
         decl = URSSAFMensuelle.objects.get()
         self.assertEqual(decl.client_module, self.m_alpha)
@@ -362,7 +362,7 @@ class CelluleTests(BaseURSSAF):
 
     def test_pastille_trimestrielle(self):
         reponse = self.poster(self.t_alpha, "t2", "statut", "ROUGE", avant="BLANC")
-        self.assertEqual(reponse.json(), {"ok": True, "initiales": "", "valeur": "ROUGE",
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "initiales": "", "valeur": "ROUGE",
                                           "classe": "rejete", "libelle": "Rejeté"})
         self.assertEqual(URSSAFTrimestrielle.objects.get().statut_urssaf_2tri, "ROUGE")
         self.assertEqual(self.derniere_action(),

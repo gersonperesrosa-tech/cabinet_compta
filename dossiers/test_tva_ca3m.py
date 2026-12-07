@@ -26,6 +26,14 @@ from dossiers.views.tva_gestion import dernier_mois_echu
 AUJOURDHUI = date(2026, 12, 15)
 
 
+def sans_indicateurs(reponse):
+    """Réponse JSON d'une cellule sans les indicateurs de la page (vérifiés
+    dans dossiers/test_indicateurs_immediats.py)."""
+    donnees = reponse.json()
+    donnees.pop("indicateurs", None)
+    return donnees
+
+
 def figer_la_date(test, jour=AUJOURDHUI):
     for cible in ("dossiers.views.tva_gestion.timezone.localdate",
                   "dossiers.statut_suivi.timezone.localdate"):
@@ -292,7 +300,7 @@ class CelluleTests(BaseCA3M):
         self.assertFalse(TVADeclaration.objects.exists())
         reponse = self.montant("1 240")
         self.assertEqual(reponse.status_code, 200)
-        self.assertEqual(reponse.json(), {"ok": True, "valeur": "1240", "affichage": "1 240",
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "valeur": "1240", "affichage": "1 240",
                                           "initiales": "MD"})
         decl = self.declaration()
         self.assertEqual((decl.tva_janvier, decl.user_janvier), (Decimal("1240"), "MD"))
@@ -304,7 +312,7 @@ class CelluleTests(BaseCA3M):
     def test_statut(self):
         TVADeclaration.objects.create(tva_client_annee=self.alpha)  # statuts « NONE »
         reponse = self.statut("VERT_FONCE", avant="BLANC")
-        self.assertEqual(reponse.json(), {"ok": True, "valeur": "VERT_FONCE", "classe": "accepte",
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "valeur": "VERT_FONCE", "classe": "accepte",
                                           "libelle": "Accepté", "initiales": "MD"})
         decl = self.declaration()
         self.assertEqual((decl.statut_janvier, decl.user_janvier), ("VERT_FONCE", "MD"))
@@ -531,7 +539,7 @@ class ResponsableTests(BaseCA3M):
         self.assertFalse(TVADeclaration.objects.exists())
         reponse = self.responsable("jb")
         self.assertEqual(reponse.status_code, 200)
-        self.assertEqual(reponse.json(), {"ok": True, "valeur": "JB", "affichage": "JB",
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "valeur": "JB", "affichage": "JB",
                                           "initiales": ""})
         decl = self.declaration()
         self.assertEqual(decl.responsable_declaration, "JB")
@@ -562,7 +570,7 @@ class ResponsableTests(BaseCA3M):
     def test_effacer(self):
         TVADeclaration.objects.create(tva_client_annee=self.alpha, responsable_declaration="JB")
         reponse = self.responsable("", avant="JB")
-        self.assertEqual(reponse.json(), {"ok": True, "valeur": "", "affichage": "", "initiales": ""})
+        self.assertEqual(sans_indicateurs(reponse), {"ok": True, "valeur": "", "affichage": "", "initiales": ""})
         self.assertEqual(self.declaration().responsable_declaration, "")
         # Vide sur une ligne sans déclaration : rien n'est créé.
         self.responsable("  ", tca=self.beta)
