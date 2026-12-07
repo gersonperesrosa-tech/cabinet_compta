@@ -86,9 +86,12 @@ class ParametresLusParLeMiddlewareTests(TestCase):
         # Plus aucune route depuis la 4.2b (pages de détail CA3T et CA12
         # supprimées) ; le middleware reconnaît toujours ce paramètre.
         "tva_client_annee_id": set(),
-        "client_module_id": {
-            "tvs_saisie", "desdeb_saisie", "dividendes_saisie",
-        },
+        # Plus aucune route depuis la 4.3c (pages de saisie TVS, DES/DEB,
+        # Dividendes supprimées, anciennes adresses en cm_id comme l'IS) ; le
+        # middleware reconnaît toujours ce paramètre. La saisie (fiscal_cellule)
+        # et les véhicules de la TVS font leur propre vérification :
+        # dossiers/test_tvs_desdeb_dividendes.py.
+        "client_module_id": set(),
     }
 
     def test_parametres_lus(self):
@@ -109,9 +112,6 @@ class ParametresLusParLeMiddlewareTests(TestCase):
     def test_client_archive_toujours_bloque(self):
         self.client.force_login(User.objects.create_user("staff", is_staff=True))
         archive = Client.objects.create(nom="Archivé", forme_juridique="SARL", archive=True)
-        annee = AnneeFiscale.objects.create(annee=2026)
-        cm = ClientModuleFiscal.objects.create(
-            client=archive, module=ModuleFiscal.objects.create(nom="TVS"), annee=annee)
         # TVA : depuis la 4.2b, plus aucune route ne porte tva_client_annee_id.
         # Reste la seule page TVA attachée à un client, l'historique (client_id).
         # La saisie dans les tableaux (tva_cellule, JSON) fait sa propre
@@ -123,7 +123,6 @@ class ParametresLusParLeMiddlewareTests(TestCase):
             module=TVAModule.objects.create(annee=tva_annee, type="CA3T"))
         for url in (
             reverse("fiche_client", args=[archive.pk]),
-            reverse("tvs_saisie", args=[cm.pk]),
             reverse("tva_historique_client", args=[archive.pk, tva_annee.pk]),
         ):
             with self.subTest(url=url):

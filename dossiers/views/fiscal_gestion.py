@@ -7,10 +7,13 @@ Ce qui est commun avec la TVA : dossiers/gestion_periodes.py et les gabarits
 gestion/_*.html.
 
 Saisie : un seul point d'entrée pour toute la fiscalité, fiscal_cellule
-(docs/theme.md § 6). Une ligne du tableau = un ClientModuleFiscal.
+(docs/theme.md § 6). Une ligne du tableau = un ClientModuleFiscal. Les lignes
+d'un détail déplié (véhicules de la TVS) passent par le même point d'entrée,
+avec "sous_ligne" = id de la ligne du détail.
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Callable, Optional
 
 from django.contrib.auth.decorators import login_required
@@ -22,9 +25,15 @@ from django.views.decorators.http import require_POST
 
 from dossiers import tva_statuts
 from dossiers.cellule import (
+    MESSAGE_LIGNE_DISPARUE,
     CelluleRefusee,
+    Date,
+    Montant,
     MontantTexte,
     Texte,
+    date_brute,
+    format_date,
+    montant_chiffre,
     apparence_montant_texte,
     depasse_seuil,
     format_montant,
@@ -62,8 +71,12 @@ from ..models import (
     CFEDeclaration,
     ClientModuleFiscal,
     CVAEDeclaration,
+    DESDEBDeclaration,
+    DividendesDeclaration,
     ISDeclaration,
     SeuilFiscal,
+    TVSDeclaration,
+    TVSVehicule,
     URSSAFMensuelle,
     URSSAFTrimestrielle,
 )
@@ -84,7 +97,9 @@ class GestionFiscale:
     periodes: list
     url_gestion: str
     periode_courante: Callable   # (année, aujourd'hui) → index mis en avant, ou None
-    periode_indicateur: Callable  # (année, aujourd'hui) → index des indicateurs, ou None
+    # (année, aujourd'hui) → index des indicateurs, ou None ; None au lieu
+    # d'une fonction : pas d'indicateurs sur la page (TVS, DES/DEB, Dividendes).
+    periode_indicateur: Optional[Callable]
     note_indicateur: str         # sous les chiffres (« Dernier mois échu »)
     aucun_indicateur: str        # quand aucune période (« Aucun mois échu »)
     # Montants enregistrés en texte (IS, CFE, CVAE) : MontantTexte, colonne
@@ -94,6 +109,13 @@ class GestionFiscale:
     avant: tuple = ()                    # ColonneEnPlus avant les périodes
     apres: tuple = ()                    # ColonneEnPlus après le Total
     masquer: Optional[dict] = None       # bouton « Masquer… » (filtres.js), voir CFE
+    # Périodes en texte + pastille (DES/DEB : référence du mois).
+    texte_periodes: bool = False
+    # Total enregistré (saisi à la main) au lieu d'un total calculé : sert au
+    # calcul des colonnes N-1 (TVS : total_tvs).
+    total_champ: str = ""
+    seuil: bool = True                   # marque de seuil sur N-1 / N-2 (SeuilFiscal)
+    detail: Optional["DetailFiscal"] = None  # lignes dépliées sous le client (TVS)
 
 
 @dataclass(frozen=True)
@@ -103,7 +125,12 @@ class ColonneEnPlus:
     sorte : "cloture" (date de clôture du client, lecture seule),
             "precedente" (N-1, N-2 : valeur saisie, sinon Total de la même
             déclaration du client il y a `recul` ans ; marque de seuil),
-            "texte" (texte sur une ligne), "texte_statut" (texte + pastille).
+            "texte" (texte sur une ligne), "texte_statut" (texte + pastille),
+            "montant" (euros entiers ; zero_vide, vide_en_base : voir
+            cellule.Montant), "montant_texte" (montant enregistré en texte),
+            "montant_statut" (montant en texte + pastille ; total=True :
+            colonne Total saisie, style .col-total), "date", "date_statut"
+            (date + pastille), "vehicules" (résumé du détail + bouton Détail).
     """
     sorte: str
     cle: str
@@ -115,6 +142,23 @@ class ColonneEnPlus:
     recul: int = 1
     longueur: int = 255
     indication: str = ""
+    zero_vide: bool = False
+    vide_en_base: Optional[Decimal] = None
+    total: bool = False
+
+
+@dataclass(frozen=True)
+class DetailFiscal:
+    """Lignes dépliées sous le client (TVS : un véhicule par ligne).
+
+    modele : la ligne du détail, liée à l'inscription par `lien` ;
+    colonnes : ColonneEnPlus (texte, date, montant_texte) ;
+    nom : « véhicule » (audit, boutons).
+    """
+    modele: type
+    lien: str
+    colonnes: tuple
+    nom: str
 
 
 # Commentaires IS et CFE (champ commentaire_plus_3000) : 500 caractères à la
@@ -261,7 +305,94 @@ GESTIONS_FISCALES = {
                           120, champ="cvae_n_1"),
         ),
     ),
+    # TVS, DES/DEB, Dividendes (4.3c) : peu de clients, pas d'indicateurs.
+    "TVS": GestionFiscale(
+        module="TVS", titre="Taxe sur les véhicules de société (TVS)", surtitre="Fiscal",
+        libelle_clients="Clients TVS", inscrits="à la TVS",
+        modele=TVSDeclaration, periodes=[], url_gestion="tvs_gestion",
+        periode_courante=aucune_periode, periode_indicateur=None,
+        note_indicateur="", aucun_indicateur="",
+        total_champ="total_tvs", seuil=False,
+        avant=(
+            ColonneEnPlus("precedente", "n_1", "TVS N‑1", "TVS de l'année N-1 : valeur saisie, sinon total TVS de N-1",
+                          120, champ="tvs_n_1"),
+            ColonneEnPlus("vehicules", "vehicules", "Véhicules", "Véhicules : nombre et immatriculations", 240),
+            ColonneEnPlus("texte", "formulaire", "Formulaire", "Formulaire", 160, champ="formulaire",
+                          indication="Formulaire : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("montant_statut", "total", "Total TVS", "Total TVS (saisi) et statut de la déclaration",
+                          150, champ="total_tvs", statut="statut_tvs", total=True),
+        ),
+        detail=DetailFiscal(
+            modele=TVSVehicule, lien="declaration__client_module", nom="véhicule",
+            colonnes=(
+                ColonneEnPlus("texte", "marque", "Marque", "Marque", 120, champ="marque",
+                              indication="Marque : double-clic ou Entrée pour modifier"),
+                ColonneEnPlus("texte", "modele", "Modèle", "Modèle", 120, champ="modele",
+                              indication="Modèle : double-clic ou Entrée pour modifier"),
+                ColonneEnPlus("texte", "immatriculation", "Immatriculation", "Immatriculation", 110,
+                              champ="immatriculation", longueur=50,
+                              indication="Immatriculation : double-clic ou Entrée pour modifier"),
+                ColonneEnPlus("date", "date_achat", "Date d'achat", "Date d'achat", 100, champ="date_achat",
+                              indication="Date d'achat (jj/mm/aaaa) : double-clic ou Entrée pour modifier"),
+                ColonneEnPlus("date", "date_cession", "Date de cession", "Date de cession", 105,
+                              champ="date_cession",
+                              indication="Date de cession (jj/mm/aaaa) : double-clic ou Entrée pour modifier"),
+                ColonneEnPlus("texte", "puissance", "Puissance fiscale", "Puissance fiscale", 125,
+                              champ="puissance_fiscale", longueur=50,
+                              indication="Puissance fiscale : double-clic ou Entrée pour modifier"),
+                ColonneEnPlus("montant_texte", "montant", "Montant", "Montant de TVS du véhicule", 100,
+                              champ="montant_tvs"),
+                ColonneEnPlus("texte", "commentaire", "Commentaire", "Commentaire", 180,
+                              champ="commentaire", **COMMENTAIRE_FISCAL),
+            ),
+        ),
+    ),
+    "DESDEB": GestionFiscale(
+        module="DESDEB", titre="DES / DEB", surtitre="Fiscal",
+        libelle_clients="Clients DES/DEB", inscrits="aux DES/DEB",
+        modele=DESDEBDeclaration, periodes=periodes_mensuelles("ref_{}", "statut_{}"),
+        url_gestion="desdeb_gestion",
+        periode_courante=index_mois_en_cours, periode_indicateur=None,
+        note_indicateur="", aucun_indicateur="",
+        texte_periodes=True,
+        avant=(
+            ColonneEnPlus("texte", "responsable", "Responsable", "Responsable", 140, champ="responsable",
+                          indication="Responsable : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("texte", "retour_client", "Retour client", "Retour client", 180, champ="retour_client",
+                          indication="Retour client : double-clic ou Entrée pour modifier"),
+        ),
+    ),
+    "Dividendes": GestionFiscale(
+        module="Dividendes", titre="Dividendes", surtitre="Fiscal",
+        libelle_clients="Clients dividendes", inscrits="aux dividendes",
+        modele=DividendesDeclaration, periodes=[], url_gestion="dividendes_gestion",
+        periode_courante=aucune_periode, periode_indicateur=None,
+        note_indicateur="", aucun_indicateur="",
+        avant=(
+            ColonneEnPlus("texte", "nom", "Nom", "Nom", 180, champ="nom",
+                          indication="Nom : double-clic ou Entrée pour modifier"),
+            # 0 est la valeur par défaut du champ (jamais vide en base) : 0 = vide.
+            ColonneEnPlus("montant", "montant", "Montant", "Montant des dividendes (euros entiers)", 120,
+                          champ="montant", zero_vide=True, vide_en_base=Decimal(0)),
+            ColonneEnPlus("date", "date_paiement", "Date de paiement", "Date de paiement", 120,
+                          champ="date_paiement",
+                          indication="Date de paiement (jj/mm/aaaa) : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("texte", "annee", "Année", "Année de versement", 80, champ="annee_versement",
+                          longueur=10, indication="Année : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("date_statut", "2777d", "2777D", "Formulaire 2777D : date et statut", 140,
+                          champ="date_2777d", statut="statut_2777d",
+                          indication="2777D (jj/mm/aaaa) : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("date_statut", "2561", "2561", "Formulaire 2561 : date et statut", 140,
+                          champ="date_2561", statut="statut_2561",
+                          indication="2561 (jj/mm/aaaa) : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("texte", "commentaire", "Commentaire", "Commentaire", 240,
+                          champ="commentaires", **COMMENTAIRE_FISCAL),
+        ),
+    ),
 }
+
+# Périodes en texte (DES/DEB) : largeur d'une colonne de mois.
+LARGEUR_TEXTE_PERIODE = 130
 
 
 # -------------------------
@@ -273,6 +404,8 @@ def total_declaration(gestion, decl):
     None sans déclaration ou sans aucun montant chiffré. Jamais enregistré."""
     if decl is None:
         return None
+    if gestion.total_champ:
+        return montant_chiffre(getattr(decl, gestion.total_champ))
     return somme_montants_texte(getattr(decl, p.montant) for p in gestion.periodes)
 
 
@@ -343,11 +476,73 @@ def _cellule_precedente(colonne, decl, client, totaux, seuil, annee):
     return cellule
 
 
-def _cellule_en_plus(colonne, decl, client, totaux, seuil, annee):
+def _valeur(decl, champ):
+    return getattr(decl, champ) if decl is not None else None
+
+
+def _pastille(colonne, decl):
+    statut = tva_statuts.normaliser(_valeur(decl, colonne.statut))
+    return {"statut": statut, "classe": tva_statuts.classe(statut),
+            "libelle": tva_statuts.libelle(statut), "de": f"du {colonne.court}"}
+
+
+def _cellule_montant_texte(colonne, valeur):
+    """Montant enregistré en texte, sans calcul ni seuil (montant d'un véhicule)."""
+    apparence = apparence_montant_texte(valeur)
+    titre = f"{colonne.court} : double-clic ou Entrée pour modifier"
+    return {
+        "type": "montant_texte", "cle": colonne.cle, "largeur": colonne.largeur,
+        "valeur": valeur or "", "calcul": "", "calcul_seuil": False, "titre_calcul": "",
+        "titre": titre, "titre_valeur": apparence["titre"], "message_seuil": "",
+        "montant": apparence["affichage"], "calcule": False, "libre": apparence["libre"],
+        "seuil": False, "titre_affiche": apparence["titre"] or titre,
+    }
+
+
+def resume_vehicules(vehicules):
+    """Colonne « Véhicules » de la TVS : {"valeur", "affichage", "titre"}.
+    « 2 véhicules · AB-123-CD, EF-456-GH » ; liste complète au survol."""
+    if not vehicules:
+        return {"valeur": "0", "affichage": "Aucun véhicule", "titre": "Aucun véhicule"}
+    immatriculations = ", ".join(v.immatriculation or "sans immatriculation" for v in vehicules)
+    nombre = f"{len(vehicules)} véhicule{'s' if len(vehicules) > 1 else ''}"
+    return {"valeur": str(len(vehicules)), "affichage": f"{nombre} · {immatriculations}",
+            "titre": f"{nombre} : {immatriculations}"}
+
+
+def _cellule_en_plus(colonne, decl, client, totaux, seuil, annee, sous_lignes=()):
     if colonne.sorte == "cloture":
         return {"type": "info", "largeur": colonne.largeur, "valeur": client.date_cloture or ""}
     if colonne.sorte == "precedente":
         return _cellule_precedente(colonne, decl, client, totaux, seuil, annee)
+    if colonne.sorte == "vehicules":
+        return {"type": "vehicules", "cle": colonne.cle, "largeur": colonne.largeur,
+                "nombre": len(sous_lignes), **resume_vehicules(sous_lignes)}
+    if colonne.sorte == "montant_texte":
+        return _cellule_montant_texte(colonne, _valeur(decl, colonne.champ))
+    if colonne.sorte == "montant":
+        valeur = _valeur(decl, colonne.champ)
+        if colonne.zero_vide and valeur is not None and Decimal(valeur) == 0:
+            valeur = None
+        return {"type": "montant", "cle": colonne.cle, "largeur": colonne.largeur,
+                "montant": format_montant(valeur), "montant_brut": montant_brut(valeur),
+                "calcul": "", "titre_calcul": "", "calcule": False,
+                "titre": f"{colonne.court} : double-clic ou Entrée pour modifier"}
+    if colonne.sorte in ("date", "date_statut"):
+        valeur = _valeur(decl, colonne.champ)
+        cellule = {"type": colonne.sorte, "cle": colonne.cle, "largeur": colonne.largeur,
+                   "valeur": date_brute(valeur), "affichage": format_date(valeur),
+                   "indication": colonne.indication}
+        if colonne.sorte == "date_statut":
+            cellule.update(_pastille(colonne, decl))
+        return cellule
+    if colonne.sorte == "montant_statut":
+        valeur = _valeur(decl, colonne.champ)
+        apparence = apparence_montant_texte(valeur)
+        return {"type": "periode", "cle": colonne.cle, "largeur": colonne.largeur, "total": colonne.total,
+                "montant": apparence["affichage"], "montant_brut": valeur or "", "texte": True,
+                "libre": apparence["libre"], "titre_valeur": apparence["titre"],
+                "initiales": None, "courant": False, **_pastille(colonne, decl)}
     cellule = {"type": "texte", "cle": colonne.cle, "largeur": colonne.largeur,
                "valeur": (getattr(decl, colonne.champ) or "") if decl else "",
                "indication": colonne.indication}
@@ -358,20 +553,29 @@ def _cellule_en_plus(colonne, decl, client, totaux, seuil, annee):
     return cellule
 
 
+def _entete(c):
+    classe = "num" if c.sorte in ("precedente", "montant", "montant_texte", "montant_statut") else ""
+    if c.total:
+        classe += " col-total"
+    if c.sorte == "vehicules":
+        # Colonne souple (largeur minimum) : prend la place restante, pour que
+        # les colonnes fixes gardent leur largeur quand le tableau est étroit.
+        return {"court": c.court, "titre": c.titre, "largeur": None, "souple": c.largeur, "classe": "col-souple"}
+    return {"court": c.court, "titre": c.titre, "largeur": c.largeur, "classe": classe}
+
+
 def _colonnes_page(gestion, colonnes_periodes_):
     """En-têtes : colonnes en plus, périodes, Total, colonnes en plus."""
-    def entete(c):
-        return {"court": c.court, "titre": c.titre, "largeur": c.largeur,
-                "classe": "num" if c.sorte == "precedente" else ""}
+    entete = _entete
     colonnes = [entete(c) for c in gestion.avant] + colonnes_periodes_
     if gestion.total:
         colonnes.append({"court": gestion.total[0], "titre": gestion.total[1], "classe": "num col-total", "largeur": 110})
     return colonnes + [entete(c) for c in gestion.apres]
 
 
-def _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee):
-    avant = [_cellule_en_plus(c, decl, client, totaux, seuil, annee) for c in gestion.avant]
-    apres = [_cellule_en_plus(c, decl, client, totaux, seuil, annee) for c in gestion.apres]
+def _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee, sous_lignes=()):
+    avant = [_cellule_en_plus(c, decl, client, totaux, seuil, annee, sous_lignes) for c in gestion.avant]
+    apres = [_cellule_en_plus(c, decl, client, totaux, seuil, annee, sous_lignes) for c in gestion.apres]
     total = ([{"type": "total", "nom": "total", "largeur": 110, "affichage": total_affiche(gestion, decl)}]
              if gestion.total else [])
     return avant + cellules + total + apres
@@ -409,6 +613,8 @@ def indicateurs_fiscaux(gestion, annee):
     """Indicateurs de la page du module pour l'année, relus en base : renvoyés
     par fiscal_cellule après un enregistrement. Même règle que l'affichage
     (indicateurs_periodes) ; la page, elle, réutilise ses lignes déjà chargées."""
+    if gestion.periode_indicateur is None:
+        return None
     cms, declarations = _inscriptions(gestion, annee)
     lignes = [{"client": cm.client, "declaration": declarations.get(cm.pk)} for cm in cms]
     index = gestion.periode_indicateur(annee.annee, timezone.localdate())
@@ -422,19 +628,59 @@ def vers_gestion_fiscale(module, annee_id):
     return HttpResponsePermanentRedirect(f"{url}?annee={annee_id}")
 
 
+def sous_lignes_par_inscription(gestion, cms):
+    """{id du ClientModuleFiscal: [lignes du détail]} (TVS : véhicules, par
+    ordre de création), en une requête ; {} sans détail."""
+    if gestion.detail is None:
+        return {}
+    resultat = {}
+    lien = gestion.detail.lien
+    for ligne in (gestion.detail.modele.objects.filter(**{f"{lien}__in": cms})
+                  .select_related("declaration").order_by("pk")):
+        resultat.setdefault(ligne.declaration.client_module_id, []).append(ligne)
+    return resultat
+
+
+def _detail(gestion, cm, sous_lignes, ouvert):
+    """Détail déplié sous le client (TVS) : une ligne de cellules par véhicule."""
+    if gestion.detail is None:
+        return None
+    return {
+        "ouvert": ouvert,
+        "nom": gestion.detail.nom,
+        "lignes": [
+            {"id": ligne.pk, "nom": nom_sous_ligne(gestion.detail, ligne),
+             "cellules": [_cellule_en_plus(c, ligne, cm.client, {}, None, cm.annee)
+                          for c in gestion.detail.colonnes]}
+            for ligne in sous_lignes
+        ],
+    }
+
+
+def ancienne_saisie(module, cm_id):
+    """Ancienne page de saisie → page de gestion de l'année de l'inscription
+    (404 si l'inscription n'existe pas ou n'est pas à ce module)."""
+    cm = get_object_or_404(ClientModuleFiscal, id=cm_id, module__nom=module)
+    return vers_gestion_fiscale(module, cm.annee_id)
+
+
 def page_gestion_fiscale(request, gestion):
     """Page de gestion d'un module fiscal par périodes (docs/theme.md § 6 et § 7).
 
     Ouvrir la page n'écrit rien : la déclaration est créée au premier
-    enregistrement d'une cellule (fiscal_cellule).
+    enregistrement d'une cellule (fiscal_cellule), ou au premier véhicule
+    ajouté (TVS). ?detail=<id du ClientModuleFiscal> : détail ouvert (TVS,
+    après un ajout ou une suppression).
     """
     annee = annee_fiscale_demandee(request)
     aujourd_hui = timezone.localdate()
     lignes = []
     courante = indicateur = None
+    detail_ouvert = request.GET.get("detail", "")
     if annee is not None:
         courante = gestion.periode_courante(annee.annee, aujourd_hui)
-        indicateur = gestion.periode_indicateur(annee.annee, aujourd_hui)
+        if gestion.periode_indicateur is not None:
+            indicateur = gestion.periode_indicateur(annee.annee, aujourd_hui)
 
         # Clients archivés compris (grisés, lecture seule).
         cms, declarations = _inscriptions(gestion, annee)
@@ -442,14 +688,20 @@ def page_gestion_fiscale(request, gestion):
         en_plus = bool(gestion.avant or gestion.apres or gestion.total)
         if en_plus:
             totaux = totaux_annees_precedentes(gestion, annee, cms)
-            seuil = seuil_fiscal(gestion.module)
+            seuil = seuil_fiscal(gestion.module) if gestion.seuil else None
+        sous_lignes = sous_lignes_par_inscription(gestion, cms)
 
         for cm in cms:
             client = cm.client
             decl = declarations.get(cm.pk)
-            cellules = cellules_periodes(gestion.periodes, decl, courante, gestion.montant_texte)
+            cellules = cellules_periodes(gestion.periodes, decl, courante, gestion.montant_texte,
+                                         texte=gestion.texte_periodes)
+            if gestion.texte_periodes:
+                for c in cellules:
+                    c["largeur"] = LARGEUR_TEXTE_PERIODE
             if en_plus:
-                cellules = _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee)
+                cellules = _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee,
+                                          sous_lignes.get(cm.pk, []))
             lignes.append({
                 "cm": cm,
                 "client": client,
@@ -457,11 +709,15 @@ def page_gestion_fiscale(request, gestion):
                 "statut_suivi": statuts[client.pk],
                 "recherche": f"{client.nom} {client.numero or ''}",
                 "cellules": cellules,
+                "detail": _detail(gestion, cm, sous_lignes.get(cm.pk, []), str(cm.pk) == detail_ouvert),
             })
         # Tri alphabétique par nom de client (accents ignorés).
         lignes.sort(key=lambda l: (cle_alphabetique(l["client"].nom), l["cm"].pk))
 
     colonnes = colonnes_periodes(gestion.periodes, courante)
+    if gestion.texte_periodes:
+        for c in colonnes:
+            c.update(classe="", largeur=LARGEUR_TEXTE_PERIODE)
     if gestion.avant or gestion.apres or gestion.total:
         colonnes = _colonnes_page(gestion, colonnes)
     return render(request, "fiscal/gestion/periodes.html", {
@@ -471,7 +727,9 @@ def page_gestion_fiscale(request, gestion):
         "lignes": lignes,
         "colonnes": colonnes,
         "nb_colonnes": 3 + len(colonnes),
-        "indicateurs": indicateurs_periodes(lignes, gestion.periodes, indicateur),
+        "indicateurs": (indicateurs_periodes(lignes, gestion.periodes, indicateur)
+                        if gestion.periode_indicateur is not None else None),
+        "colonnes_detail": [_entete(c) for c in gestion.detail.colonnes] if gestion.detail else [],
         "pastilles": tva_statuts.PASTILLES,
         "url_cellule": reverse("fiscal_cellule"),
         "palette": "palette-statuts",
@@ -488,11 +746,17 @@ def page_gestion_fiscale(request, gestion):
 def _cellules_en_plus(gestion):
     """Colonnes modifiables hors périodes : N-1 / N-2 (montant texte, avec
     seuil), textes, texte + pastille (1447C)."""
+    return _descriptions(gestion.avant + gestion.apres, gestion)
+
+
+def _descriptions(colonnes, gestion):
+    """{colonne: (libellé pour l'audit, {champ: description})} des colonnes en plus."""
     cellules = {}
-    for c in gestion.avant + gestion.apres:
+    for c in colonnes:
         if c.sorte == "precedente":
+            seuil = (lambda module=gestion.module: seuil_fiscal(module)) if gestion.seuil else None
             cellules[c.cle] = (c.court.replace("\u2011", "-"), {
-                "montant": MontantTexte(c.champ, seuil=lambda module=gestion.module: seuil_fiscal(module)),
+                "montant": MontantTexte(c.champ, seuil=seuil),
             })
         elif c.sorte in ("texte", "texte_statut"):
             champs = {"texte": Texte(c.champ, longueur_max=c.longueur,
@@ -500,12 +764,30 @@ def _cellules_en_plus(gestion):
             if c.sorte == "texte_statut":
                 champs["statut"] = statut_pastille(c.statut)
             cellules[c.cle] = (c.titre.lower() if c.sorte == "texte" else c.court, champs)
+        elif c.sorte == "montant_texte":
+            cellules[c.cle] = (c.court.lower(), {"montant": MontantTexte(c.champ, nom=None)})
+        elif c.sorte == "montant":
+            cellules[c.cle] = (c.court.lower(), {
+                "montant": Montant(c.champ, nom=None, zero_vide=c.zero_vide, vide_en_base=c.vide_en_base)})
+        elif c.sorte == "date":
+            cellules[c.cle] = (c.court.lower(), {"date": Date(c.champ)})
+        elif c.sorte == "date_statut":
+            cellules[c.cle] = (c.court, {"date": Date(c.champ, nom="date"), "statut": statut_pastille(c.statut)})
+        elif c.sorte == "montant_statut":
+            cellules[c.cle] = (c.court, {"montant": MontantTexte(c.champ), "statut": statut_pastille(c.statut)})
     return cellules
 
 
 CELLULES_FISCAL = {
-    nom: {**cellules_modifiables(gestion.periodes, gestion.montant_texte), **_cellules_en_plus(gestion)}
+    nom: {**cellules_modifiables(gestion.periodes, gestion.montant_texte, texte=gestion.texte_periodes),
+          **_cellules_en_plus(gestion)}
     for nom, gestion in GESTIONS_FISCALES.items()
+}
+
+# Colonnes modifiables des lignes du détail (TVS : véhicules).
+CELLULES_DETAIL = {
+    nom: _descriptions(gestion.detail.colonnes, gestion)
+    for nom, gestion in GESTIONS_FISCALES.items() if gestion.detail
 }
 
 # Valeurs calculées de la ligne, renvoyées après chaque enregistrement (Total).
@@ -520,7 +802,9 @@ def fiscal_cellule(request):
     """Enregistre une cellule d'un tableau de gestion fiscal (docs/theme.md § 6).
 
     JSON : {"ligne": id du ClientModuleFiscal, "colonne": ex. "janvier", "t2",
-    "champ": "montant" | "statut", "valeur": …, "avant": valeur affichée}.
+    "champ": "montant" | "statut" | "texte" | "date", "valeur": …, "avant": valeur affichée}.
+    Ligne d'un détail déplié (véhicule de la TVS) : "sous_ligne" = son id ;
+    elle doit appartenir à l'inscription et n'est jamais recréée.
     Le module est celui de l'inscription ; seules les colonnes déclarées dans
     CELLULES_FISCAL sont acceptées. Logique commune (conflit, création, audit) :
     dossiers/cellule.py. Le contrôle des clients archivés est fait ici : le
@@ -538,6 +822,9 @@ def fiscal_cellule(request):
             raise CelluleRefusee(f"Saisie directe impossible pour ce module ({cm.module.nom}).")
         verifier_client_modifiable(cm.client)
 
+        if texte(donnees, "sous_ligne"):
+            return JsonResponse(_enregistrer_sous_ligne(request, donnees, gestion, cm))
+
         libelle_colonne, description = description_declaree(
             CELLULES_FISCAL[gestion.module], texte(donnees, "colonne"), texte(donnees, "champ"))
 
@@ -553,7 +840,44 @@ def fiscal_cellule(request):
             dependants=DEPENDANTS_FISCAL.get(gestion.module),
         )
         # Indicateurs de la page, mis à jour aussitôt (cellule.js, data-indicateur).
-        reponse["indicateurs"] = indicateurs_fiscaux(gestion, cm.annee)
+        if gestion.periode_indicateur is not None:
+            reponse["indicateurs"] = indicateurs_fiscaux(gestion, cm.annee)
     except CelluleRefusee as erreur:
         return reponse_refus(erreur)
     return JsonResponse(reponse)
+
+
+def nom_sous_ligne(detail, ligne):
+    """« véhicule AB-123-CD » (audit) ; sans immatriculation : « véhicule n° 12 »."""
+    return f"{detail.nom} {getattr(ligne, 'immatriculation', '') or f'n° {ligne.pk}'}"
+
+
+def _enregistrer_sous_ligne(request, donnees, gestion, cm):
+    """Cellule d'une ligne du détail (véhicule de la TVS). La ligne existe
+    déjà (créée par son bouton « Ajouter ») : elle n'est jamais créée ici."""
+    detail = gestion.detail
+    if detail is None:
+        raise CelluleRefusee("Requête illisible. Rechargez la page.")
+    libelle_colonne, description = description_declaree(
+        CELLULES_DETAIL[gestion.module], texte(donnees, "colonne"), texte(donnees, "champ"))
+    cles = {"pk": entier(donnees, "sous_ligne"), detail.lien: cm}
+    ligne = detail.modele.objects.filter(**cles).first()
+    if ligne is None:
+        raise CelluleRefusee(MESSAGE_LIGNE_DISPARUE, 404)
+
+    def dependants(_):
+        vehicules = sous_lignes_par_inscription(gestion, [cm]).get(cm.pk, [])
+        return {"vehicules": resume_vehicules(vehicules)}
+
+    return enregistrer(
+        request=request,
+        donnees=donnees,
+        description=description,
+        modele=detail.modele,
+        cles=cles,
+        client=cm.client,
+        verrou=ClientModuleFiscal.objects.filter(pk=cm.pk),
+        libelle=f"{gestion.module} {cm.annee.annee}, {nom_sous_ligne(detail, ligne)}, {libelle_colonne}",
+        dependants=dependants,
+        creer=False,
+    )

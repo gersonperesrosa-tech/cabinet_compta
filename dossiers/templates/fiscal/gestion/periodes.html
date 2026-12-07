@@ -1,11 +1,13 @@
 {% extends "layout/app.html" %}
 {% load static theme %}
 {% comment %}
-  Gestion fiscale par périodes (URSSAF mensuelle et trimestrielle, IS, CFE, CVAE) : docs/theme.md § 6 et § 7.
+  Gestion fiscale (URSSAF mensuelle et trimestrielle, IS, CFE, CVAE, TVS, DES/DEB, Dividendes) : docs/theme.md § 6 et § 7.
   Construit par page_gestion_fiscale (dossiers/views/fiscal_gestion.py, GESTIONS_FISCALES).
   Indicateurs, cellules, légende et palette : gabarits communs gestion/_*.html (comme la TVA).
   IS, CFE, CVAE : colonnes en plus (N-1, Total, textes…) préparées par la vue ;
   CFE : bouton « Masquer les CFE acceptées » (filtres.js, data-masquer-lignes).
+  TVS, DES/DEB, Dividendes (4.3c) : pas d'indicateurs (indicateurs = None).
+  TVS : détail déplié sous le client (fiscal/gestion/_detail.html, filtres.js data-deplier).
   Colonnes fixes : 44 + 64 + 260 px (--left = somme des précédentes).
   Les cellules des clients non archivés sont modifiables (static/js/cellule.js,
   point d'entrée fiscal_cellule). Le nom du client mène à la fiche client ;
@@ -35,7 +37,7 @@
 <div class="notice">Aucune année fiscale n'est créée. Créez-la dans Gestion annuelle, Modules fiscaux.</div>
 {% else %}
 
-{% include "gestion/_indicateurs.html" with libelle_clients=gestion.libelle_clients note_indicateur=gestion.note_indicateur aucun_indicateur=gestion.aucun_indicateur %}
+{% if indicateurs %}{% include "gestion/_indicateurs.html" with libelle_clients=gestion.libelle_clients note_indicateur=gestion.note_indicateur aucun_indicateur=gestion.aucun_indicateur %}{% endif %}
 
 <section class="card">
     <div class="card-head">
@@ -57,7 +59,7 @@
                     <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
                     <th class="col-fixe num" style="--w: 64px; --left: 44px">N°</th>
                     <th class="col-fixe col-fixe-fin" style="--w: 260px; --left: 108px">Client</th>
-                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% endif %} title="{{ m.titre }}">{{ m.court }}</th>{% endfor %}
+                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% elif m.souple %} style="--w: {{ m.souple }}px"{% endif %} title="{{ m.titre }}">{{ m.court }}</th>{% endfor %}
                 </tr>
             </thead>
             <tbody>
@@ -72,7 +74,7 @@
                     {% for c in ligne.cellules %}
                     {% include "gestion/_cellule.html" with archive=client.archive ligne_id=ligne.cm.pk %}
                     {% endfor %}
-                </tr>
+                </tr>{% if ligne.detail %}{% include "fiscal/gestion/_detail.html" %}{% endif %}
                 {% endwith %}
                 {% empty %}
                 <tr><td class="muted" colspan="{{ nb_colonnes }}">Aucun client inscrit {{ gestion.inscrits }} pour {{ annee.annee }}.</td></tr>

@@ -19,8 +19,8 @@ from django.urls import reverse
 from cabinet_compta import acces
 
 
-# Paramètre d'adresse ajouté au lien
-ANNEE_FISCALE = "annee_fiscale"   # argument : id de l'année fiscale en cours
+# Paramètre d'adresse ajouté au lien (les pages fiscales choisissent leur
+# année elles-mêmes : ?annee=, depuis la 4.3c plus aucun lien n'en porte)
 ANNEE_CLOTURE = "annee_cloture"   # ?annee= : dernière année de clôture
 
 
@@ -30,7 +30,7 @@ class Lien:
     url: str
     actif_aussi: tuple = ()        # autres noms d'URL où ce lien est actif
     icone: str = ""                # obligatoire hors d'un groupe
-    parametre: str | None = None   # ANNEE_FISCALE ou ANNEE_CLOTURE
+    parametre: str | None = None   # ANNEE_CLOTURE
     superuser: bool = False        # réservé au superutilisateur
 
     @property
@@ -76,10 +76,9 @@ MENU_CABINET = (
             Lien("IS", "is_gestion"),
             Lien("CFE", "cfe_gestion"),
             Lien("CVAE", "cvae_gestion"),
-            Lien("TVS", "tvs_gestion", ("tvs_saisie",), parametre=ANNEE_FISCALE),
-            Lien("DES/DEB", "desdeb_gestion", ("desdeb_saisie",), parametre=ANNEE_FISCALE),
-            Lien("Dividendes", "dividendes_gestion", ("dividendes_saisie",),
-                 parametre=ANNEE_FISCALE),
+            Lien("TVS", "tvs_gestion"),
+            Lien("DES/DEB", "desdeb_gestion"),
+            Lien("Dividendes", "dividendes_gestion"),
             Lien("Dossier permanent", "dp_gestion", ("dp_saisie",)),
         )),
         Groupe("URSSAF", "bouclier", (
@@ -214,24 +213,15 @@ class _Annees:
 
     def __getitem__(self, parametre):
         if parametre not in self._valeurs:
-            # Mêmes règles que les context processors de l'ancien menu.
-            if parametre == ANNEE_FISCALE:
-                from dossiers.context_processors import last_fiscal_year
-                valeur = last_fiscal_year(self.request)["last_year"]
-            else:
-                from cabinet_compta.context_processors import latest_cloture_year
-                valeur = latest_cloture_year(self.request)["latest_cloture_year"]
+            # Même règle que le context processor de l'ancien menu.
+            from cabinet_compta.context_processors import latest_cloture_year
+            valeur = latest_cloture_year(self.request)["latest_cloture_year"]
             self._valeurs[parametre] = valeur
         return self._valeurs[parametre]
 
 
 def adresse(lien, annees):
     """L'adresse du lien, ou None si elle ne peut pas être construite."""
-    if lien.parametre == ANNEE_FISCALE:
-        annee = annees[ANNEE_FISCALE]
-        if annee is None:
-            return None  # aucune année fiscale créée : pas de page à ouvrir
-        return reverse(lien.url, args=[annee])
     href = reverse(lien.url)
     if lien.parametre == ANNEE_CLOTURE and annees[ANNEE_CLOTURE]:
         href += f"?annee={annees[ANNEE_CLOTURE]}"

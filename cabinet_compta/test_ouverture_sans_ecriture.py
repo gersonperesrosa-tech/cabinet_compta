@@ -30,17 +30,10 @@ from dossiers.models import (
 )
 from paie.models import VariablePaie
 
-# module, modèle, page de saisie, page de gestion, formulaire envoyé, texte attendu ensuite
-MODULES_FISCAUX = (
-    ("TVS", TVSDeclaration, "tvs_saisie", "tvs_gestion",
-     {"total_tvs": "4321", "vehicules_count": "1", "immatriculation_1": "AB-123-CD"}, "AB-123-CD"),
-    ("DESDEB", DESDEBDeclaration, "desdeb_saisie", "desdeb_gestion",
-     {"responsable": "Zoe", "ref_mars": "REF-9"}, "REF-9"),
-    ("Dividendes", DividendesDeclaration, "dividendes_saisie", "dividendes_gestion",
-     {"nom": "Associe-X", "montant": "4321"}, "Associe-X"),
-)
-# URSSAF (4.3a), IS, CFE, CVAE (4.3b) : plus de page de saisie ; la saisie se
-# fait dans le tableau (fiscal_cellule). IS, CFE, CVAE : dossiers/test_impots.py.
+# URSSAF (4.3a), IS, CFE, CVAE (4.3b), TVS, DES/DEB, Dividendes (4.3c) : plus de
+# page de saisie ; la saisie se fait dans le tableau (fiscal_cellule).
+# IS, CFE, CVAE : dossiers/test_impots.py ; TVS, DES/DEB, Dividendes :
+# dossiers/test_tvs_desdeb_dividendes.py.
 # module, modèle, page de gestion, nombre de pastilles, cellule enregistrée, texte attendu
 MODULES_URSSAF = (
     ("URSSAF Mensuel", URSSAFMensuelle, "urssaf_mensuel_gestion", 12, {"colonne": "mars"}, "4 321"),
@@ -49,6 +42,10 @@ MODULES_URSSAF = (
     ("IS", ISDeclaration, "is_gestion", 5, {"colonne": "acompte_1"}, "4 321"),
     ("CFE", CFEDeclaration, "cfe_gestion", 3, {"colonne": "acompte"}, "4 321"),
     ("CVAE", CVAEDeclaration, "cvae_gestion", 3, {"colonne": "acompte_1"}, "4 321"),
+    ("TVS", TVSDeclaration, "tvs_gestion", 1, {"colonne": "total"}, "4 321"),
+    ("DESDEB", DESDEBDeclaration, "desdeb_gestion", 12,
+     {"colonne": "mars", "champ": "texte", "valeur": "REF-9"}, "REF-9"),
+    ("Dividendes", DividendesDeclaration, "dividendes_gestion", 2, {"colonne": "montant"}, "4 321"),
 )
 # Gestion TVA : plus aucune page de détail (CA3M depuis la 4.2a, CA3T et CA12
 # depuis la 4.2b) ; la saisie se fait dans le tableau (tva_cellule).
@@ -69,7 +66,7 @@ class BaseOuverture(BaseAcces):
         cls.annee_prec = AnneeFiscale.objects.create(annee=2025)
         cls.tva_annee = TVAAnnee.objects.create(annee=2026)
         cls.cms = {}
-        for nom, *_ in MODULES_FISCAUX + MODULES_URSSAF:
+        for nom, *_ in MODULES_URSSAF:
             module = ModuleFiscal.objects.create(nom=nom)
             cls.cms[nom] = ClientModuleFiscal.objects.create(
                 client=cls.fiche_a, module=module, annee=cls.annee)
@@ -98,68 +95,16 @@ class BaseOuverture(BaseAcces):
         """Les cellules de la ligne du client, autant que de colonnes dans l'en-tête."""
         contenu = reponse.content.decode()
         entete = re.search(r"<thead.*?</thead>", contenu, re.S).group()
+        # Le détail déplié (TVS) et son petit tableau ne sont pas la ligne du client.
+        corps = re.sub(r'<tr class="ligne-detail".*?</table>', "", contenu.split("</thead>", 1)[1], flags=re.S)
         (ligne,) = [
-            li for li in re.findall(r"<tr.*?(?=<tr|</tbody>)", contenu.split("</thead>")[1], re.S)
+            li for li in re.findall(r"<tr.*?(?=<tr|</tbody>)", corps, re.S)
             if nom in li
         ]
         cellules = re.findall(r"<td.*?</td>", ligne, re.S)
         self.assertEqual(len(cellules), len(re.findall(r"<th[ >]", entete)))
         self.assertNotIn("None", ligne)
         return cellules
-
-
-class ModulesFiscauxTests(BaseOuverture):
-    def test_client_sans_declaration_affiche_dans_la_gestion(self):
-        for nom, modele, _, gestion, _, _ in MODULES_FISCAUX:
-            with self.subTest(module=nom):
-                reponse = self.ouvrir(reverse(gestion, args=[self.annee.pk]))
-                self.ligne_du_client(reponse)
-                self.assertFalse(modele.objects.exists())
-
-    def test_statut_blanc_dans_la_gestion(self):
-        for nom, _, _, gestion, _, _ in MODULES_FISCAUX:
-            with self.subTest(module=nom):
-                ligne = "".join(self.ligne_du_client(
-                    self.client.get(reverse(gestion, args=[self.annee.pk]))))
-                # « — » gris : badge d'un statut inconnu
-                self.assertNotIn("bg-secondary", ligne)
-                if nom not in ("TVS", "Dividendes"):
-                    self.assertIn("background:#ffffff", ligne)
-
-    def test_ouvrir_la_saisie_puis_enregistrer(self):
-        for nom, modele, saisie, gestion, donnees, attendu in MODULES_FISCAUX:
-            with self.subTest(module=nom):
-                url = reverse(saisie, args=[self.cms[nom].pk])
-                self.ouvrir(url)
-                self.assertFalse(modele.objects.exists())
-
-                self.assertEqual(self.client.post(url, donnees).status_code, 302)
-                self.assertEqual(modele.objects.get().client_module, self.cms[nom])
-                page = reverse(gestion, args=[self.annee.pk])
-                self.assertIn(attendu, "".join(self.ligne_du_client(self.ouvrir(page))))
-
-                # Rouvrir puis réenregistrer : toujours une seule ligne, inchangée à l'ouverture
-                self.ouvrir(url)
-                self.client.post(url, donnees)
-                self.assertEqual(modele.objects.count(), 1)
-
-    def test_n_1_prerempli_a_l_ecran_mais_enregistre_seulement_au_post(self):
-        for nom, modele, saisie, champ, total in (
-            ("TVS", TVSDeclaration, "tvs_saisie", "tvs_n_1", "total_tvs"),
-        ):
-            with self.subTest(module=nom):
-                cm = self.cms[nom]
-                precedent = ClientModuleFiscal.objects.create(
-                    client=self.fiche_a, module=cm.module, annee=self.annee_prec)
-                modele.objects.create(client_module=precedent, **{total: "777"})
-                url = reverse(saisie, args=[cm.pk])
-
-                reponse = self.ouvrir(url)
-                self.assertEqual(getattr(reponse.context["declaration"], champ), "777")
-                self.assertContains(reponse, 'value="777"')
-
-                self.client.post(url, {champ: "777"})
-                self.assertEqual(getattr(modele.objects.get(client_module=cm), champ), "777")
 
 
 class URSSAFTests(BaseOuverture):

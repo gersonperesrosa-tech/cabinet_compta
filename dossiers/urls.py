@@ -144,12 +144,19 @@ urlpatterns = [
     path("cvae/saisie/<int:cm_id>/", views.cvae_saisie, name="cvae_saisie"),
 
     # ---- Fiscal : TVS, DES/DEB, dividendes ----
-    path("tvs/saisie/<int:client_module_id>/", views.tvs_saisie, name="tvs_saisie"),
-    path("tvs/gestion/<int:annee_id>/", views.tvs_gestion, name="tvs_gestion"),
-    path("desdebs/saisie/<int:client_module_id>/", views.desdeb_saisie, name="desdeb_saisie"),
-    path("desdebs/gestion/<int:annee_id>/", views.desdeb_gestion, name="desdeb_gestion"),
-    path("dividendes/saisie/<int:client_module_id>/", views.dividendes_saisie, name="dividendes_saisie"),
-    path("dividendes/gestion/<int:annee_id>/", views.dividendes_gestion, name="dividendes_gestion"),
+    # TVS, DES/DEB, Dividendes (4.3c) : année en ?annee=<id AnneeFiscale>, saisie dans le tableau (fiscal_cellule)
+    path("tvs/gestion/", views.tvs_gestion, name="tvs_gestion"),
+    path("desdeb/gestion/", views.desdeb_gestion, name="desdeb_gestion"),
+    path("dividendes/gestion/", views.dividendes_gestion, name="dividendes_gestion"),
+    path("tvs/vehicule/ajouter/<int:cm_id>/", views.tvs_vehicule_ajouter, name="tvs_vehicule_ajouter"),
+    path("tvs/vehicule/<int:vehicule_id>/supprimer/", views.tvs_vehicule_supprimer, name="tvs_vehicule_supprimer"),
+    # Anciennes adresses → 301 vers la page de gestion de l'année
+    path("tvs/gestion/<int:annee_id>/", views.tvs_ancienne_adresse, name="tvs_ancienne_adresse"),
+    path("tvs/saisie/<int:cm_id>/", views.tvs_saisie, name="tvs_saisie"),
+    path("desdebs/gestion/<int:annee_id>/", views.desdeb_ancienne_adresse, name="desdeb_ancienne_adresse"),
+    path("desdebs/saisie/<int:cm_id>/", views.desdeb_saisie, name="desdeb_saisie"),
+    path("dividendes/gestion/<int:annee_id>/", views.dividendes_ancienne_adresse, name="dividendes_ancienne_adresse"),
+    path("dividendes/saisie/<int:cm_id>/", views.dividendes_saisie, name="dividendes_saisie"),
 
     # ---- URSSAF ----
     # Année : ?annee=<id AnneeFiscale>. Saisie dans le tableau (fiscal_cellule).

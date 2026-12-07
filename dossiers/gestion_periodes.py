@@ -21,6 +21,7 @@ from dossiers.cellule import (
     Montant,
     MontantTexte,
     Statut,
+    Texte,
     apparence_montant_texte,
     format_montant,
     montant_brut,
@@ -132,16 +133,41 @@ def cle_alphabetique(nom):
     return "".join(c for c in decompose if not unicodedata.combining(c)).casefold()
 
 
-def cellules_periodes(periodes, decl, courante, montant_texte=False):
+# Période en texte (DES/DEB : référence + pastille) : longueur à la saisie.
+LONGUEUR_TEXTE_PERIODE = 255
+
+
+def _cellule_texte_periode(p, decl, index, courante):
+    """Période en texte + pastille (référence d'une DES/DEB)."""
+    statut = tva_statuts.normaliser(getattr(decl, p.statut) if decl else None)
+    return {
+        "type": "texte_statut",
+        "cle": p.cle,
+        "de": p.de,
+        "valeur": (getattr(decl, p.montant) or "") if decl else "",
+        "indication": f"Référence {p.de} : double-clic ou Entrée pour modifier",
+        "statut": statut,
+        "classe": tva_statuts.classe(statut),
+        "libelle": tva_statuts.libelle(statut),
+        "courant": index == courante,
+    }
+
+
+def cellules_periodes(periodes, decl, courante, montant_texte=False, texte=False):
     """Une cellule par période : montant, pastille et, s'il y a lieu, initiales.
 
     decl : la déclaration, ou None si elle n'existe pas encore (rien n'est
     créé à l'affichage). courante : index de la période mise en avant, ou None.
     montant_texte : montants enregistrés en texte (IS, CFE, CVAE) :
     affichage par apparence_montant_texte, texte enregistré dans data-valeur.
+    texte : la période est un texte + pastille (DES/DEB : référence), le champ
+    « montant » de la période est alors ce texte.
     """
     cellules = []
     for index, p in enumerate(periodes):
+        if texte:
+            cellules.append(_cellule_texte_periode(p, decl, index, courante))
+            continue
         montant = getattr(decl, p.montant) if decl else None
         statut = tva_statuts.normaliser(getattr(decl, p.statut) if decl else None)
         if p.initiales is None:
@@ -215,10 +241,18 @@ def statut_pastille(champ, initiales=None):
                   classe=tva_statuts.classe, libelle=tva_statuts.libelle, initiales=initiales)
 
 
-def cellules_modifiables(periodes, montant_texte=False):
+def cellules_modifiables(periodes, montant_texte=False, texte=False):
     """{colonne: (libellé pour l'audit, {champ: description})} des périodes :
-    montant en euros entiers (ou montant enregistré en texte) et pastille
-    (dossiers/cellule.py)."""
+    montant en euros entiers (ou montant enregistré en texte, ou texte pour
+    une période en texte) et pastille (dossiers/cellule.py)."""
+    if texte:
+        return {
+            p.cle: (p.nom, {
+                "texte": Texte(p.montant, longueur_max=LONGUEUR_TEXTE_PERIODE, nom="référence"),
+                "statut": statut_pastille(p.statut),
+            })
+            for p in periodes
+        }
     type_montant = MontantTexte if montant_texte else Montant
     return {
         p.cle: (p.nom, {

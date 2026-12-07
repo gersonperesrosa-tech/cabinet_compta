@@ -248,13 +248,13 @@ class LayoutTests(TestCase):
                         self.assertTrue(acces.peut_ouvrir(user, nom))
 
     def test_liens_fiscaux_selon_l_annee(self):
-        # Sans année fiscale : TVS, DES/DEB et Dividendes disparaissent. Les liens
-        # URSSAF, IS, CFE, CVAE n'ont pas besoin de l'année (la page la choisit,
-        # comme la TVA) : ils restent affichés.
+        # Aucun lien fiscal n'a besoin de l'année (la page la choisit, comme la
+        # TVA ; TVS, DES/DEB, Dividendes depuis la 4.3c) : tous restent affichés.
         html = self.rendre(self.staff, reverse("liste_clients"))
         self.assertIn('data-label="URSSAF"', html)
         self.assertIn('data-label="IS"', html)
-        self.assertNotIn('data-label="TVS"', html)
+        for nom in ("tvs_gestion", "desdeb_gestion", "dividendes_gestion"):
+            self.assertIn(f'href="{reverse(nom)}"', html)
         self.assertIn('data-label="Dossier permanent"', html)
         AnneeFiscale.objects.create(annee=date.today().year)
         html = self.rendre(self.staff, reverse("is_gestion"))

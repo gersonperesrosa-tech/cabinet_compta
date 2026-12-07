@@ -1,0 +1,50 @@
+{% load theme %}{% comment %}
+  Détail déplié sous un client (TVS : un véhicule par ligne), docs/theme.md § 5
+  (Ligne de détail dépliable) et § 7. Inclus par fiscal/gestion/periodes.html.
+  ligne.detail : préparé par page_gestion_fiscale (_detail, fiscal_gestion.py) ;
+  colonnes_detail : en-têtes. Cellules : gestion/_cellule.html, avec
+  sous_ligne = id du véhicule (fiscal_cellule, jamais recréé).
+  Ouvert / fermé : bouton « Détail » (data-deplier, filtres.js) ; ouvert à
+  l'affichage après un ajout ou une suppression (?detail=<id>).
+  Client archivé : lecture seule, ni bouton d'ajout, ni suppression.
+{% endcomment %}
+<tr class="ligne-detail" id="detail-{{ ligne.cm.pk }}"{% if not ligne.detail.ouvert %} hidden{% endif %}>
+    <td colspan="{{ nb_colonnes }}">
+        <div class="detail-contenu">
+            <table class="table table-detail" aria-label="Véhicules de {{ client.nom }}">
+                <thead>
+                    <tr>
+                        {% for m in colonnes_detail %}<th class="{{ m.classe }} col-largeur" style="--w: {{ m.largeur }}px" title="{{ m.titre }}">{{ m.court }}</th>{% endfor %}
+                        {% if not client.archive %}<th class="col-action"><span class="sr-only">Supprimer</span></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in ligne.detail.lignes %}
+                    <tr>
+                        {% for c in v.cellules %}
+                        {% include "gestion/_cellule.html" with archive=client.archive ligne_id=ligne.cm.pk sous_ligne=v.id %}
+                        {% endfor %}
+                        {% if not client.archive %}
+                        <td class="col-action center">
+                            <form method="post" action="{% url 'tvs_vehicule_supprimer' v.id %}"
+                                  data-confirmer="Supprimer le {{ v.nom }} de {{ client.nom }} ? Ses informations seront définitivement effacées.">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-icone is-danger" title="Supprimer le {{ v.nom }}" aria-label="Supprimer le {{ v.nom }}">{% icone "croix" %}</button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr><td class="muted" colspan="{{ colonnes_detail|length|add:1 }}">Aucun véhicule pour {{ annee.annee }}.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if not client.archive %}
+            <form method="post" action="{% url 'tvs_vehicule_ajouter' ligne.cm.pk %}" class="detail-actions">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">{% icone "plus" %}Ajouter un véhicule</button>
+            </form>
+            {% endif %}
+        </div>
+    </td>
+</tr>

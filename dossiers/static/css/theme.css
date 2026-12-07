@@ -25,6 +25,7 @@
      17. Icônes                     .icon
      18. Cellule modifiable         .cell-edit, .cell-texte, .cell-palette, .cell-annonce
      19. Échantillons               .swatch (planche Thème)
+     20. Détail dépliable           .ligne-detail, .btn-deplier, .btn-icone, .cell-resume
    ===================================================================== */
 
 
@@ -797,6 +798,39 @@ body.theme {
   font-size: 12px;
 }
 
+/* Bouton icône seule (ex. croix de suppression d'une ligne de détail) :
+   24 px, tient dans une ligne de tableau. Toujours un title et un aria-label. */
+.btn-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.btn-icone .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-icone:hover {
+  border-color: var(--field-line);
+  background: var(--card);
+  color: var(--marine);
+}
+
+.btn-icone.is-danger:hover {
+  border-color: var(--danger-line);
+  background: var(--bad-soft);
+  color: var(--danger-text);
+}
+
 
 /* =====================================================================
    7. Indicateurs — .kpi, .kpi-main, .kpi-filter
@@ -1155,9 +1189,13 @@ body.theme {
 }
 
 /* Colonne souple : prend la place restante, texte coupé par « … ».
-   .nom-badge garde un badge visible à côté d'un nom coupé. */
+   .nom-badge garde un badge visible à côté d'un nom coupé.
+   style="--w: 300px" : largeur minimum (ex. Véhicules de la TVS, dans un
+   tableau dont toutes les autres colonnes ont une largeur imposée : la place
+   en trop va à cette colonne, jamais aux colonnes fixes). */
 .table .col-souple {
   width: 100%;
+  min-width: var(--w, 0px);
   max-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1767,4 +1805,113 @@ button.cell-dot:hover {
   width: 22px;
   height: 22px;
   color: var(--marine);
+}
+
+
+/* =====================================================================
+   20. Détail dépliable — .ligne-detail, .btn-deplier, .cell-resume
+   Une ligne <tr class="ligne-detail" hidden> placée sous la ligne d'un
+   client, ouverte par le bouton « Détail » (data-deplier, filtres.js).
+   Elle contient un petit tableau (.table.table-detail). Ex. véhicules TVS.
+   ===================================================================== */
+
+/* Résumé + bouton « Détail » dans une cellule de la ligne */
+.cell-resume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cell-resume-texte {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-deplier {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--card);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--marine);
+  cursor: pointer;
+}
+
+.btn-deplier:hover {
+  background: var(--marine-soft);
+}
+
+.btn-deplier[aria-expanded="true"] {
+  border-color: var(--marine);
+  background: var(--marine-soft);
+}
+
+.btn-deplier .icon-deplier {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.btn-deplier[aria-expanded="true"] .icon-deplier {
+  transform: rotate(90deg);
+}
+
+/* La ligne de détail : fond pâle, sans effet de survol, le contenu reste
+   calé à gauche de la zone visible quand le tableau défile. */
+.ligne-detail[hidden] {
+  display: none;
+}
+
+.table tbody tr.ligne-detail > td,
+.table tbody tr.ligne-detail:hover > td {
+  height: auto;
+  padding: 8px 12px 12px;
+  background: var(--head);
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-contenu {
+  position: sticky;
+  left: 12px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.table-detail {
+  width: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.table .table-detail th {
+  padding: 6px 10px;
+}
+
+.table .table-detail td.col-action,
+.table .table-detail th.col-action {
+  width: 40px;
+  min-width: 40px;
+  padding: 2px 6px;
+}
+
+.table-detail form {
+  margin: 0;
+}
+
+.detail-actions {
+  margin: 0;
 }

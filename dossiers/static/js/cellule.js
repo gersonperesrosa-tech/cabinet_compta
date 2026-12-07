@@ -27,8 +27,16 @@
 //     la réponse dit si c'est un texte libre (.cell-libre) et s'il dépasse le
 //     seuil (.is-seuil + marque <span data-cell-seuil> de la cellule) ;
 //     data-calcul-seuil="1" : le calcul affiché dépasse le seuil.
+//   Date (jj/mm/aaaa ; data-valeur au format AAAA-MM-JJ, champ envoyé « date ») :
+//     <span class="cell-texte" data-cell-texte-zone data-saisie="date" data-valeur="2026-03-15"
+//           data-indication="…" tabindex="0"><span data-cell-texte>15/03/2026</span></span>
+//   Ligne d'un détail déplié (véhicule de la TVS) : data-sous-ligne="id" sur la
+//   cellule, envoyé en « sous_ligne ». Les flèches restent dans le même tableau.
 //   Valeur dépendante (recalculée par le serveur après un enregistrement de la ligne) :
 //     <td data-cell-dependant="total">…</td>
+//     hors de la ligne (ex. résumé des véhicules, au-dessus du détail) :
+//     <span data-cell-dependant="vehicules" data-dependant-ligne="id de data-ligne">
+//     (« titre » de la réponse, s'il existe, devient le texte au survol)
 //   <div id="id" class="cell-palette" hidden>
 //     <button data-valeur="CODE" data-classe="…" title="Nom" aria-label="Nom">…</button> …
 //   </div>
@@ -36,15 +44,15 @@
 //   Indicateurs de la page (recalculés par le serveur après un enregistrement) :
 //     <span data-indicateur="acceptees">12</span>
 //
-// Montant ou texte : double-clic, Entrée ou F2 (ou un chiffre tapé pour un
-// montant, une lettre pour un texte) → champ ; Entrée enregistre, Échap annule,
+// Montant, texte ou date : double-clic, Entrée ou F2 (ou un chiffre tapé pour
+// un montant ou une date, une lettre pour un texte) → champ ; Entrée enregistre, Échap annule,
 // Tab enregistre et passe à la cellule suivante (Maj+Tab : précédente), un clic
 // ailleurs enregistre. Flèches : se déplacer entre les cellules modifiables.
 // Pastille : clic → palette ; un clic sur une couleur enregistre ; flèches et
 // Échap dans la palette.
 //
 // Envoi : POST JSON {ligne, colonne, champ, valeur, avant} avec le jeton CSRF ;
-// champ = "montant", "texte" ou "statut".
+// (+ sous_ligne) ; champ = "montant", "texte", "date" ou "statut".
 // « avant » = la valeur affichée : le serveur refuse si elle a changé entre-temps.
 // Réponse : {ok: true, valeur, affichage | classe + libelle, initiales,
 //            dependants: {nom: {valeur, affichage}} (facultatif),
@@ -61,6 +69,11 @@
 
     function estTexte(zone) {
         return zone.hasAttribute("data-cell-texte-zone");
+    }
+
+    // Date : zone texte, saisie jj/mm/aaaa, data-valeur au format AAAA-MM-JJ.
+    function estDate(zone) {
+        return zone.dataset.saisie === "date";
     }
 
     // Montant enregistré en texte : le champ montre le texte tel qu'enregistré.
@@ -113,6 +126,16 @@
     function envoyer(cellule, champ, valeur, avant) {
         etat(cellule, "is-saving");
         cellule.setAttribute("aria-busy", "true");
+        var donnees = {
+            ligne: cellule.dataset.ligne,
+            colonne: cellule.dataset.colonne,
+            champ: champ,
+            valeur: valeur,
+            avant: avant
+        };
+        if (cellule.dataset.sousLigne) {
+            donnees.sous_ligne = cellule.dataset.sousLigne;
+        }
         return fetch(cellule.dataset.url, {
             method: "POST",
             credentials: "same-origin",
@@ -121,13 +144,7 @@
                 "X-CSRFToken": jetonCsrf(),
                 "X-Requested-With": "XMLHttpRequest"
             },
-            body: JSON.stringify({
-                ligne: cellule.dataset.ligne,
-                colonne: cellule.dataset.colonne,
-                champ: champ,
-                valeur: valeur,
-                avant: avant
-            })
+            body: JSON.stringify(donnees)
         }).then(function (reponse) {
             return reponse.json().catch(function () {
                 return {
@@ -158,16 +175,26 @@
         });
     }
 
-    // Valeurs calculées de la même ligne (ex. total), renvoyées par le serveur.
+    // Valeurs calculées de la même ligne (ex. total), renvoyées par le serveur,
+    // et celles qui portent data-dependant-ligne = la ligne de la cellule.
     function majDependants(cellule, dependants) {
         var ligne = cellule.closest("tr");
         if (!ligne || !dependants) {
             return;
         }
-        Array.prototype.forEach.call(ligne.querySelectorAll("[data-cell-dependant]"), function (element) {
+        var elements = Array.prototype.slice.call(ligne.querySelectorAll("[data-cell-dependant]"));
+        Array.prototype.forEach.call(document.querySelectorAll("[data-dependant-ligne]"), function (element) {
+            if (element.dataset.dependantLigne === cellule.dataset.ligne && elements.indexOf(element) === -1) {
+                elements.push(element);
+            }
+        });
+        elements.forEach(function (element) {
             var valeur = dependants[element.dataset.cellDependant];
             if (valeur && typeof valeur.affichage === "string") {
                 element.textContent = valeur.affichage;
+                if (typeof valeur.titre === "string") {
+                    element.title = valeur.titre;
+                }
             }
         });
     }
@@ -224,14 +251,19 @@
         rendreVisible(zone.closest("td") || zone);
     }
 
-    function lignesVisibles(table) {
-        return Array.prototype.filter.call(table.tBodies[0].rows, function (ligne) {
-            return !ligne.hidden && ligne.querySelector(ZONES);
+    // Zones d'une ligne qui appartiennent à ce tableau (pas à un tableau de
+    // détail placé dans la ligne).
+    function zonesDe(ligne) {
+        var table = ligne.closest("table");
+        return Array.prototype.filter.call(ligne.querySelectorAll(ZONES), function (zone) {
+            return zone.closest("table") === table;
         });
     }
 
-    function zonesDe(ligne) {
-        return Array.prototype.slice.call(ligne.querySelectorAll(ZONES));
+    function lignesVisibles(table) {
+        return Array.prototype.filter.call(table.tBodies[0].rows, function (ligne) {
+            return !ligne.hidden && zonesDe(ligne).length > 0;
+        });
     }
 
     // sens : "suivante", "precedente", "haut", "bas"
@@ -265,7 +297,11 @@
     // ------------------------------------------------------------------
 
     // Texte d'une zone texte au survol : la valeur complète, ou l'indication si vide.
+    // Date : la date affichée (jj/mm/aaaa).
     function titreTexte(zone) {
+        if (estDate(zone)) {
+            return zone.querySelector("[data-cell-texte]").textContent || zone.dataset.indication || "";
+        }
         return zone.dataset.valeur || zone.dataset.indication || "";
     }
 
@@ -347,7 +383,8 @@
                 var precedent = texte.textContent;
                 texte.textContent = saisie;
                 zone.classList.remove("cell-calcule");
-                envoyer(cellule, enTexte ? "texte" : "montant", saisie, zone.dataset.valeur).then(function (resultat) {
+                var nomChamp = estDate(zone) ? "date" : enTexte ? "texte" : "montant";
+                envoyer(cellule, nomChamp, saisie, zone.dataset.valeur).then(function (resultat) {
                     if (resultat.ok) {
                         zone.dataset.valeur = resultat.valeur;
                         texte.textContent = resultat.affichage;
@@ -541,7 +578,8 @@
         }
         // Caractère qui ouvre le champ directement : chiffre (montant), lettre
         // (texte), tout caractère visible (montant enregistré en texte)
-        var ouvreAvec = estMontantTexte(zone) ? /^\S$/u : estTexte(zone) ? /^\p{L}$/u : /^[0-9-]$/;
+        var ouvreAvec = estMontantTexte(zone) ? /^\S$/u : estDate(zone) ? /^[0-9]$/ :
+            estTexte(zone) ? /^\p{L}$/u : /^[0-9-]$/;
         if (evenement.key === "Enter" || evenement.key === "F2") {
             evenement.preventDefault();
             ouvrirChamp(zone);

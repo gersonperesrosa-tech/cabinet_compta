@@ -18,6 +18,13 @@
 //                                             relue à chaque clic ou changement du filtre : une
 //                                             ligne modifiée entre-temps ne disparaît pas sous
 //                                             le curseur.
+//   <button data-deplier="id-ligne" aria-controls="id-ligne" aria-expanded="false">Détail</button>
+//   <tr class="ligne-detail" id="id-ligne" hidden>
+//                                             ouvre ou ferme la ligne de détail placée sous la
+//                                             ligne du bouton ; quand le filtre masque la ligne,
+//                                             son détail est masqué aussi (et revient avec elle)
+//   <form data-confirmer="Supprimer … ?">     demande confirmation (fenêtre du navigateur)
+//                                             avant l'envoi
 (function () {
     "use strict";
 
@@ -56,12 +63,39 @@
         return tableaux[id];
     }
 
+    // Ligne de détail qui suit une ligne filtrée : visible seulement si la
+    // ligne l'est et si son détail est ouvert.
+    function majDetail(ligne) {
+        var bouton = ligne.querySelector("[data-deplier]");
+        var detail = bouton && document.getElementById(bouton.dataset.deplier);
+        if (detail) {
+            detail.hidden = ligne.hidden || bouton.getAttribute("aria-expanded") !== "true";
+        }
+    }
+
+    document.querySelectorAll("button[data-deplier]").forEach(function (bouton) {
+        bouton.addEventListener("click", function () {
+            var ouvert = bouton.getAttribute("aria-expanded") !== "true";
+            bouton.setAttribute("aria-expanded", ouvert ? "true" : "false");
+            majDetail(bouton.closest("tr"));
+        });
+    });
+
+    document.querySelectorAll("form[data-confirmer]").forEach(function (formulaire) {
+        formulaire.addEventListener("submit", function (evenement) {
+            if (!window.confirm(formulaire.dataset.confirmer)) {
+                evenement.preventDefault();
+            }
+        });
+    });
+
     function appliquer(t) {
         var visibles = 0;
         t.lignes.forEach(function (ligne) {
             var garde = (!t.cherche || ligne.dataset.rechercheSimple.indexOf(t.cherche) !== -1) &&
                 !(t.masquer && t.masquer(ligne));
             ligne.hidden = !garde;
+            majDetail(ligne);
             if (garde) {
                 visibles += 1;
             }

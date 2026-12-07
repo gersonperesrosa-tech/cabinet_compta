@@ -28,6 +28,8 @@ from dossiers.models import (
     TVAClientAnnee,
     TVADeclaration,
     TVAModule,
+    TVSDeclaration,
+    TVSVehicule,
     UserNote,
 )
 from paie.models import PaieMois, Salarie
@@ -63,6 +65,12 @@ class BaseActions(BaseAcces):
         cls.module = ModuleFiscal.objects.create(nom="IS")
         cls.cm = ClientModuleFiscal.objects.create(
             client=cls.fiche_a, module=cls.module, annee=cls.annee)
+        # TVS : ajout et suppression d'un véhicule (détail déplié de la page)
+        cls.cm_tvs = ClientModuleFiscal.objects.create(
+            client=cls.fiche_a, module=ModuleFiscal.objects.create(nom="TVS"), annee=cls.annee)
+        cls.vehicule = TVSVehicule.objects.create(
+            declaration=TVSDeclaration.objects.create(client_module=cls.cm_tvs), immatriculation="AB-123-CD")
+        page_tvs = f'{reverse("tvs_gestion")}?annee={cls.annee.pk}'
 
         cls.categorie = NoteCategorie.objects.create(client=cls.fiche_a, nom="Cat")
         cls.note = ClientNote.objects.create(user=cls.staff, client=cls.fiche_a, contenu="x")
@@ -109,6 +117,8 @@ class BaseActions(BaseAcces):
              reverse("paie:partenaire_variables_mois", args=[cls.mois_a.pk]), False),
             (cls.partenaire, reverse("paie:notification_lue", args=[cls.notif.pk]),
              reverse("paie:partenaire_dashboard"), False),
+            (cls.staff, reverse("tvs_vehicule_ajouter", args=[cls.cm_tvs.pk]), page_tvs, False),
+            (cls.staff, reverse("tvs_vehicule_supprimer", args=[cls.vehicule.pk]), page_tvs, True),
         ]
         for regime in ("ca3m", "ca3t", "ca12"):
             TVAModule.objects.get_or_create(annee=cls.tva_annee, type=regime.upper())
@@ -154,7 +164,9 @@ class ActionsEnPostTests(BaseActions):
         self.assertIsNotNone(formulaire, action)
         self.assertIn("csrfmiddlewaretoken", formulaire.group())
         if confirmation:
-            self.assertIn("return confirm(", formulaire.group())
+            # Ancien thème : onsubmit="return confirm(…)" ; nouveau thème :
+            # data-confirmer (filtres.js, docs/theme.md § 5).
+            self.assertRegex(formulaire.group(), r"return confirm\(|data-confirmer=")
 
     def test_les_pages_ont_un_formulaire(self):
         for user, action, page, confirmation in self.boutons:

@@ -55,19 +55,19 @@
 	                        </a>
 
 		            {% elif module.nom == "TVS" %}
-		                <a href="{% url 'tvs_saisie' cm.id %}" 
+		                <a href="{% url 'tvs_gestion' %}?annee={{ annee.id }}" 
 				   class="btn btn-sm btn-outline-success">
 		                    Saisir TVS
 	                        </a>
 
 		            {% elif module.nom == "DESDEB" %}
-		                <a href="{% url 'desdeb_saisie' cm.id %}" 
+		                <a href="{% url 'desdeb_gestion' %}?annee={{ annee.id }}" 
 				   class="btn btn-sm btn-outline-success">
 		                    Saisir DESDEB
 	                        </a>
 
 		            {% elif module.nom == "Dividendes" %}
-		                <a href="{% url 'dividendes_saisie' cm.id %}" 
+		                <a href="{% url 'dividendes_gestion' %}?annee={{ annee.id }}" 
 				   class="btn btn-sm btn-outline-success">
 		                    Saisir Dividendes
 	                        </a>

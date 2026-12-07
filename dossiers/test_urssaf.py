@@ -41,7 +41,7 @@ class BaseURSSAF(TestCase):
         cls.annee_prec = AnneeFiscale.objects.create(annee=2025)
         cls.mensuel = ModuleFiscal.objects.create(nom="URSSAF Mensuel")
         cls.trimestriel = ModuleFiscal.objects.create(nom="URSSAF Trimestriel")
-        cls.tvs_module = ModuleFiscal.objects.create(nom="TVS")
+        cls.tvs_module = ModuleFiscal.objects.create(nom="Autre")  # module non déclaré
 
         def inscrire(nom, module, numero=None, archive=False, annee=None):
             client = Client.objects.create(nom=nom, forme_juridique="SARL", numero=numero,
@@ -342,7 +342,8 @@ class RedirectionsTests(BaseURSSAF):
 class CelluleTests(BaseURSSAF):
     def test_colonnes_declarees(self):
         self.assertEqual(set(CELLULES_FISCAL),
-                         {"URSSAF Mensuel", "URSSAF Trimestriel", "IS", "CFE", "CVAE"})
+                         {"URSSAF Mensuel", "URSSAF Trimestriel", "IS", "CFE", "CVAE",
+                          "TVS", "DESDEB", "Dividendes"})
         self.assertEqual(list(CELLULES_FISCAL["URSSAF Trimestriel"]), ["t1", "t2", "t3", "t4"])
         self.assertEqual(len(CELLULES_FISCAL["URSSAF Mensuel"]), 12)
         for gestion in GESTIONS_FISCALES.values():
@@ -426,7 +427,7 @@ class CelluleTests(BaseURSSAF):
         self.assert_refus(self.poster(self.m_alpha, "mars", "texte", "5"), 400, "Requête illisible")
         self.assert_refus(self.poster(self.m_alpha, "mars", "statut", "VIOLET"), 400, "Statut inconnu")
         self.assert_refus(self.poster(self.tvs_alpha, "mars", "montant", "5"), 400,
-                          "Saisie directe impossible pour ce module (TVS)")
+                          "Saisie directe impossible pour ce module (Autre)")
         reponse = self.client.post(reverse("fiscal_cellule"), json.dumps(
             {"ligne": 99999, "colonne": "mars", "champ": "montant", "valeur": "5", "avant": ""}),
             content_type="application/json")

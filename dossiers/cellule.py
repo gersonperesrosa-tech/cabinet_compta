@@ -10,7 +10,7 @@ Chaque page (ou famille de pages) a son point d'entrée (ex. tva_cellule pour
 toute la TVA) qui vérifie ce qui lui est propre (inscription au module), puis
 déclare ses colonnes : {colonne: (libellé, {champ: description})}, chaque
 description étant un Montant, un MontantTexte (montant enregistré en texte),
-un Statut ou un Texte (ci-dessous). La fonction
+un Statut, un Texte ou une Date (ci-dessous). La fonction
 enregistrer() fait le reste. Réponse : {"ok": true, …} ou {"ok": false, "erreur": …}.
 
 Valeurs dépendantes : enregistrer(..., dependants=fonction(ligne)) ajoute à la
@@ -19,6 +19,7 @@ dans la même ligne du tableau, les éléments data-cell-dependant="nom"
 (ex. le total CA12 après un acompte).
 """
 
+import datetime
 import json
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -33,6 +34,8 @@ MESSAGE_CONFLIT = (
     "Cette valeur a été modifiée par quelqu'un d'autre depuis l'ouverture de la page. "
     "Rechargez la page pour voir la valeur actuelle."
 )
+MESSAGE_LIGNE_DISPARUE = "Cette ligne n'existe plus (supprimée entre-temps). Rechargez la page."
+MESSAGE_DATE = "Date invalide : jj/mm/aaaa (ex. 15/03/2026)."
 MESSAGE_ENTIERS = "Montant en euros entiers : pas de centimes (ex. 1 240)."
 
 # Plus grand montant d'un DecimalField(max_digits=10, decimal_places=2)
@@ -241,7 +244,7 @@ def message_seuil(seuil):
 
 def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client,
                         normaliser=lambda v: v, afficher=str, champ_initiales=None,
-                        verrou=None, app="dossiers", libelle=""):
+                        verrou=None, app="dossiers", libelle="", creer=True):
     """Enregistre une cellule et renvoie {"ancienne", "nouvelle", "initiales", "change"}.
 
     - modele, cles : la ligne visée (modele.objects.filter(**cles)). Elle est
@@ -252,6 +255,8 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
       la barre du haut : dossiers.templatetags.theme.initiales).
     - verrou : QuerySet de la ligne parente, verrouillée pendant l'écriture
       (évite deux créations simultanées de la même ligne).
+    - creer=False : la ligne doit exister (ex. un véhicule de la TVS, créé par
+      son propre bouton) ; supprimée entre-temps → refus 404, jamais recréée.
     Conflit : CelluleRefusee 409, rien n'est écrit. Toute modification est
     inscrite dans le journal d'audit, avec l'ancienne et la nouvelle valeur.
     """
@@ -260,6 +265,8 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
         if verrou is not None:
             list(verrou.select_for_update())
         ligne = modele.objects.select_for_update().filter(**cles).order_by("pk").first()
+        if ligne is None and not creer:
+            raise CelluleRefusee(MESSAGE_LIGNE_DISPARUE, 404)
         actuelle = getattr(ligne, champ) if ligne is not None else None
 
         if normaliser(actuelle) != normaliser(avant):
@@ -316,11 +323,15 @@ class Montant:
     zero_vide : un 0 enregistré vaut « pas de valeur » (affiché vide, égal à
     vide pour le contrôle de conflit). Ex. TVA N-1 de la CA12, où l'ancienne
     saisie enregistrait 0 pour une case vide.
+    vide_en_base : valeur enregistrée quand la saisie est vide, pour un champ
+    qui ne peut pas être vide en base (ex. montant des Dividendes : 0, avec
+    zero_vide). None par défaut (champ vidé).
     """
 
-    def __init__(self, champ, *, initiales=None, nom="montant", zero_vide=False):
+    def __init__(self, champ, *, initiales=None, nom="montant", zero_vide=False, vide_en_base=None):
         self.champ, self.initiales, self.nom = champ, initiales, nom
         self.zero_vide = zero_vide
+        self.vide_en_base = vide_en_base
 
     def _vide_si_zero(self, valeur):
         if self.zero_vide and valeur is not None and Decimal(valeur) == 0:
@@ -328,7 +339,8 @@ class Montant:
         return valeur
 
     def lire(self, saisie):
-        return analyser_montant_entier(saisie)
+        valeur = analyser_montant_entier(saisie)
+        return self.vide_en_base if valeur is None else valeur
 
     def lire_avant(self, avant):
         return lire_montant_affiche(avant)
@@ -460,6 +472,72 @@ class MontantTexte:
         return {"valeur": valeur or "", **apparence_montant_texte(valeur, seuil)}
 
 
+_DATE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$")
+
+
+def analyser_date(saisie):
+    """Date saisie à la française → datetime.date, ou None si vide (effacée).
+
+    Accepte « 15/03/2026 », « 5/3/2026 » et « 15/03/26 » (→ 2026). Refuse
+    tout le reste, et les dates qui n'existent pas (31/02/2026).
+    """
+    brut = saisie.strip()
+    if brut == "":
+        return None
+    trouve = _DATE.match(brut)
+    if not trouve:
+        raise CelluleRefusee(MESSAGE_DATE)
+    jour, mois, annee = (int(x) for x in trouve.groups())
+    if len(trouve.group(3)) == 2:
+        annee += 2000
+    if not 1900 <= annee <= 2999:
+        raise CelluleRefusee(MESSAGE_DATE)
+    try:
+        return datetime.date(annee, mois, jour)
+    except ValueError:
+        raise CelluleRefusee(MESSAGE_DATE) from None
+
+
+def date_brute(valeur):
+    """Format machine pour data-valeur : "" ou "2026-03-15"."""
+    return valeur.isoformat() if valeur else ""
+
+
+def format_date(valeur):
+    """Affichage : « 15/03/2026 », "" sans date."""
+    return valeur.strftime("%d/%m/%Y") if valeur else ""
+
+
+class Date:
+    """Date (DateField) : saisie jj/mm/aaaa (analyser_date), vide permis.
+
+    La page renvoie « avant » au format machine (date_brute, AAAA-MM-JJ).
+    """
+
+    def __init__(self, champ, *, initiales=None, nom=None):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+
+    def lire(self, saisie):
+        return analyser_date(saisie)
+
+    def lire_avant(self, avant):
+        if avant == "":
+            return None
+        try:
+            return datetime.date.fromisoformat(avant)
+        except ValueError:
+            raise CelluleRefusee("Requête illisible. Rechargez la page.") from None
+
+    def normaliser(self, valeur):
+        return valeur or None
+
+    def afficher(self, valeur):
+        return format_date(valeur)
+
+    def reponse(self, valeur):
+        return {"valeur": date_brute(valeur), "affichage": format_date(valeur)}
+
+
 def description_declaree(colonnes, colonne, champ):
     """(libellé de la colonne, description) d'après la déclaration d'une page.
 
@@ -475,7 +553,7 @@ def description_declaree(colonnes, colonne, champ):
 
 
 def enregistrer(*, request, donnees, description, modele, cles, client, verrou=None,
-                app="dossiers", libelle="", dependants=None):
+                app="dossiers", libelle="", dependants=None, creer=True):
     """Lit valeur et « avant » selon la description, enregistre, renvoie la réponse JSON (dict).
 
     dependants : fonction(ligne enregistrée, ou None) → {nom: {"valeur", "affichage"}},
@@ -495,6 +573,7 @@ def enregistrer(*, request, donnees, description, modele, cles, client, verrou=N
         verrou=verrou,
         app=app,
         libelle=", ".join(p for p in (libelle, description.nom) if p),
+        creer=creer,
     )
     reponse = {"ok": True, "initiales": resultat["initiales"] or "",
                **description.reponse(resultat["nouvelle"])}

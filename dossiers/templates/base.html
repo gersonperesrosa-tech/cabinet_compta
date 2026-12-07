@@ -379,20 +379,20 @@
                 </a>
 
                 <a class="nav-link text-white d-flex align-items-center gap-2
-                   {% if request.resolver_match.url_name == 'tvs_gestion' or request.resolver_match.url_name == 'tvs_saisie' %}active{% endif %}"
-                   href="{% url 'tvs_gestion' annee_id %}">
+                   {% if request.resolver_match.url_name == 'tvs_gestion' %}active{% endif %}"
+                   href="{% url 'tvs_gestion' %}">
                     <span class="sidebar-text">TVS</span>
                 </a>
 
                 <a class="nav-link text-white d-flex align-items-center gap-2
-                   {% if request.resolver_match.url_name == 'desdeb_gestion' or request.resolver_match.url_name == 'desdeb_saisie' %}active{% endif %}"
-                   href="{% url 'desdeb_gestion' annee_id %}">
+                   {% if request.resolver_match.url_name == 'desdeb_gestion' %}active{% endif %}"
+                   href="{% url 'desdeb_gestion' %}">
                     <span class="sidebar-text">DESDEB</span>
                 </a>
 
                 <a class="nav-link text-white d-flex align-items-center gap-2
-                   {% if request.resolver_match.url_name == 'dividendes_gestion' or request.resolver_match.url_name == 'dividendes_saisie' %}active{% endif %}"
-                   href="{% url 'dividendes_gestion' annee_id %}">
+                   {% if request.resolver_match.url_name == 'dividendes_gestion' %}active{% endif %}"
+                   href="{% url 'dividendes_gestion' %}">
                     <span class="sidebar-text">Dividendes</span>
                 </a>
 
@@ -445,17 +445,17 @@
             </a>
 
             <a class="nav-link text-white d-flex align-items-center gap-2"
-               href="{% url 'tvs_gestion' last_year %}">
+               href="{% url 'tvs_gestion' %}">
                 <span class="sidebar-text">TVS</span>
             </a>
 
             <a class="nav-link text-white d-flex align-items-center gap-2"
-               href="{% url 'desdeb_gestion' last_year %}">
+               href="{% url 'desdeb_gestion' %}">
                 <span class="sidebar-text">DESDEB</span>
             </a>
 
             <a class="nav-link text-white d-flex align-items-center gap-2"
-               href="{% url 'dividendes_gestion' last_year %}">
+               href="{% url 'dividendes_gestion' %}">
                 <span class="sidebar-text">Dividendes</span>
             </a>
 
