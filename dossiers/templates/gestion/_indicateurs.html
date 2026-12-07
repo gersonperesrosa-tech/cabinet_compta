@@ -1,0 +1,28 @@
+{# Les 4 indicateurs d'une page de gestion par périodes (docs/theme.md § 5, Indicateurs). Variables : indicateurs (dossiers/gestion_periodes.py, indicateurs_periodes), libelle_clients, note_indicateur, aucun_indicateur. #}<div class="grid-4">
+    <div class="kpi">
+        <span class="kpi-label">{{ libelle_clients }}</span>
+        <span class="kpi-value num">{{ indicateurs.clients }}</span>
+        <span class="kpi-note">Hors clients archivés</span>
+    </div>
+    {% if indicateurs.periode %}
+    <div class="kpi">
+        <span class="kpi-label">Acceptées · {{ indicateurs.periode }}</span>
+        <span class="kpi-value num">{{ indicateurs.acceptees }}</span>
+        <span class="kpi-note">{{ note_indicateur }}</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-label">En attente client · {{ indicateurs.periode }}</span>
+        <span class="kpi-value num">{{ indicateurs.attente_client }}</span>
+        <span class="kpi-note">À envoyer + envoyé client</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-label">À faire · {{ indicateurs.periode }}</span>
+        <span class="kpi-value num">{{ indicateurs.a_faire }}</span>
+        <span class="kpi-note">{{ note_indicateur }}</span>
+    </div>
+    {% else %}
+    <div class="kpi"><span class="kpi-label">Acceptées</span><span class="kpi-value">—</span><span class="kpi-note">{{ aucun_indicateur }}</span></div>
+    <div class="kpi"><span class="kpi-label">En attente client</span><span class="kpi-value">—</span><span class="kpi-note">{{ aucun_indicateur }}</span></div>
+    <div class="kpi"><span class="kpi-label">À faire</span><span class="kpi-value">—</span><span class="kpi-note">{{ aucun_indicateur }}</span></div>
+    {% endif %}
+</div>

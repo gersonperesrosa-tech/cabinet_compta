@@ -1,0 +1,5 @@
+{# Légende des pastilles, en pied de tableau (docs/theme.md § 5, Pastilles). Variable : pastilles (dossiers/tva_statuts.py, PASTILLES). #}<div class="legend">
+            {% for code, classe, libelle in pastilles %}
+            <span class="legend-item"><span class="dot {{ classe }}"></span>{{ libelle }}</span>
+            {% endfor %}
+        </div>

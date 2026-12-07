@@ -128,6 +128,7 @@ urlpatterns = [
     path("fiscal/<int:annee_id>/modules/", views.fiscal_modules, name="fiscal_modules"),
     path("fiscal/<int:annee_id>/module/<int:module_id>/clients/", views.fiscal_clients_module, name="fiscal_clients_module"),
     path("fiscal/module/client/<int:cm_id>/supprimer/", views.fiscal_supprimer_client_module, name="fiscal_supprimer_client_module"),
+    path("fiscal/gestion/cellule/", views.fiscal_cellule, name="fiscal_cellule"),
 
     # ---- Fiscal : IS, CFE, CVAE ----
     path("fiscal/is/saisie/<int:client_module_id>/", views.is_saisie, name="is_saisie"),
@@ -146,9 +147,13 @@ urlpatterns = [
     path("dividendes/gestion/<int:annee_id>/", views.dividendes_gestion, name="dividendes_gestion"),
 
     # ---- URSSAF ----
-    path("urssaf/mensuel/<int:annee_id>/", views.urssaf_mensuel_gestion, name="urssaf_mensuel_gestion"),
+    # Année : ?annee=<id AnneeFiscale>. Saisie dans le tableau (fiscal_cellule).
+    path("urssaf/mensuel/", views.urssaf_mensuel_gestion, name="urssaf_mensuel_gestion"),
+    path("urssaf/trimestriel/", views.urssaf_trimestriel_gestion, name="urssaf_trimestriel_gestion"),
+    # Anciennes adresses (301) : gestion par id d'année, pages de saisie supprimées
+    path("urssaf/mensuel/<int:annee_id>/", views.urssaf_mensuel_ancienne_adresse, name="urssaf_mensuel_ancienne_adresse"),
     path("urssaf/mensuel/saisie/<int:cm_id>/", views.urssaf_mensuel_saisie, name="urssaf_mensuel_saisie"),
-    path("urssaf/trimestriel/<int:annee_id>/", views.urssaf_trimestriel_gestion, name="urssaf_trimestriel_gestion"),
+    path("urssaf/trimestriel/<int:annee_id>/", views.urssaf_trimestriel_ancienne_adresse, name="urssaf_trimestriel_ancienne_adresse"),
     path("urssaf/trimestriel/saisie/<int:cm_id>/", views.urssaf_trimestriel_saisie, name="urssaf_trimestriel_saisie"),
 
     # ---- DP ----

@@ -1,0 +1,92 @@
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Gestion fiscale par périodes (URSSAF mensuelle et trimestrielle) : docs/theme.md § 6 et § 7.
+  Construit par page_gestion_fiscale (dossiers/views/fiscal_gestion.py, GESTIONS_FISCALES).
+  Indicateurs, cellules, légende et palette : gabarits communs gestion/_*.html (comme la TVA).
+  Colonnes fixes : 44 + 64 + 260 px (--left = somme des précédentes).
+  Les cellules des clients non archivés sont modifiables (static/js/cellule.js,
+  point d'entrée fiscal_cellule). Le nom du client mène à la fiche client ;
+  client archivé : nom grisé, badge « Archivé », non cliquable, lecture seule.
+{% endcomment %}
+
+{% block titre_onglet %}{{ gestion.titre }} · Gestion Expertea{% endblock %}
+{% block surtitre %}{{ gestion.surtitre }}{% if annee %} · {{ annee.annee }}{% endif %}{% endblock %}
+{% block titre %}{{ gestion.titre }}{% endblock %}
+
+{% block actions %}
+{% if annee %}
+<form method="get">
+    <label class="sr-only" for="annee">Année</label>
+    <select class="select-inline" id="annee" name="annee" data-envoi-auto>
+        {% for a in annees %}
+        <option value="{{ a.id }}"{% if a.id == annee.id %} selected{% endif %}>{{ a.annee }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block contenu %}
+
+{% if not annee %}
+<div class="notice">Aucune année fiscale n'est créée. Créez-la dans Gestion annuelle, Modules fiscaux.</div>
+{% else %}
+
+{% include "gestion/_indicateurs.html" with libelle_clients=gestion.libelle_clients note_indicateur=gestion.note_indicateur aucun_indicateur=gestion.aucun_indicateur %}
+
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">Clients</h2>
+        <p class="cell-annonce" data-cell-annonce role="status" aria-live="polite"></p>
+        <div class="field field-filtre">
+            <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+            <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-fiscal">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="tableau-fiscal">
+            <thead>
+                <tr>
+                    <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="col-fixe num" style="--w: 64px; --left: 44px">N°</th>
+                    <th class="col-fixe col-fixe-fin" style="--w: 260px; --left: 108px">Client</th>
+                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}" title="{{ m.titre }}">{{ m.court }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in lignes %}
+                {% with client=ligne.client %}
+                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
+                    <td class="col-fixe center" style="--w: 44px; --left: 0px">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
+                    <td class="col-fixe num" style="--w: 64px; --left: 44px">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-fixe col-fixe-fin strong" style="--w: 260px; --left: 108px" title="{{ client.nom }}">
+                        {% if client.archive %}<span class="nom-badge"><span class="nom-badge-nom">{{ client.nom }}</span><span class="badge neutral">Archivé</span></span>{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
+                    </td>
+                    {% for c in ligne.cellules %}
+                    {% include "gestion/_cellule.html" with archive=client.archive ligne_id=ligne.cm.pk %}
+                    {% endfor %}
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr><td class="muted" colspan="{{ nb_colonnes }}">Aucun client inscrit {{ gestion.inscrits }} pour {{ annee.annee }}.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="tableau-fiscal" hidden>Aucun client ne correspond au filtre.</p>
+    </div>
+    <div class="card-foot">
+        {% include "gestion/_legende.html" %}
+    </div>
+</section>
+
+{% include "gestion/_palette.html" %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
+<script src="{% static 'js/cellule.js' %}"></script>
+{% endblock %}

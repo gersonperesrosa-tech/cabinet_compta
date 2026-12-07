@@ -109,9 +109,12 @@ from .tva_gestion import (
     tva_valider_ca3m,
     tva_valider_ca3t,
 )
+from .fiscal_gestion import fiscal_cellule
 from .urssaf import (
+    urssaf_mensuel_ancienne_adresse,
     urssaf_mensuel_gestion,
     urssaf_mensuel_saisie,
+    urssaf_trimestriel_ancienne_adresse,
     urssaf_trimestriel_gestion,
     urssaf_trimestriel_saisie,
 )
@@ -148,6 +151,7 @@ __all__ = [
     "edit_user_note",
     "fiche_client",
     "fiscal_annees",
+    "fiscal_cellule",
     "fiscal_clients_module",
     "fiscal_modules",
     "fiscal_supprimer_client_module",
@@ -193,8 +197,10 @@ __all__ = [
     "tva_valider_ca3t",
     "tvs_gestion",
     "tvs_saisie",
+    "urssaf_mensuel_ancienne_adresse",
     "urssaf_mensuel_gestion",
     "urssaf_mensuel_saisie",
+    "urssaf_trimestriel_ancienne_adresse",
     "urssaf_trimestriel_gestion",
     "urssaf_trimestriel_saisie",
     "user_notes",

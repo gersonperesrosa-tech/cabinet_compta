@@ -117,6 +117,7 @@ class ParametresLusParLeMiddlewareTests(TestCase):
         # Reste la seule page TVA attachée à un client, l'historique (client_id).
         # La saisie dans les tableaux (tva_cellule, JSON) fait sa propre
         # vérification : dossiers/test_tva_ca3m.py, dossiers/test_tva_ca3t_ca12.py.
+        # Même chose pour la fiscalité (fiscal_cellule) : dossiers/test_urssaf.py.
         tva_annee = TVAAnnee.objects.create(annee=2026)
         TVAClientAnnee.objects.create(
             client=archive, annee=tva_annee,

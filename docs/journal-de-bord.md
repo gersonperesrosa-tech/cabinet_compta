@@ -2,6 +2,26 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-07 · Refonte, phase 4.3a (URSSAF mensuelle et trimestrielle)
+
+**Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet.
+
+**Fait** (branche `refonte-phase-4-3a`)
+1. **Construction commune avec la TVA** : `dossiers/gestion_periodes.py` (périodes, période en cours, dernière période échue, cellules, indicateurs, colonnes modifiables, tri sans accents) et gabarits `gestion/_cellule.html` (déplacé de `tva/gestion/`), `_indicateurs.html`, `_legende.html`, `_palette.html`. `tva_gestion.py` et `tva/gestion/gestion.html` les utilisent.
+2. **TVA identique** : HTML de CA3M, CA3T, CA12 et Franchise et exonérés (jeton CSRF mis à part) identique octet pour octet avant/après ; captures PNG de CA3M, CA3T, CA12 (1366 px, menu déplié et replié) identiques. Tests TVA inchangés et passés.
+3. **Fiscalité** : `dossiers/views/fiscal_gestion.py` : `GESTIONS_FISCALES` (URSSAF Mensuel, URSSAF Trimestriel), `page_gestion_fiscale`, point d'entrée unique `fiscal_cellule` (`fiscal/gestion/cellule/`, réservé au cabinet par `acces.py`, client archivé refusé dans la vue). Gabarit `fiscal/gestion/periodes.html`.
+4. **Pages URSSAF** : `urssaf/mensuel/` et `urssaf/trimestriel/` (`?annee=<id AnneeFiscale>`, année en cours par défaut sinon la dernière). Indicateurs sur la dernière période échue ; statut du suivi comptable, N°, Client ; montant + pastille par période, sans initiales ; 7 pastilles dont « Rejeté » ; tri par nom sans accents ; filtre.
+5. **Anciennes adresses** (301) : `urssaf/…/<annee_id>/` → `?annee=` ; `urssaf/…/saisie/<cm_id>/` → page de l'année de l'inscription (404 si inconnue ou d'un autre module). Menu (`menu.py` et `base.html`) : liens sans année.
+6. **Supprimés** : vues de saisie URSSAF et leur code (ajout de clients mort, `clients_disponibles`), les 4 gabarits `urssaf/*.html`, `URSSAFMensuelle.get_mensuels()`, `URSSAFTrimestrielle.get_trimestres()`. `TVADeclaration.get_mensuels()` gardée (hub client).
+7. Tests : `dossiers/test_urssaf.py` (39 tests) ; `test_ouverture_sans_ecriture.py`, `test_actions_post.py`, `test_theme.py`, `test_middleware_archive.py` (commentaire) mis à jour. **417 tests, tous passés** ; `check` et `makemigrations --check` propres.
+8. **Essai réel dans Chrome sans interface** (1366 px, menu déplié et replié, base jetable, faux clients) : 32 vérifications, toutes bonnes, aucune erreur JavaScript. URSSAF mensuel (double-clic, Entrée, chiffre tapé, Tab, flèches dans la ligne et entre les lignes, Échap, centimes refusés et valeur rétablie, pastille à la souris et au clavier, rechargement) ; trimestriel (archivé en lecture seule, filtre sans accents, client archivé trouvé par le filtre, T4 saisi) ; CA3M et CA3T (saisie, initiales, pastille) ; lignes de 34 px, colonnes fixes 44/64/260 px, page sans débordement.
+
+**À savoir**
+- Pages URSSAF ouvertes au moment de la mise en production : l'ancien lien de saisie redirige vers la nouvelle page. Rien n'est perdu.
+- Repéré, non corrigé (noté dans `docs/refonte.md`) : ligne CA3T vide dans le hub client (défaut antérieur) ; tri par nom de la TVA qui range les noms accentués après Z.
+
+**Suite** : IS, CFE, CVAE, puis TVS, DES/DEB, Dividendes.
+
 ## 2026-12-04 · Refonte, phase 4.2c (Franchise et exonérés) : TVA terminée
 
 **Migration** : aucune. Aucun paquet.

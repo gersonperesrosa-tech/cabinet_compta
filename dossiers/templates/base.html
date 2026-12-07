@@ -347,14 +347,14 @@
                 <div class="collapse ps-4" id="menuURSSAF">
 
                     <a class="nav-link text-white d-flex align-items-center gap-2
-                        {% if request.resolver_match.url_name == 'urssaf_mensuel_gestion' or request.resolver_match.url_name == 'urssaf_mensuel_saisie' %}active{% endif %}"
-                        href="{% url 'urssaf_mensuel_gestion' annee_id %}">
+                        {% if request.resolver_match.url_name == 'urssaf_mensuel_gestion' %}active{% endif %}"
+                        href="{% url 'urssaf_mensuel_gestion' %}">
                         <span class="sidebar-text">URSSAF Mensuel</span>
                     </a>
 
                     <a class="nav-link text-white d-flex align-items-center gap-2
-                        {% if request.resolver_match.url_name == 'urssaf_trimestriel_gestion' or request.resolver_match.url_name == 'urssaf_trimestriel_saisie' %}active{% endif %}"
-                        href="{% url 'urssaf_trimestriel_gestion' annee_id %}">
+                        {% if request.resolver_match.url_name == 'urssaf_trimestriel_gestion' %}active{% endif %}"
+                        href="{% url 'urssaf_trimestriel_gestion' %}">
                         <span class="sidebar-text">URSSAF Trimestriel</span>
                     </a>
                 
@@ -418,12 +418,12 @@
             <div class="collapse ps-4" id="menuURSSAF">
 
                 <a class="nav-link text-white d-flex align-items-center gap-2"
-                    href="{% url 'urssaf_mensuel_gestion' last_year %}">
+                    href="{% url 'urssaf_mensuel_gestion' %}">
                     <span class="sidebar-text">URSSAF Mensuel</span>
                 </a>
 
                 <a class="nav-link text-white d-flex align-items-center gap-2"
-                    href="{% url 'urssaf_trimestriel_gestion' last_year %}">
+                    href="{% url 'urssaf_trimestriel_gestion' %}">
                     <span class="sidebar-text">URSSAF Trimestriel</span>
                 </a>
             

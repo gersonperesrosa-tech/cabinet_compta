@@ -248,15 +248,17 @@ class LayoutTests(TestCase):
                         self.assertTrue(acces.peut_ouvrir(user, nom))
 
     def test_liens_fiscaux_selon_l_annee(self):
-        # Sans année fiscale : le groupe URSSAF est vide, donc absent ; Fiscalité
-        # ne garde que le Dossier permanent.
+        # Sans année fiscale : Fiscalité ne garde que le Dossier permanent. Les
+        # liens URSSAF n'ont pas besoin de l'année (la page la choisit, comme la
+        # TVA) : le groupe reste affiché.
         html = self.rendre(self.staff, reverse("liste_clients"))
-        self.assertNotIn('data-label="URSSAF"', html)
+        self.assertIn('data-label="URSSAF"', html)
         self.assertNotIn('data-label="IS"', html)
         self.assertIn('data-label="Dossier permanent"', html)
         annee = AnneeFiscale.objects.create(annee=date.today().year)
         html = self.rendre(self.staff, reverse("is_gestion", args=[annee.pk]))
-        self.assertIn(f'href="{reverse("urssaf_mensuel_gestion", args=[annee.pk])}"', html)
+        self.assertIn(f'href="{reverse("is_gestion", args=[annee.pk])}"', html)
+        self.assertIn(f'href="{reverse("urssaf_mensuel_gestion")}"', html)
         self.assertEqual(self.liens_actifs(html), ["IS"])
         self.assertEqual(self.groupes_ouverts(html), ["Fiscalité"])
 
@@ -453,7 +455,9 @@ class GardeDuThemeTests(SimpleTestCase):
         for attendu in ("layout/app.html", "layout/menu_lateral.html",
                         "layout/barre_du_haut.html", "layout/messages.html",
                         "layout/retour.html", "administration/theme.html",
-                        "tva/gestion/gestion.html", "tva/gestion/_cellule.html",
+                        "tva/gestion/gestion.html", "fiscal/gestion/periodes.html",
+                        "gestion/_cellule.html", "gestion/_indicateurs.html",
+                        "gestion/_legende.html", "gestion/_palette.html",
                         "composants/statut_suivi.html"):
             self.assertIn(attendu, noms)
         # Les anciennes pages ne sont pas concernées tant qu'elles ne sont pas migrées.

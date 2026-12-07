@@ -101,6 +101,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-07 · Refonte phase 4.3a : URSSAF mensuelle et trimestrielle
+- Phase 4.3 : **simplifier, pas révolutionner** : mêmes informations, nouveau thème, saisie dans le tableau, pages de saisie supprimées.
+- **Pages de gestion par périodes = une construction commune** à la TVA et à la fiscalité : `dossiers/gestion_periodes.py` + gabarits `gestion/_cellule.html`, `_indicateurs.html`, `_legende.html`, `_palette.html`. Ne pas recopier ces morceaux dans une page.
+- **Fiscalité : un seul point d'entrée, `fiscal_cellule`.** Une ligne = un `ClientModuleFiscal` ; chaque module décrit une fois dans `GESTIONS_FISCALES` (`dossiers/views/fiscal_gestion.py`). Un module de plus = une entrée, pas une nouvelle vue.
+- Pages fiscales : année en `?annee=<id AnneeFiscale>` ; sans paramètre, l'année en cours, sinon la dernière. Liens du menu sans année (comme la TVA).
+- URSSAF : pas de Resp., pas d'initiales, pas d'échéance, pas de bouton de validation ; indicateurs sur la dernière période échue. Anciennes adresses en 301.
+- **Tri par nom sans accents** (`cle_alphabetique`) pour les nouvelles pages. La TVA garde son tri actuel tant que Gerson n'a pas décidé.
+
 ### 2026-12-04 · Refonte phase 4.2c : Franchise et exonérés, TVA terminée
 - **Une seule page** « Franchise et exonérés » (`tva_gestion_fr_exo`), purement informative. `tva/gestion/fr/` et `exo/` redirigent (301, `?annee=` gardé).
 - **Des pages purement informatives proches peuvent être regroupées sur une seule page.**

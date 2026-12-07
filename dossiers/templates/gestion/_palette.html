@@ -1,0 +1,5 @@
+{# Palette des pastilles, recopiée par cellule.js dans la cellule cliquée (docs/theme.md § 6). Variables : palette (id), pastilles. #}<div class="cell-palette" id="{{ palette }}" hidden>
+    {% for code, classe, libelle in pastilles %}
+    <button type="button" class="cell-palette-choix" data-valeur="{{ code }}" data-classe="{{ classe }}" title="{{ libelle }}" aria-label="{{ libelle }}"><span class="dot {{ classe }}"></span></button>
+    {% endfor %}
+</div>

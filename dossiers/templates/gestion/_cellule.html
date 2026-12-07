@@ -1,7 +1,12 @@
 {% comment %}
-  Une cellule d'une page de gestion TVA (gabarit tva/gestion/gestion.html).
-  c : la cellule (type « periode », « montant », « total » ou « texte ») ;
-  archive : client archivé (lecture seule) ; tca : l'inscription (data-ligne).
+  Une cellule d'une page de gestion par périodes (TVA : tva/gestion/gestion.html ;
+  fiscalité : fiscal/gestion/periodes.html). docs/theme.md § 6.
+  c : la cellule (type « periode », « montant », « total » ou « texte »),
+      préparée par dossiers/gestion_periodes.py (cellules_periodes) ;
+  archive : client archivé (lecture seule) ; ligne_id : l'inscription (data-ligne) ;
+  url_cellule : point d'entrée (tva_cellule, fiscal_cellule), donné par la vue ;
+  palette : id de la palette des pastilles (gestion/_palette.html).
+  Initiales : seulement si la déclaration en a (c.initiales n'est pas None).
   Largeur imposée (CA12) : classe col-largeur et variable --w.
 {% endcomment %}
 {% if c.type == "periode" %}
@@ -10,17 +15,17 @@
     <span class="cell-content">
         <span class="cell-montant num">{{ c.montant }}</span>
         <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></span>
-        <span class="cell-ini">{{ c.initiales }}</span>
+        {% if c.initiales is not None %}<span class="cell-ini">{{ c.initiales }}</span>{% endif %}
     </span>
 </td>
 {% else %}
-<td class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %} data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ tca.pk }}" data-colonne="{{ c.cle }}">
+<td class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %} data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
         <span class="cell-montant num" data-cell-montant data-valeur="{{ c.montant_brut }}" tabindex="0"
               title="Montant {{ c.de }} : double-clic ou Entrée pour modifier"><span data-cell-texte>{{ c.montant }}</span></span>
         <button type="button" class="dot cell-dot {{ c.classe }}" data-cell-statut data-valeur="{{ c.statut }}" data-classe="{{ c.classe }}"
-                data-palette="palette-tva" data-prefixe="Statut {{ c.de }}" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></button>
-        <span class="cell-ini" data-cell-initiales>{{ c.initiales }}</span>
+                data-palette="{{ palette }}" data-prefixe="Statut {{ c.de }}" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></button>
+        {% if c.initiales is not None %}<span class="cell-ini" data-cell-initiales>{{ c.initiales }}</span>{% endif %}
     </span>
 </td>
 {% endif %}
@@ -32,7 +37,7 @@
     </span>
 </td>
 {% else %}
-<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ tca.pk }}" data-colonne="{{ c.cle }}">
+<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}" data-cell-montant data-valeur="{{ c.montant_brut }}"
               data-cell-calcul="{{ c.calcul }}" data-titre-calcul="{{ c.titre_calcul }}" data-titre-saisie="{{ c.titre }}" tabindex="0"
@@ -46,7 +51,7 @@
 {% if archive %}
 <td class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
 {% else %}
-<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ tca.pk }}" data-colonne="{{ c.cle }}">
+<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-texte" data-cell-texte-zone data-valeur="{{ c.valeur }}" data-indication="{{ c.indication }}" tabindex="0"
           title="{{ c.valeur|default:c.indication }}"><span data-cell-texte>{{ c.valeur }}</span></span>
 </td>

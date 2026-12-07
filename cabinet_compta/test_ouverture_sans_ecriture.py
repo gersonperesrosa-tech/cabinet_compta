@@ -41,13 +41,14 @@ MODULES_FISCAUX = (
      {"responsable": "Zoe", "ref_mars": "REF-9"}, "REF-9"),
     ("Dividendes", DividendesDeclaration, "dividendes_saisie", "dividendes_gestion",
      {"nom": "Associe-X", "montant": "4321"}, "Associe-X"),
-    ("URSSAF Mensuel", URSSAFMensuelle, "urssaf_mensuel_saisie", "urssaf_mensuel_gestion",
-     {"urssaf_mars": "4321", **{f"statut_urssaf_{m}": "BLANC" for m in (
-         "janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout",
-         "septembre", "octobre", "novembre", "decembre")}}, "4 321"),
-    ("URSSAF Trimestriel", URSSAFTrimestrielle, "urssaf_trimestriel_saisie",
-     "urssaf_trimestriel_gestion",
-     {"urssaf_2tri": "4321", **{f"statut_urssaf_{t}tri": "BLANC" for t in "1234"}}, "4 321"),
+)
+# URSSAF : plus de page de saisie depuis la 4.3a ; la saisie se fait dans le
+# tableau (fiscal_cellule).
+# module, modèle, page de gestion, nombre de pastilles, cellule enregistrée, texte attendu
+MODULES_URSSAF = (
+    ("URSSAF Mensuel", URSSAFMensuelle, "urssaf_mensuel_gestion", 12, {"colonne": "mars"}, "4 321"),
+    ("URSSAF Trimestriel", URSSAFTrimestrielle, "urssaf_trimestriel_gestion", 4,
+     {"colonne": "t2"}, "4 321"),
 )
 # Gestion TVA : plus aucune page de détail (CA3M depuis la 4.2a, CA3T et CA12
 # depuis la 4.2b) ; la saisie se fait dans le tableau (tva_cellule).
@@ -68,7 +69,7 @@ class BaseOuverture(BaseAcces):
         cls.annee_prec = AnneeFiscale.objects.create(annee=2025)
         cls.tva_annee = TVAAnnee.objects.create(annee=2026)
         cls.cms = {}
-        for nom, *_ in MODULES_FISCAUX:
+        for nom, *_ in MODULES_FISCAUX + MODULES_URSSAF:
             module = ModuleFiscal.objects.create(nom=nom)
             cls.cms[nom] = ClientModuleFiscal.objects.create(
                 client=cls.fiche_a, module=module, annee=cls.annee)
@@ -162,6 +163,36 @@ class ModulesFiscauxTests(BaseOuverture):
 
                 self.client.post(url, {champ: "777"})
                 self.assertEqual(getattr(modele.objects.get(client_module=cm), champ), "777")
+
+
+class URSSAFTests(BaseOuverture):
+    def gestion(self, nom_url):
+        return f"{reverse(nom_url)}?annee={self.annee.pk}"
+
+    def test_client_sans_declaration_affiche_dans_la_gestion(self):
+        for nom, modele, gestion, pastilles, _, _ in MODULES_URSSAF:
+            with self.subTest(module=nom):
+                ligne = "".join(self.ligne_du_client(self.ouvrir(self.gestion(gestion))))
+                self.assertEqual(ligne.count('data-valeur="BLANC"'), pastilles)
+                self.assertFalse(modele.objects.exists())
+
+    def test_enregistrer_une_cellule_puis_ouvrir(self):
+        for nom, modele, gestion, _, cellule, attendu in MODULES_URSSAF:
+            with self.subTest(module=nom):
+                cm = self.cms[nom]
+                self.ouvrir(self.gestion(gestion))
+                self.assertFalse(modele.objects.exists())
+
+                reponse = self.client.post(
+                    reverse("fiscal_cellule"),
+                    data=json.dumps({"ligne": cm.pk, "champ": "montant", "valeur": "4321",
+                                     "avant": "", **cellule}),
+                    content_type="application/json")
+                self.assertEqual(reponse.status_code, 200)
+                self.assertEqual(modele.objects.get().client_module, cm)
+                ligne = "".join(self.ligne_du_client(self.ouvrir(self.gestion(gestion))))
+                self.assertIn(attendu, ligne)
+                self.assertEqual(modele.objects.count(), 1)
 
 
 class TVATests(BaseOuverture):

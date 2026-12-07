@@ -3,6 +3,7 @@
 {% comment %}
   Gestion TVA, gabarit commun aux régimes CA3M, CA3T et CA12 : docs/theme.md § 6 et § 7.
   Construit par _page_gestion (dossiers/views/tva_gestion.py, REGIMES_TVA).
+  Indicateurs, cellules, légende et palette : gabarits communs gestion/_*.html.
   Colonnes fixes : 44 + 56 + 64 + 230 + 90 px (--left = somme des précédentes).
   Les cellules des clients non archivés sont modifiables (static/js/cellule.js),
   responsable compris (cellule texte). Le nom du client mène à la fiche client.
@@ -38,34 +39,7 @@
 <div class="notice">Aucune année de TVA n'est créée. Créez-la dans Gestion annuelle, Modules TVA.</div>
 {% else %}
 
-<div class="grid-4">
-    <div class="kpi">
-        <span class="kpi-label">Clients {{ regime.code }}</span>
-        <span class="kpi-value num">{{ indicateurs.clients }}</span>
-        <span class="kpi-note">Hors clients archivés</span>
-    </div>
-    {% if indicateurs.periode %}
-    <div class="kpi">
-        <span class="kpi-label">Acceptées · {{ indicateurs.periode }}</span>
-        <span class="kpi-value num">{{ indicateurs.acceptees }}</span>
-        <span class="kpi-note">{{ regime.note_indicateur }}</span>
-    </div>
-    <div class="kpi">
-        <span class="kpi-label">En attente client · {{ indicateurs.periode }}</span>
-        <span class="kpi-value num">{{ indicateurs.attente_client }}</span>
-        <span class="kpi-note">À envoyer + envoyé client</span>
-    </div>
-    <div class="kpi">
-        <span class="kpi-label">À faire · {{ indicateurs.periode }}</span>
-        <span class="kpi-value num">{{ indicateurs.a_faire }}</span>
-        <span class="kpi-note">{{ regime.note_indicateur }}</span>
-    </div>
-    {% else %}
-    <div class="kpi"><span class="kpi-label">Acceptées</span><span class="kpi-value">—</span><span class="kpi-note">{{ regime.aucun_indicateur }}</span></div>
-    <div class="kpi"><span class="kpi-label">En attente client</span><span class="kpi-value">—</span><span class="kpi-note">{{ regime.aucun_indicateur }}</span></div>
-    <div class="kpi"><span class="kpi-label">À faire</span><span class="kpi-value">—</span><span class="kpi-note">{{ regime.aucun_indicateur }}</span></div>
-    {% endif %}
-</div>
+{% include "gestion/_indicateurs.html" with libelle_clients="Clients "|add:regime.code note_indicateur=regime.note_indicateur aucun_indicateur=regime.aucun_indicateur %}
 
 <section class="card">
     <div class="card-head">
@@ -110,7 +84,7 @@
                         {% if client.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ client.jour_echeance_tva|default_if_none:"" }}{% endif %}
                     </td>
                     {% for c in ligne.cellules %}
-                    {% include "tva/gestion/_cellule.html" with archive=client.archive tca=ligne.tca %}
+                    {% include "gestion/_cellule.html" with archive=client.archive ligne_id=ligne.tca.pk %}
                     {% endfor %}
                 </tr>
                 {% endwith %}
@@ -122,20 +96,12 @@
         <p class="table-empty" data-filtre-vide="tableau-{{ regime.code|lower }}" hidden>Aucun client ne correspond au filtre.</p>
     </div>
     <div class="card-foot">
-        <div class="legend">
-            {% for code, classe, libelle in pastilles %}
-            <span class="legend-item"><span class="dot {{ classe }}"></span>{{ libelle }}</span>
-            {% endfor %}
-        </div>
+        {% include "gestion/_legende.html" %}
     </div>
 </section>
 
 {# Palette des pastilles, recopiée par cellule.js dans la cellule cliquée #}
-<div class="cell-palette" id="palette-tva" hidden>
-    {% for code, classe, libelle in pastilles %}
-    <button type="button" class="cell-palette-choix" data-valeur="{{ code }}" data-classe="{{ classe }}" title="{{ libelle }}" aria-label="{{ libelle }}"><span class="dot {{ classe }}"></span></button>
-    {% endfor %}
-</div>
+{% include "gestion/_palette.html" %}
 
 {% endif %}
 {% endblock %}

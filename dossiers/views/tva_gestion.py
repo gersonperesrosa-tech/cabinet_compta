@@ -6,7 +6,6 @@ _page_gestion et affichée par un seul gabarit (tva/gestion/gestion.html).
 Saisie : un seul point d'entrée, tva_cellule (docs/theme.md § 6 et § 7).
 """
 
-from collections import namedtuple
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Callable, Optional
@@ -15,15 +14,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
-from django.utils.text import capfirst
 from django.views.decorators.http import require_POST
 
 from dossiers import tva_statuts
 from dossiers.cellule import (
     CelluleRefusee,
     Montant,
-    Statut,
     Texte,
     description_declaree,
     enregistrer,
@@ -36,6 +34,21 @@ from dossiers.cellule import (
     verifier_cabinet,
     verifier_client_modifiable,
 )
+from dossiers.gestion_periodes import (  # noqa: F401 (dernier_*_echu : importés par les tests)
+    Periode,
+    cellules_modifiables,
+    cellules_periodes,
+    colonnes_periodes,
+    dernier_mois_echu,
+    dernier_trimestre_echu,
+    index_mois_echu,
+    index_mois_en_cours,
+    index_trimestre_echu,
+    index_trimestre_en_cours,
+    indicateurs_periodes,
+    periodes_mensuelles,
+    periodes_trimestrielles,
+)
 from dossiers.statut_suivi import statuts_suivi_comptable
 
 from ..models import SuiviComptable, TVAAnnee, TVAClientAnnee, TVADeclaration
@@ -45,29 +58,10 @@ from ..models import SuiviComptable, TVAAnnee, TVAClientAnnee, TVADeclaration
 # PÉRIODES ET RÈGLES D'INDICATEUR
 # -------------------------
 
-# Une période d'une déclaration (un mois, un trimestre, un acompte) :
-#   cle        : nom de la colonne pour la cellule modifiable ;
-#   court      : en-tête de colonne ;   titre : en-tête au survol ;
-#   nom        : libellé de l'audit (« TVA CA3T 2026, T2, montant : … ») ;
-#   de         : complément des libellés « Statut de janvier », « Montant du T2 » ;
-#   etiquette  : nom dans les indicateurs (« Acceptées · Novembre ») ;
-#   montant, statut, initiales : champs de TVADeclaration.
-Periode = namedtuple("Periode", "cle court titre nom de etiquette montant statut initiales")
+# Périodes (dossiers/gestion_periodes.py) : mois, trimestres, acomptes CA12.
+PERIODES_CA3M = periodes_mensuelles("tva_{}", "statut_{}", "user_{}")
 
-PERIODES_CA3M = [
-    Periode(cle, court, capfirst(nom), nom, f"de {nom}", capfirst(nom),
-            f"tva_{cle}", f"statut_{cle}", f"user_{cle}")
-    for cle, court, nom in tva_statuts.MOIS
-]
-
-PERIODES_CA3T = [
-    Periode(f"t{n}", f"T{n}", titre, f"T{n}", f"du T{n}", f"T{n}",
-            f"ca3t_t{n}", f"statut_t{n}", f"user_t{n}")
-    for n, titre in enumerate((
-        "1er trimestre (janvier à mars)", "2e trimestre (avril à juin)",
-        "3e trimestre (juillet à septembre)", "4e trimestre (octobre à décembre)",
-    ), start=1)
-]
+PERIODES_CA3T = periodes_trimestrielles("ca3t_t{}", "statut_t{}", "user_t{}")
 
 PERIODES_CA12 = [
     Periode("acompte_1", "Acompte 1", "Acompte de juillet", "acompte 1", "de l'acompte 1",
@@ -77,32 +71,6 @@ PERIODES_CA12 = [
     Periode("solde", "Solde en N+1", "Solde de l'année, déclaré en mai de l'année suivante",
             "solde", "du solde", "Solde", "tva_solde", "statut_solde", "user_solde"),
 ]
-
-
-def dernier_mois_echu(annee, aujourd_hui):
-    """Numéro (1 à 12) du dernier mois échu de l'année, ou None.
-
-    Année passée : décembre. Année en cours : le mois précédent (aucun en
-    janvier). Année future : aucun.
-    """
-    if annee < aujourd_hui.year:
-        return 12
-    if annee == aujourd_hui.year and aujourd_hui.month > 1:
-        return aujourd_hui.month - 1
-    return None
-
-
-def dernier_trimestre_echu(annee, aujourd_hui):
-    """Numéro (1 à 4) du dernier trimestre échu (son dernier mois est terminé), ou None.
-
-    Année passée : T4. Année en cours : ex. le 04/12/2026, T3 ; aucun de
-    janvier à mars. Année future : aucun.
-    """
-    if annee < aujourd_hui.year:
-        return 4
-    if annee == aujourd_hui.year:
-        return (aujourd_hui.month - 1) // 3 or None
-    return None
 
 
 def prochaine_echeance_ca12(annee, aujourd_hui):
@@ -118,16 +86,6 @@ def prochaine_echeance_ca12(annee, aujourd_hui):
     if annee == aujourd_hui.year:
         return "acompte_1" if aujourd_hui.month <= 7 else "acompte_2"
     return "solde"
-
-
-def _index_mois_echu(annee, aujourd_hui):
-    mois = dernier_mois_echu(annee, aujourd_hui)
-    return mois - 1 if mois else None
-
-
-def _index_trimestre_echu(annee, aujourd_hui):
-    trimestre = dernier_trimestre_echu(annee, aujourd_hui)
-    return trimestre - 1 if trimestre else None
 
 
 def _index_echeance_ca12(annee, aujourd_hui):
@@ -236,16 +194,16 @@ REGIMES_TVA = {
         code="CA3M", titre="TVA mensuelle (CA3M)", inscrits="à la TVA mensuelle",
         periodes=PERIODES_CA3M, url_gestion="tva_gestion_ca3m", url_valider="tva_valider_ca3m",
         titre_valider="Tous les mois « Télétransmis » passent à « Accepté »",
-        periode_courante=lambda annee, jour: jour.month - 1 if annee == jour.year else None,
-        periode_indicateur=_index_mois_echu,
+        periode_courante=index_mois_en_cours,
+        periode_indicateur=index_mois_echu,
         note_indicateur="Dernier mois échu", aucun_indicateur="Aucun mois échu",
     ),
     "CA3T": RegimeTVA(
         code="CA3T", titre="TVA trimestrielle (CA3T)", inscrits="à la TVA trimestrielle",
         periodes=PERIODES_CA3T, url_gestion="tva_gestion_ca3t", url_valider="tva_valider_ca3t",
         titre_valider="Tous les trimestres « Télétransmis » passent à « Accepté »",
-        periode_courante=lambda annee, jour: (jour.month - 1) // 3 if annee == jour.year else None,
-        periode_indicateur=_index_trimestre_echu,
+        periode_courante=index_trimestre_en_cours,
+        periode_indicateur=index_trimestre_echu,
         note_indicateur="Dernier trimestre échu", aucun_indicateur="Aucun trimestre échu",
     ),
     "CA12": RegimeTVA(
@@ -265,31 +223,6 @@ REGIMES_TVA = {
 # -------------------------
 # GESTION TVA : CONSTRUCTION COMMUNE DES PAGES CA3M, CA3T, CA12
 # -------------------------
-
-def _cellules_periodes(periodes, decl, courante):
-    """Une cellule par période : montant, pastille, initiales."""
-    cellules = []
-    for index, p in enumerate(periodes):
-        montant = getattr(decl, p.montant) if decl else None
-        statut = tva_statuts.normaliser(getattr(decl, p.statut) if decl else None)
-        cellules.append({
-            "type": "periode",
-            "cle": p.cle,
-            "de": p.de,
-            "montant": format_montant(montant),
-            "montant_brut": montant_brut(montant),
-            "statut": statut,
-            "classe": tva_statuts.classe(statut),
-            "libelle": tva_statuts.libelle(statut),
-            "initiales": (getattr(decl, p.initiales) or "") if decl else "",
-            "courant": index == courante,
-        })
-    return cellules
-
-
-def _statut_periode(decl, periode):
-    return tva_statuts.normaliser(getattr(decl, periode.statut) if decl else None)
-
 
 def _page_gestion(request, regime):
     """Page de gestion d'un régime (docs/theme.md § 6 et § 7).
@@ -323,7 +256,7 @@ def _page_gestion(request, regime):
         for tca in tcas:
             client = tca.client
             decl = declarations.get(tca.pk)
-            cellules = _cellules_periodes(regime.periodes, decl, courante)
+            cellules = cellules_periodes(regime.periodes, decl, courante)
             if regime.completer_cellules:
                 cellules = regime.completer_cellules(cellules, decl, tca, preparation, annee)
             lignes.append({
@@ -345,22 +278,9 @@ def _page_gestion(request, regime):
         ))
 
     # Indicateurs : clients archivés exclus.
-    actives = [l for l in lignes if not l["client"].archive]
-    indicateurs = {"clients": len(actives)}
-    if indicateur is not None:
-        periode = regime.periodes[indicateur]
-        statuts_periode = [_statut_periode(l["declaration"], periode) for l in actives]
-        indicateurs.update({
-            "periode": periode.etiquette,
-            "acceptees": sum(s in tva_statuts.ACCEPTE for s in statuts_periode),
-            "attente_client": sum(s in tva_statuts.ATTENTE_CLIENT for s in statuts_periode),
-            "a_faire": sum(s == tva_statuts.A_FAIRE for s in statuts_periode),
-        })
+    indicateurs = indicateurs_periodes(lignes, regime.periodes, indicateur)
 
-    colonnes = [
-        {"court": p.court, "titre": p.titre, "classe": "num", "largeur": None, "courant": i == courante}
-        for i, p in enumerate(regime.periodes)
-    ]
+    colonnes = colonnes_periodes(regime.periodes, courante)
     if regime.completer_colonnes:
         colonnes = regime.completer_colonnes(colonnes)
 
@@ -373,6 +293,8 @@ def _page_gestion(request, regime):
         "nb_colonnes": 5 + len(colonnes),
         "indicateurs": indicateurs,
         "pastilles": tva_statuts.PASTILLES,
+        "url_cellule": reverse("tva_cellule"),
+        "palette": "palette-tva",
     })
 
 
@@ -416,19 +338,8 @@ COMMENTAIRE_CA12 = Texte(
 )
 
 
-def _statut_tva(champ, initiales):
-    return Statut(champ, codes=tva_statuts.CODES, normaliser=tva_statuts.normaliser,
-                  classe=tva_statuts.classe, libelle=tva_statuts.libelle, initiales=initiales)
-
-
 def _colonnes_cellules(regime):
-    colonnes = {
-        p.cle: (p.nom, {
-            "montant": Montant(p.montant, initiales=p.initiales),
-            "statut": _statut_tva(p.statut, initiales=p.initiales),
-        })
-        for p in regime.periodes
-    }
+    colonnes = cellules_modifiables(regime.periodes)
     colonnes["responsable"] = ("responsable", {"texte": RESPONSABLE})
     return colonnes
 

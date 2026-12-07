@@ -1,0 +1,208 @@
+"""Pages de gestion par périodes : ce qui est commun à la TVA et à la fiscalité.
+
+Une déclaration se découpe en périodes (mois, trimestres, acomptes), chacune
+avec un montant, une pastille et, s'il y a lieu, les initiales de la dernière
+saisie. Ce module décrit les périodes, choisit la période mise en avant et
+celle des indicateurs, prépare les cellules et compte les indicateurs.
+
+Utilisé par dossiers/views/tva_gestion.py (CA3M, CA3T, CA12) et
+dossiers/views/fiscal_gestion.py (URSSAF). Affichage : gestion/_cellule.html,
+gestion/_indicateurs.html, gestion/_legende.html, gestion/_palette.html
+(docs/theme.md § 6 et § 7).
+"""
+
+import unicodedata
+from collections import namedtuple
+
+from django.utils.text import capfirst
+
+from dossiers import tva_statuts
+from dossiers.cellule import Montant, Statut, format_montant, montant_brut
+
+
+# -------------------------
+# PÉRIODES
+# -------------------------
+
+# Une période d'une déclaration (un mois, un trimestre, un acompte) :
+#   cle        : nom de la colonne pour la cellule modifiable ;
+#   court      : en-tête de colonne ;   titre : en-tête au survol ;
+#   nom        : libellé de l'audit (« TVA CA3T 2026, T2, montant : … ») ;
+#   de         : complément des libellés « Statut de janvier », « Montant du T2 » ;
+#   etiquette  : nom dans les indicateurs (« Acceptées · Novembre ») ;
+#   montant, statut : champs de la déclaration ;
+#   initiales  : champ des initiales de la dernière saisie, ou None s'il n'y en a pas.
+Periode = namedtuple("Periode", "cle court titre nom de etiquette montant statut initiales")
+
+TITRES_TRIMESTRES = (
+    "1er trimestre (janvier à mars)", "2e trimestre (avril à juin)",
+    "3e trimestre (juillet à septembre)", "4e trimestre (octobre à décembre)",
+)
+
+
+def periodes_mensuelles(montant, statut, initiales=None):
+    """Les 12 mois. Champs donnés en modèles, « {} » = suffixe du mois
+    (ex. "tva_{}" → tva_janvier)."""
+    return [
+        Periode(cle, court, capfirst(nom), nom, f"de {nom}", capfirst(nom),
+                montant.format(cle), statut.format(cle),
+                initiales.format(cle) if initiales else None)
+        for cle, court, nom in tva_statuts.MOIS
+    ]
+
+
+def periodes_trimestrielles(montant, statut, initiales=None):
+    """T1 à T4. Champs donnés en modèles, « {} » = numéro du trimestre
+    (ex. "ca3t_t{}" → ca3t_t1, "urssaf_{}tri" → urssaf_1tri)."""
+    return [
+        Periode(f"t{n}", f"T{n}", titre, f"T{n}", f"du T{n}", f"T{n}",
+                montant.format(n), statut.format(n),
+                initiales.format(n) if initiales else None)
+        for n, titre in enumerate(TITRES_TRIMESTRES, start=1)
+    ]
+
+
+# -------------------------
+# PÉRIODE MISE EN AVANT ET RÈGLES D'INDICATEUR
+# -------------------------
+
+def dernier_mois_echu(annee, aujourd_hui):
+    """Numéro (1 à 12) du dernier mois échu de l'année, ou None.
+
+    Année passée : décembre. Année en cours : le mois précédent (aucun en
+    janvier). Année future : aucun.
+    """
+    if annee < aujourd_hui.year:
+        return 12
+    if annee == aujourd_hui.year and aujourd_hui.month > 1:
+        return aujourd_hui.month - 1
+    return None
+
+
+def dernier_trimestre_echu(annee, aujourd_hui):
+    """Numéro (1 à 4) du dernier trimestre échu (son dernier mois est terminé), ou None.
+
+    Année passée : T4. Année en cours : ex. le 04/12/2026, T3 ; aucun de
+    janvier à mars. Année future : aucun.
+    """
+    if annee < aujourd_hui.year:
+        return 4
+    if annee == aujourd_hui.year:
+        return (aujourd_hui.month - 1) // 3 or None
+    return None
+
+
+# Index (à partir de 0) dans la liste des périodes, ou None.
+
+def index_mois_echu(annee, aujourd_hui):
+    mois = dernier_mois_echu(annee, aujourd_hui)
+    return mois - 1 if mois else None
+
+
+def index_trimestre_echu(annee, aujourd_hui):
+    trimestre = dernier_trimestre_echu(annee, aujourd_hui)
+    return trimestre - 1 if trimestre else None
+
+
+def index_mois_en_cours(annee, aujourd_hui):
+    """Mois en cours, seulement pour l'année en cours."""
+    return aujourd_hui.month - 1 if annee == aujourd_hui.year else None
+
+
+def index_trimestre_en_cours(annee, aujourd_hui):
+    """Trimestre en cours, seulement pour l'année en cours."""
+    return (aujourd_hui.month - 1) // 3 if annee == aujourd_hui.year else None
+
+
+# -------------------------
+# CELLULES ET INDICATEURS
+# -------------------------
+
+def cle_alphabetique(nom):
+    """Clé de tri alphabétique d'un nom : sans majuscules ni accents
+    (« Ébénisterie » se range avec les E, pas après Z)."""
+    decompose = unicodedata.normalize("NFKD", nom or "")
+    return "".join(c for c in decompose if not unicodedata.combining(c)).casefold()
+
+
+def cellules_periodes(periodes, decl, courante):
+    """Une cellule par période : montant, pastille et, s'il y a lieu, initiales.
+
+    decl : la déclaration, ou None si elle n'existe pas encore (rien n'est
+    créé à l'affichage). courante : index de la période mise en avant, ou None.
+    """
+    cellules = []
+    for index, p in enumerate(periodes):
+        montant = getattr(decl, p.montant) if decl else None
+        statut = tva_statuts.normaliser(getattr(decl, p.statut) if decl else None)
+        if p.initiales is None:
+            initiales = None  # pas d'initiales pour cette déclaration
+        else:
+            initiales = (getattr(decl, p.initiales) or "") if decl else ""
+        cellules.append({
+            "type": "periode",
+            "cle": p.cle,
+            "de": p.de,
+            "montant": format_montant(montant),
+            "montant_brut": montant_brut(montant),
+            "statut": statut,
+            "classe": tva_statuts.classe(statut),
+            "libelle": tva_statuts.libelle(statut),
+            "initiales": initiales,
+            "courant": index == courante,
+        })
+    return cellules
+
+
+def statut_periode(decl, periode):
+    return tva_statuts.normaliser(getattr(decl, periode.statut) if decl else None)
+
+
+def indicateurs_periodes(lignes, periodes, index):
+    """Les 4 indicateurs : clients, puis acceptées, attente client et à faire
+    pour la période d'index donné (aucune si None).
+
+    lignes : [{"client", "declaration", …}] ; clients archivés exclus.
+    """
+    actives = [l for l in lignes if not l["client"].archive]
+    indicateurs = {"clients": len(actives)}
+    if index is not None:
+        periode = periodes[index]
+        statuts = [statut_periode(l["declaration"], periode) for l in actives]
+        indicateurs.update({
+            "periode": periode.etiquette,
+            "acceptees": sum(s in tva_statuts.ACCEPTE for s in statuts),
+            "attente_client": sum(s in tva_statuts.ATTENTE_CLIENT for s in statuts),
+            "a_faire": sum(s == tva_statuts.A_FAIRE for s in statuts),
+        })
+    return indicateurs
+
+
+def colonnes_periodes(periodes, courante):
+    """En-têtes des colonnes de périodes."""
+    return [
+        {"court": p.court, "titre": p.titre, "classe": "num", "largeur": None, "courant": i == courante}
+        for i, p in enumerate(periodes)
+    ]
+
+
+# -------------------------
+# CELLULE MODIFIABLE : DESCRIPTIONS DES COLONNES DE PÉRIODES
+# -------------------------
+
+def statut_pastille(champ, initiales=None):
+    """Pastille d'une période : les 7 statuts de dossiers/tva_statuts.py."""
+    return Statut(champ, codes=tva_statuts.CODES, normaliser=tva_statuts.normaliser,
+                  classe=tva_statuts.classe, libelle=tva_statuts.libelle, initiales=initiales)
+
+
+def cellules_modifiables(periodes):
+    """{colonne: (libellé pour l'audit, {champ: description})} des périodes :
+    montant en euros entiers et pastille (dossiers/cellule.py)."""
+    return {
+        p.cle: (p.nom, {
+            "montant": Montant(p.montant, initiales=p.initiales),
+            "statut": statut_pastille(p.statut, initiales=p.initiales),
+        })
+        for p in periodes
+    }

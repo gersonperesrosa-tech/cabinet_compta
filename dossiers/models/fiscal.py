@@ -91,23 +91,6 @@ class URSSAFMensuelle(models.Model):
     urssaf_decembre = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_urssaf_decembre = models.CharField(max_length=20, choices=URSSAF_STATUTS, default="BLANC")
 
-    def get_mensuels(self):
-        champs = [
-            ("urssaf_janvier", "statut_urssaf_janvier"),
-            ("urssaf_fevrier", "statut_urssaf_fevrier"),
-            ("urssaf_mars", "statut_urssaf_mars"),
-            ("urssaf_avril", "statut_urssaf_avril"),
-            ("urssaf_mai", "statut_urssaf_mai"),
-            ("urssaf_juin", "statut_urssaf_juin"),
-            ("urssaf_juillet", "statut_urssaf_juillet"),
-            ("urssaf_aout", "statut_urssaf_aout"),
-            ("urssaf_septembre", "statut_urssaf_septembre"),
-            ("urssaf_octobre", "statut_urssaf_octobre"),
-            ("urssaf_novembre", "statut_urssaf_novembre"),
-            ("urssaf_decembre", "statut_urssaf_decembre"),
-        ]
-        return [(getattr(self, m), getattr(self, s)) for m, s in champs]
-
 # -------------------------------------------------------
 # MODULE URSSAF TRIMESTRIELLE
 # -------------------------------------------------------
@@ -141,14 +124,6 @@ class URSSAFTrimestrielle(models.Model):
 
     urssaf_4tri = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     statut_urssaf_4tri = models.CharField(max_length=20, choices=URSSAF_STATUTS, default="BLANC")
-
-    def get_trimestres(self):
-        return [
-            (self.urssaf_1tri, self.statut_urssaf_1tri),
-            (self.urssaf_2tri, self.statut_urssaf_2tri),
-            (self.urssaf_3tri, self.statut_urssaf_3tri),
-            (self.urssaf_4tri, self.statut_urssaf_4tri),
-        ]
 
 
 # -------------------------------------------------------

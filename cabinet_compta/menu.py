@@ -83,10 +83,9 @@ MENU_CABINET = (
             Lien("Dossier permanent", "dp_gestion", ("dp_saisie",)),
         )),
         Groupe("URSSAF", "bouclier", (
-            Lien("Mensuel", "urssaf_mensuel_gestion", ("urssaf_mensuel_saisie",),
-                 parametre=ANNEE_FISCALE),
-            Lien("Trimestriel", "urssaf_trimestriel_gestion", ("urssaf_trimestriel_saisie",),
-                 parametre=ANNEE_FISCALE),
+            # Année choisie par la page (?annee=), comme la TVA.
+            Lien("Mensuel", "urssaf_mensuel_gestion"),
+            Lien("Trimestriel", "urssaf_trimestriel_gestion"),
         )),
     )),
     Section("Social", (

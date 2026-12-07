@@ -123,6 +123,7 @@ class BaseActions(BaseAcces):
             (cls.staff, reverse("notification_paie_lu", args=[cls.notif.pk])),
             # Cellule modifiable (JSON envoyé par static/js/cellule.js)
             (cls.staff, reverse("tva_cellule")),
+            (cls.staff, reverse("fiscal_cellule")),
         ]
         cls.actions = {(u, a) for u, a, _, _ in cls.boutons} | set(cls.autres)
 
