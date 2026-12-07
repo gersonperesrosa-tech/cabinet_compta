@@ -101,6 +101,15 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-07 · Refonte phase 4.3c : TVS, DES/DEB, Dividendes (phase 4.3 terminée)
+- **Pas d'indicateurs** sur ces 3 pages : `periode_indicateur=None` dans `GESTIONS_FISCALES`.
+- **Cellule Date** (`Date`, `dossiers/cellule.py`) : jj/mm/aaaa, j/m/aaaa, jj/mm/aa → 20aa, vide permis. À réutiliser pour toute date saisie dans un tableau.
+- **Détail sous la ligne** = composant commun `.ligne-detail` + `data-deplier` (`filtres.js`), jamais de modale. Ses cellules passent par le point d'entrée de la page avec `sous_ligne` ; une ligne de détail n'est **jamais recréée** par une saisie (`creer=False`) : elle se crée et se supprime par ses boutons (POST, confirmation `data-confirmer`, audit).
+- **Total TVS saisi à la main** (décision de Gerson), pas calculé. N‑1 de la TVS = total TVS de N‑1, sans seuil.
+- Dividendes : montant 0 = vide ; colonne Commentaire gardée (`commentaires`, 500 caractères).
+- Champs plus affichés, à supprimer en phase 5 : `soumis_tvs_n`, `TVSVehicule.statut_tvs`, `statut_dividendes`.
+- Plus aucun lien du menu ne porte l'année fiscale : les pages fiscales choisissent leur année (`?annee=`).
+
 ### 2026-12-07 · Refonte phase 4.3b : IS, CFE, CVAE
 - **Montants enregistrés en texte = `MontantTexte`** (`dossiers/cellule.py`) : jamais de conversion ni de migration. Nombre ou calcul « + / − » = compté (euros entiers, 0,50 vers le haut) ; autre texte = affiché tel quel en gris italique, non compté. À réutiliser pour la TVS.
 - **Total calculé, jamais enregistré** (`total_declaration`, aussi pour le hub client). `total_is`, `total_cfe`, `total_cvae` ne sont plus ni lus ni écrits : suppression en phase 5.

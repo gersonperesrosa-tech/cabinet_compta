@@ -1,5 +1,5 @@
 {% extends "layout/app.html" %}
-{% load theme %}
+{% load static theme %}
 
 {% block titre_onglet %}Thème · Gestion Expertea{% endblock %}
 
@@ -422,7 +422,35 @@
             </tbody>
         </table>
     </div>
-    <div class="card-foot">En service sur les pages TVA CA3M, CA3T et CA12, URSSAF, IS, CFE et CVAE : montants, pastilles, responsable, TVA N-1, commentaires, montants enregistrés en texte, marque de seuil. Comportement : static/js/cellule.js et filtres.js, docs/theme.md § 5 et § 6.</div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th class="col-largeur" style="--w: 140px">Date</th><th class="col-largeur" style="--w: 150px">Date + pastille</th><th class="col-souple" style="--w: 240px">Résumé + détail (colonne souple)</th><th>Bouton icône</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 140px"><span class="cell-content"><span class="cell-texte" title="15/03/2026">15/03/2026</span></span></td>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 150px"><span class="cell-content"><span class="cell-texte" title="15/07/2026">15/07/2026</span><span class="dot accepte" role="img" title="Accepté" aria-label="Accepté"></span></span></td>
+                    <td class="col-souple" style="--w: 240px"><span class="cell-resume"><span class="cell-resume-texte" title="2 véhicules : AB-123-CD, EF-456-GH">2 véhicules · AB-123-CD, EF-456-GH</span><button type="button" class="btn-deplier" data-deplier="planche-detail" aria-controls="planche-detail" aria-expanded="false">Détail{% icone "chevron" "icon-deplier" %}</button></span></td>
+                    <td><button type="button" class="btn-icone is-danger" title="Supprimer" aria-label="Supprimer">{% icone "croix" %}</button></td>
+                </tr>
+                <tr class="ligne-detail" id="planche-detail" hidden>
+                    <td colspan="4"><div class="detail-contenu">
+                        <table class="table table-detail">
+                            <thead><tr><th>Marque</th><th>Immatriculation</th><th>Date d'achat</th></tr></thead>
+                            <tbody><tr><td>Peugeot</td><td>AB-123-CD</td><td>12/04/2023</td></tr></tbody>
+                        </table>
+                        <div class="detail-actions"><button type="button" class="btn btn-secondary btn-sm">{% icone "plus" %}Ajouter un véhicule</button></div>
+                    </div></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">En service sur les pages TVA CA3M, CA3T et CA12, URSSAF, IS, CFE, CVAE, TVS, DES/DEB et Dividendes : montants, pastilles, responsable, TVA N-1, commentaires, montants enregistrés en texte, marque de seuil, dates, détail dépliable. Comportement : static/js/cellule.js et filtres.js, docs/theme.md § 5 et § 6.</div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
 {% endblock %}

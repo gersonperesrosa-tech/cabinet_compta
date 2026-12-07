@@ -2,6 +2,25 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-07 · Refonte, phase 4.3c (TVS, DES/DEB, Dividendes)
+
+**Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée modifiée. Les codes de `DIVIDEND_STATUTS` contiennent déjà ROUGE et NA.
+
+**Fait** (branche `refonte-phase-4-3c`)
+1. **TVS, DES/DEB, Dividendes dans `GESTIONS_FISCALES`** : même gabarit que l'IS, sans indicateurs (`periode_indicateur=None`), saisie par `fiscal_cellule`. Nouvelles sortes de `ColonneEnPlus` : `montant`, `montant_texte`, `montant_statut`, `date`, `date_statut`, `vehicules` ; périodes en texte + pastille (`texte_periodes`, DES/DEB) ; N‑1 calculé sur un total saisi (`total_champ`, TVS) ; seuil désactivable (`seuil=False`).
+2. **Cellule Date** (`Date`, `analyser_date` dans `dossiers/cellule.py` ; `data-saisie="date"` dans `cellule.js`) : jj/mm/aaaa, j/m/aaaa, jj/mm/aa → 20aa ; vide permis ; date invalide refusée.
+3. **TVS** : TVS N‑1 (saisi, sinon Total TVS de N‑1 en gris), Véhicules (résumé + « Détail »), Formulaire, Total TVS (saisi + pastille `statut_tvs`, `.col-total`). Détail déplié : un véhicule par ligne, 8 cellules modifiables (`sous_ligne`, `creer=False` : jamais recréé), résumé mis à jour aussitôt ; « Ajouter un véhicule » (crée la déclaration au besoin) et croix de suppression avec confirmation (`tvs_vehicule_ajouter`, `tvs_vehicule_supprimer`, POST, audit avec les données du véhicule supprimé) ; archivé en lecture seule. Plus de suppression/recréation de tous les véhicules.
+4. **DES/DEB** : Responsable et Retour client (texte libre 255), Janvier à Décembre (référence + pastille), mois en cours mis en avant.
+5. **Dividendes** : Nom, Montant (0 = vide ; effacer enregistre 0), Date de paiement, Année, 2777D et 2561 (date + pastille), **Commentaire** (décision de Gerson : 2 commentaires remplis dans la sauvegarde du 04/12). `statut_dividendes` ni affiché ni écrit.
+6. **Adresses** : `tvs/gestion/`, `desdeb/gestion/`, `dividendes/gestion/` (`?annee=`) ; anciennes adresses de gestion et de saisie en 301 (404 si inconnue ou d'un autre module). Menu, ancien menu, « Modules fiscaux » mis à jour. Plus aucune route ne porte `client_module_id`.
+7. **Composants communs** : ligne de détail dépliable (`.ligne-detail`, `.btn-deplier`, `data-deplier`), bouton icône `.btn-icone` (+ icône `croix`), formulaire à confirmer (`data-confirmer`), colonne souple avec largeur minimum (`.col-souple` + `--w`) ; `cellule.js` : flèches limitées au tableau de la cellule, valeur dépendante hors de la ligne (`data-dependant-ligne`).
+8. **Supprimés** : 6 vues et 6 gabarits (saisie et gestion TVS, DES/DEB, Dividendes), `partials/statut_options.html` ; `partials/statut_badge.html` gardé (hub client). Paramètre d'année fiscale des liens du menu (`menu.py`), plus utilisé.
+9. Tests : `dossiers/test_tvs_desdeb_dividendes.py` (38 tests) ; `test_ouverture_sans_ecriture.py`, `test_actions_post.py`, `test_middleware_archive.py`, `test_theme.py`, `test_urssaf.py` adaptés. **502 tests, tous passés** ; `check` et `makemigrations --check` propres.
+10. **IS, CFE, CVAE, URSSAF, TVA inchangées** : HTML de 19 pages (IS, CFE, CVAE, URSSAF mensuel et trimestriel, CA3M, CA3T, CA12, Franchise et exonérés, toutes les années de la base locale) comparé avant/après : seule différence, les 3 liens TVS, DES/DEB, Dividendes du menu.
+11. **Essai réel dans Chrome sans interface** (1366 px, menu déplié et replié, base jetable, faux clients) : 71 vérifications, toutes bonnes, aucune erreur JavaScript. TVS (N‑1 calculé, détail ouvert/fermé, double-clic, chiffre tapé, F2, Tab, Échap, flèches restant dans le détail, date 5/3/26, date invalide refusée et rétablie, montant « 150+250 », résumé mis à jour, Total « 391+413 » + pastille, filtre qui masque aussi le détail, ajout, suppression annulée puis confirmée, archivé en lecture seule, tableau sans défilement menu déplié), DES/DEB (responsable, référence + pastille au clavier, décembre mis en avant), Dividendes (0 vide, centimes refusés, 2777D date + pastille, commentaire) ; lignes de 34 px, colonnes fixes 44/64/260.
+
+**Suite** : 4.4 Suivi comptable.
+
 ## 2026-12-07 · Refonte, phase 4.3b (IS, CFE, CVAE)
 
 **Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée modifiée.
