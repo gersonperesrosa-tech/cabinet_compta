@@ -131,12 +131,17 @@ urlpatterns = [
     path("fiscal/gestion/cellule/", views.fiscal_cellule, name="fiscal_cellule"),
 
     # ---- Fiscal : IS, CFE, CVAE ----
-    path("fiscal/is/saisie/<int:client_module_id>/", views.is_saisie, name="is_saisie"),
-    path("fiscal/is/gestion/<int:annee_id>/", views.is_gestion, name="is_gestion"),
-    path("cfe/gestion/<int:annee_id>/", views.cfe_gestion, name="cfe_gestion"),
-    path("cfe/saisie/<int:client_module_id>/", views.cfe_saisie, name="cfe_saisie"),
-    path("cvae/saisie/<int:client_module_id>/", views.cvae_saisie, name="cvae_saisie"),
-    path("cvae/gestion/<int:annee_id>/", views.cvae_gestion, name="cvae_gestion"),
+    # IS, CFE, CVAE (4.3b) : année en ?annee=<id AnneeFiscale>, saisie dans le tableau (fiscal_cellule)
+    path("fiscal/is/gestion/", views.is_gestion, name="is_gestion"),
+    path("cfe/gestion/", views.cfe_gestion, name="cfe_gestion"),
+    path("cvae/gestion/", views.cvae_gestion, name="cvae_gestion"),
+    # Anciennes adresses → 301 vers la page de gestion de l'année
+    path("fiscal/is/gestion/<int:annee_id>/", views.is_ancienne_adresse, name="is_ancienne_adresse"),
+    path("fiscal/is/saisie/<int:cm_id>/", views.is_saisie, name="is_saisie"),
+    path("cfe/gestion/<int:annee_id>/", views.cfe_ancienne_adresse, name="cfe_ancienne_adresse"),
+    path("cfe/saisie/<int:cm_id>/", views.cfe_saisie, name="cfe_saisie"),
+    path("cvae/gestion/<int:annee_id>/", views.cvae_ancienne_adresse, name="cvae_ancienne_adresse"),
+    path("cvae/saisie/<int:cm_id>/", views.cvae_saisie, name="cvae_saisie"),
 
     # ---- Fiscal : TVS, DES/DEB, dividendes ----
     path("tvs/saisie/<int:client_module_id>/", views.tvs_saisie, name="tvs_saisie"),

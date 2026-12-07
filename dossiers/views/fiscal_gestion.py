@@ -11,10 +11,10 @@ Saisie : un seul point d'entrée pour toute la fiscalité, fiscal_cellule
 """
 
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Optional
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import HttpResponsePermanentRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
@@ -23,6 +23,14 @@ from django.views.decorators.http import require_POST
 from dossiers import tva_statuts
 from dossiers.cellule import (
     CelluleRefusee,
+    MontantTexte,
+    Texte,
+    apparence_montant_texte,
+    depasse_seuil,
+    format_montant,
+    message_seuil,
+    montant_brut,
+    somme_montants_texte,
     description_declaree,
     enregistrer,
     entier,
@@ -42,12 +50,23 @@ from dossiers.gestion_periodes import (
     index_trimestre_echu,
     index_trimestre_en_cours,
     indicateurs_periodes,
+    Periode,
     periodes_mensuelles,
     periodes_trimestrielles,
+    statut_pastille,
 )
 from dossiers.statut_suivi import statuts_suivi_comptable
 
-from ..models import AnneeFiscale, ClientModuleFiscal, URSSAFMensuelle, URSSAFTrimestrielle
+from ..models import (
+    AnneeFiscale,
+    CFEDeclaration,
+    ClientModuleFiscal,
+    CVAEDeclaration,
+    ISDeclaration,
+    SeuilFiscal,
+    URSSAFMensuelle,
+    URSSAFTrimestrielle,
+)
 
 
 # -------------------------
@@ -68,6 +87,97 @@ class GestionFiscale:
     periode_indicateur: Callable  # (année, aujourd'hui) → index des indicateurs, ou None
     note_indicateur: str         # sous les chiffres (« Dernier mois échu »)
     aucun_indicateur: str        # quand aucune période (« Aucun mois échu »)
+    # Montants enregistrés en texte (IS, CFE, CVAE) : MontantTexte, colonne
+    # Total calculée (somme des montants chiffrés des périodes, jamais enregistrée).
+    montant_texte: bool = False
+    total: Optional[tuple] = None        # (en-tête, texte au survol) de la colonne Total
+    avant: tuple = ()                    # ColonneEnPlus avant les périodes
+    apres: tuple = ()                    # ColonneEnPlus après le Total
+    masquer: Optional[dict] = None       # bouton « Masquer… » (filtres.js), voir CFE
+
+
+@dataclass(frozen=True)
+class ColonneEnPlus:
+    """Colonne d'une page fiscale en dehors des périodes.
+
+    sorte : "cloture" (date de clôture du client, lecture seule),
+            "precedente" (N-1, N-2 : valeur saisie, sinon Total de la même
+            déclaration du client il y a `recul` ans ; marque de seuil),
+            "texte" (texte sur une ligne), "texte_statut" (texte + pastille).
+    """
+    sorte: str
+    cle: str
+    court: str
+    titre: str
+    largeur: int
+    champ: str = ""
+    statut: str = ""
+    recul: int = 1
+    longueur: int = 255
+    indication: str = ""
+
+
+# Commentaires IS et CFE (champ commentaire_plus_3000) : 500 caractères à la
+# saisie ; un commentaire existant plus long reste lisible et remplaçable.
+COMMENTAIRE_FISCAL = dict(longueur=500, indication="Commentaire : double-clic ou Entrée pour modifier")
+
+
+def _periode(cle, court, titre, de, montant, statut):
+    """Acompte ou solde : montant (texte) + pastille, sans initiales."""
+    return Periode(cle, court, titre, court.lower(), de, court, montant, statut, None)
+
+
+PERIODES_IS = [
+    *[_periode(f"acompte_{n}", f"Acompte {n}", f"Acompte {n} d'IS", f"de l'acompte {n}",
+               f"acompte_{n}", f"statut_acompte_{n}") for n in range(1, 5)],
+    _periode("solde", "Solde", "Solde d'IS", "du solde", "solde", "statut_solde"),
+]
+PERIODES_CFE = [
+    _periode("acompte", "Acompte", "Acompte de CFE", "de l'acompte", "acompte_cfe", "statut_acompte"),
+    _periode("solde", "Solde", "Solde de CFE", "du solde", "solde_cfe", "statut_solde"),
+]
+PERIODES_CVAE = [
+    _periode("acompte_1", "Acompte 1", "Acompte 1 de CVAE", "de l'acompte 1", "acompte_cvae", "statut_acompte_cvae"),
+    _periode("acompte_2", "Acompte 2", "Acompte 2 de CVAE", "de l'acompte 2", "acompte2_cvae", "statut_acompte2_cvae"),
+    _periode("solde", "Solde", "Solde de CVAE", "du solde", "solde_cvae", "statut_solde_cvae"),
+]
+
+
+# Indicateurs : prochaine échéance, mois en cours compris (clôture au 31/12).
+# Année passée : le solde ; année future : la première échéance.
+
+def prochaine_echeance_is(annee, aujourd_hui):
+    """Index : janvier-mars → acompte 1 … octobre-décembre → acompte 4 ; année passée → solde."""
+    if annee < aujourd_hui.year:
+        return 4
+    if annee > aujourd_hui.year:
+        return 0
+    return (aujourd_hui.month - 1) // 3
+
+
+def prochaine_echeance_cfe(annee, aujourd_hui):
+    """Index : janvier-juin → acompte ; juillet-décembre et année passée → solde."""
+    if annee < aujourd_hui.year:
+        return 1
+    if annee > aujourd_hui.year:
+        return 0
+    return 0 if aujourd_hui.month <= 6 else 1
+
+
+def prochaine_echeance_cvae(annee, aujourd_hui):
+    """Index : janvier-juin → acompte 1 ; juillet-septembre → acompte 2 ;
+    octobre-décembre et année passée → solde."""
+    if annee < aujourd_hui.year:
+        return 2
+    if annee > aujourd_hui.year:
+        return 0
+    if aujourd_hui.month <= 6:
+        return 0
+    return 1 if aujourd_hui.month <= 9 else 2
+
+
+def aucune_periode(annee, aujourd_hui):
+    return None
 
 
 # Un module de plus (IS, CFE…) = une entrée de plus ici.
@@ -90,7 +200,181 @@ GESTIONS_FISCALES = {
         periode_courante=index_trimestre_en_cours, periode_indicateur=index_trimestre_echu,
         note_indicateur="Dernier trimestre échu", aucun_indicateur="Aucun trimestre échu",
     ),
+    "IS": GestionFiscale(
+        module="IS", titre="Impôt sur les sociétés (IS)", surtitre="Fiscal",
+        libelle_clients="Clients IS", inscrits="à l'IS",
+        modele=ISDeclaration, periodes=PERIODES_IS, url_gestion="is_gestion",
+        periode_courante=aucune_periode, periode_indicateur=prochaine_echeance_is,
+        note_indicateur="Prochaine échéance", aucun_indicateur="",
+        montant_texte=True,
+        total=("Total", "Acomptes 1 à 4 + solde (montants chiffrés)"),
+        avant=(
+            ColonneEnPlus("cloture", "cloture", "Clôture", "Date de clôture du client", 90),
+            ColonneEnPlus("precedente", "n_2", "IS N‑2", "IS de l'année N-2 : valeur saisie, sinon total IS de N-2",
+                          120, champ="is_n_2", recul=2),
+            ColonneEnPlus("precedente", "n_1", "IS N‑1", "IS de l'année N-1 : valeur saisie, sinon total IS de N-1",
+                          120, champ="is_n_1"),
+        ),
+        apres=(
+            ColonneEnPlus("texte", "commentaire", "Commentaire", "Commentaire", 240,
+                          champ="commentaire_plus_3000", **COMMENTAIRE_FISCAL),
+        ),
+    ),
+    "CFE": GestionFiscale(
+        module="CFE", titre="Cotisation foncière des entreprises (CFE)", surtitre="Fiscal",
+        libelle_clients="Clients CFE", inscrits="à la CFE",
+        modele=CFEDeclaration, periodes=PERIODES_CFE, url_gestion="cfe_gestion",
+        periode_courante=aucune_periode, periode_indicateur=prochaine_echeance_cfe,
+        note_indicateur="Prochaine échéance", aucun_indicateur="",
+        montant_texte=True,
+        total=("Total", "Acompte + solde (montants chiffrés)"),
+        avant=(
+            ColonneEnPlus("precedente", "n_1", "CFE N‑1", "CFE de l'année N-1 : valeur saisie, sinon total CFE de N-1",
+                          120, champ="cfe_n_1"),
+        ),
+        apres=(
+            ColonneEnPlus("texte", "mode_paiement", "Mode de paiement", "Mode de paiement", 150,
+                          champ="mode_paiement", longueur=100,
+                          indication="Mode de paiement : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("texte", "degrevement", "Dégrèvement", "Dégrèvement", 150,
+                          champ="degrevement", indication="Dégrèvement : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("texte_statut", "1447c", "1447C", "Formulaire 1447C", 170,
+                          champ="formulaire_1447c", statut="statut_1447c",
+                          indication="1447C : double-clic ou Entrée pour modifier"),
+            ColonneEnPlus("texte", "commentaire", "Commentaire", "Commentaire", 240,
+                          champ="commentaire_plus_3000", **COMMENTAIRE_FISCAL),
+        ),
+        # Même règle qu'avant : solde « Accepté » ou « Non concerné », et clients archivés.
+        masquer={"colonne": "solde", "valeurs": "VERT_FONCE NA",
+                 "libelle": "Masquer les CFE acceptées", "libelle_actif": "Afficher toutes les CFE"},
+    ),
+    "CVAE": GestionFiscale(
+        module="CVAE", titre="Cotisation sur la valeur ajoutée (CVAE)", surtitre="Fiscal",
+        libelle_clients="Clients CVAE", inscrits="à la CVAE",
+        modele=CVAEDeclaration, periodes=PERIODES_CVAE, url_gestion="cvae_gestion",
+        periode_courante=aucune_periode, periode_indicateur=prochaine_echeance_cvae,
+        note_indicateur="Prochaine échéance", aucun_indicateur="",
+        montant_texte=True,
+        total=("Total", "Acompte 1 + acompte 2 + solde (montants chiffrés)"),
+        avant=(
+            ColonneEnPlus("precedente", "n_1", "CVAE N‑1", "CVAE de l'année N-1 : valeur saisie, sinon total CVAE de N-1",
+                          120, champ="cvae_n_1"),
+        ),
+    ),
 }
+
+
+# -------------------------
+# MONTANTS EN TEXTE : TOTAL, N-1 ET N-2, SEUIL
+# -------------------------
+
+def total_declaration(gestion, decl):
+    """Total calculé (Decimal) : somme des montants chiffrés des périodes ;
+    None sans déclaration ou sans aucun montant chiffré. Jamais enregistré."""
+    if decl is None:
+        return None
+    return somme_montants_texte(getattr(decl, p.montant) for p in gestion.periodes)
+
+
+def total_affiche(gestion, decl):
+    return format_montant(total_declaration(gestion, decl))
+
+
+def _reponse_total(gestion):
+    def dependants(decl):
+        total = total_declaration(gestion, decl)
+        return {"total": {"valeur": montant_brut(total), "affichage": format_montant(total)}}
+    return dependants
+
+
+def seuil_fiscal(module):
+    """Seuil N_1 du module (SeuilFiscal), ou None s'il n'y en a pas en base."""
+    seuil = SeuilFiscal.objects.filter(module=module, code="N_1").first()
+    return seuil.valeur if seuil else None
+
+
+def totaux_annees_precedentes(gestion, annee, cms):
+    """{recul: {client_id: total}} pour les colonnes N-1, N-2 de la page.
+
+    Total = celui de la même déclaration (même module) du client, l'année
+    de la page moins `recul` ; client absent = rien à afficher."""
+    reculs = {c.recul for c in gestion.avant + gestion.apres if c.sorte == "precedente"}
+    clients = [cm.client_id for cm in cms]
+    totaux = {}
+    for recul in reculs:
+        totaux[recul] = {}
+        declarations = (
+            gestion.modele.objects
+            .filter(client_module__client_id__in=clients, client_module__module__nom=gestion.module,
+                    client_module__annee__annee=annee.annee - recul)
+            .select_related("client_module")
+        )
+        for decl in declarations:
+            totaux[recul][decl.client_module.client_id] = total_declaration(gestion, decl)
+    return totaux
+
+
+def _cellule_precedente(colonne, decl, client, totaux, seuil, annee):
+    """N-1 / N-2 : la valeur saisie si elle n'est pas vide (« 0 » compris),
+    sinon le Total calculé de l'année concernée, en gris."""
+    enregistree = ((getattr(decl, colonne.champ) or "") if decl else "")
+    calcul = totaux.get(colonne.recul, {}).get(client.pk)
+    apparence = apparence_montant_texte(enregistree, seuil)
+    calcule = enregistree.strip() == "" and calcul is not None
+    cellule = {
+        "type": "montant_texte", "cle": colonne.cle, "largeur": colonne.largeur,
+        "valeur": enregistree,
+        "calcul": format_montant(calcul),
+        "calcul_seuil": depasse_seuil(calcul, seuil),
+        "titre_calcul": f"Calculé : total {colonne.court.split()[0]} {annee.annee - colonne.recul}"
+                        if calcul is not None else "",
+        "titre": f"{colonne.court} : double-clic ou Entrée pour saisir une autre valeur",
+        "titre_valeur": apparence["titre"],
+        "message_seuil": message_seuil(seuil) if seuil is not None else "",
+        "a_calcul": True,
+    }
+    if calcule:
+        cellule.update(montant=cellule["calcul"], calcule=True, libre=False, seuil=cellule["calcul_seuil"])
+    else:
+        cellule.update(montant=apparence["affichage"], calcule=False, libre=apparence["libre"],
+                       seuil=apparence["seuil"])
+    cellule["titre_affiche"] = (cellule["titre_calcul"] if calcule
+                                else apparence["titre"] or cellule["titre"])
+    return cellule
+
+
+def _cellule_en_plus(colonne, decl, client, totaux, seuil, annee):
+    if colonne.sorte == "cloture":
+        return {"type": "info", "largeur": colonne.largeur, "valeur": client.date_cloture or ""}
+    if colonne.sorte == "precedente":
+        return _cellule_precedente(colonne, decl, client, totaux, seuil, annee)
+    cellule = {"type": "texte", "cle": colonne.cle, "largeur": colonne.largeur,
+               "valeur": (getattr(decl, colonne.champ) or "") if decl else "",
+               "indication": colonne.indication}
+    if colonne.sorte == "texte_statut":
+        statut = tva_statuts.normaliser(getattr(decl, colonne.statut) if decl else None)
+        cellule.update(type="texte_statut", statut=statut, classe=tva_statuts.classe(statut),
+                       libelle=tva_statuts.libelle(statut), de=f"du {colonne.court}")
+    return cellule
+
+
+def _colonnes_page(gestion, colonnes_periodes_):
+    """En-têtes : colonnes en plus, périodes, Total, colonnes en plus."""
+    def entete(c):
+        return {"court": c.court, "titre": c.titre, "largeur": c.largeur,
+                "classe": "num" if c.sorte == "precedente" else ""}
+    colonnes = [entete(c) for c in gestion.avant] + colonnes_periodes_
+    if gestion.total:
+        colonnes.append({"court": gestion.total[0], "titre": gestion.total[1], "classe": "num", "largeur": 110})
+    return colonnes + [entete(c) for c in gestion.apres]
+
+
+def _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee):
+    avant = [_cellule_en_plus(c, decl, client, totaux, seuil, annee) for c in gestion.avant]
+    apres = [_cellule_en_plus(c, decl, client, totaux, seuil, annee) for c in gestion.apres]
+    total = ([{"type": "total", "nom": "total", "largeur": 110, "affichage": total_affiche(gestion, decl)}]
+             if gestion.total else [])
+    return avant + cellules + total + apres
 
 
 # -------------------------
@@ -131,6 +415,13 @@ def indicateurs_fiscaux(gestion, annee):
     return indicateurs_periodes(lignes, gestion.periodes, index)
 
 
+def vers_gestion_fiscale(module, annee_id):
+    """Ancienne adresse (avec année, ou page de saisie) → 301 vers la page
+    de gestion du module, ?annee=<id AnneeFiscale>."""
+    url = reverse(GESTIONS_FISCALES[module].url_gestion)
+    return HttpResponsePermanentRedirect(f"{url}?annee={annee_id}")
+
+
 def page_gestion_fiscale(request, gestion):
     """Page de gestion d'un module fiscal par périodes (docs/theme.md § 6 et § 7).
 
@@ -148,22 +439,31 @@ def page_gestion_fiscale(request, gestion):
         # Clients archivés compris (grisés, lecture seule).
         cms, declarations = _inscriptions(gestion, annee)
         statuts = statuts_suivi_comptable([cm.client_id for cm in cms], annee.annee)
+        en_plus = bool(gestion.avant or gestion.apres or gestion.total)
+        if en_plus:
+            totaux = totaux_annees_precedentes(gestion, annee, cms)
+            seuil = seuil_fiscal(gestion.module)
 
         for cm in cms:
             client = cm.client
             decl = declarations.get(cm.pk)
+            cellules = cellules_periodes(gestion.periodes, decl, courante, gestion.montant_texte)
+            if en_plus:
+                cellules = _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee)
             lignes.append({
                 "cm": cm,
                 "client": client,
                 "declaration": decl,
                 "statut_suivi": statuts[client.pk],
                 "recherche": f"{client.nom} {client.numero or ''}",
-                "cellules": cellules_periodes(gestion.periodes, decl, courante),
+                "cellules": cellules,
             })
         # Tri alphabétique par nom de client (accents ignorés).
         lignes.sort(key=lambda l: (cle_alphabetique(l["client"].nom), l["cm"].pk))
 
     colonnes = colonnes_periodes(gestion.periodes, courante)
+    if gestion.avant or gestion.apres or gestion.total:
+        colonnes = _colonnes_page(gestion, colonnes)
     return render(request, "fiscal/gestion/periodes.html", {
         "gestion": gestion,
         "annee": annee,
@@ -185,8 +485,32 @@ def page_gestion_fiscale(request, gestion):
 # Colonnes modifiables, par module (nom du ModuleFiscal) :
 #   {colonne: (libellé pour l'audit, {champ: description})}.
 # Un module absent d'ici est refusé.
+def _cellules_en_plus(gestion):
+    """Colonnes modifiables hors périodes : N-1 / N-2 (montant texte, avec
+    seuil), textes, texte + pastille (1447C)."""
+    cellules = {}
+    for c in gestion.avant + gestion.apres:
+        if c.sorte == "precedente":
+            cellules[c.cle] = (c.court.replace("\u2011", "-"), {
+                "montant": MontantTexte(c.champ, seuil=lambda module=gestion.module: seuil_fiscal(module)),
+            })
+        elif c.sorte in ("texte", "texte_statut"):
+            champs = {"texte": Texte(c.champ, longueur_max=c.longueur,
+                                     message_longueur=f"{c.longueur} caractères maximum.")}
+            if c.sorte == "texte_statut":
+                champs["statut"] = statut_pastille(c.statut)
+            cellules[c.cle] = (c.titre.lower() if c.sorte == "texte" else c.court, champs)
+    return cellules
+
+
 CELLULES_FISCAL = {
-    nom: cellules_modifiables(gestion.periodes) for nom, gestion in GESTIONS_FISCALES.items()
+    nom: {**cellules_modifiables(gestion.periodes, gestion.montant_texte), **_cellules_en_plus(gestion)}
+    for nom, gestion in GESTIONS_FISCALES.items()
+}
+
+# Valeurs calculées de la ligne, renvoyées après chaque enregistrement (Total).
+DEPENDANTS_FISCAL = {
+    nom: _reponse_total(gestion) for nom, gestion in GESTIONS_FISCALES.items() if gestion.total
 }
 
 
@@ -226,6 +550,7 @@ def fiscal_cellule(request):
             client=cm.client,
             verrou=ClientModuleFiscal.objects.filter(pk=cm.pk),
             libelle=f"{gestion.module} {cm.annee.annee}, {libelle_colonne}",
+            dependants=DEPENDANTS_FISCAL.get(gestion.module),
         )
         # Indicateurs de la page, mis à jour aussitôt (cellule.js, data-indicateur).
         reponse["indicateurs"] = indicateurs_fiscaux(gestion, cm.annee)

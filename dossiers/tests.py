@@ -9,7 +9,6 @@ from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from dossiers.forms import ClientForm
-from dossiers.templatetags.dossiers_tags import seuil_style
 from dossiers.models import (
     AnneeFiscale, AuditLog, CFEDeclaration, Client, ClientModuleFiscal, CVAEDeclaration,
     ISDeclaration, ModuleFiscal, SeuilFiscal, SuiviComptable, TVAAnnee, TVAClientAnnee, TVAModule,
@@ -227,9 +226,10 @@ class FicheClientTests(TestCase):
         self.assertEqual(reverse("cloture_home"), "/cloture/")
 
 
-class SeuilStyleTests(TestCase):
+class TexteSaisiEchappeTests(TestCase):
     """Faille corrigée en phase 2c : un montant N-1 non numérique (champ texte
-    libre) était inséré comme du HTML dans les pages de gestion."""
+    libre) était inséré comme du HTML dans les pages de gestion. Depuis la 4.3b,
+    ces pages sont au nouveau thème (texte libre affiché tel quel, échappé)."""
 
     PIEGE = '<img src=x onerror="alert(1)">'
     PIEGE_ECHAPPE = "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"
@@ -239,20 +239,6 @@ class SeuilStyleTests(TestCase):
         cls.staff = User.objects.create_user("staff", password="x", is_staff=True)
         cls.fiche = Client.objects.create(nom="Alpha", forme_juridique="SARL", numero=101)
         SeuilFiscal.objects.create(module="IS", code="N_1", valeur=1000)
-
-    def test_montants_numeriques_identiques_a_avant(self):
-        # Sorties exactes de l'ancienne version (mark_safe)
-        self.assertEqual(str(seuil_style("IS", "N_1", "500")), "500,00")
-        self.assertEqual(str(seuil_style("IS", "N_1", "1 234,5")), (
-            "\n            <span class=\"fw-bold text-dark\">\n                1 234,50\n"
-            "                <i class=\"bi bi-exclamation-triangle-fill text-warning ms-1\"></i>\n"
-            "            </span>\n        "))
-        self.assertEqual(seuil_style("IS", "N_1", None), "")
-        self.assertEqual(str(seuil_style("CFE", "N_1", "5000")), "5 000,00")  # pas de seuil
-
-    def test_texte_non_numerique_echappe(self):
-        self.assertEqual(str(seuil_style("IS", "N_1", self.PIEGE)), self.PIEGE_ECHAPPE)
-        self.assertEqual(str(seuil_style("IS", "N_1", "À voir & co")), "À voir &amp; co")
 
     def test_pages_de_gestion(self):
         self.client.force_login(self.staff)
@@ -267,7 +253,7 @@ class SeuilStyleTests(TestCase):
                     client=self.fiche, annee=annee,
                     module=ModuleFiscal.objects.create(nom=nom))
                 modele.objects.create(client_module=cm, **{champ: self.PIEGE})
-                reponse = self.client.get(reverse(page, args=[annee.pk]))
+                reponse = self.client.get(f"{reverse(page)}?annee={annee.pk}")
                 self.assertContains(reponse, self.PIEGE_ECHAPPE)
                 self.assertNotContains(reponse, self.PIEGE)
 
@@ -306,6 +292,6 @@ class AffichageSansNoneTests(TestCase):
                     client=self.fiche, annee=annee,
                     module=ModuleFiscal.objects.create(nom=nom))
                 modele.objects.create(client_module=cm)
-                reponse = self.client.get(reverse(page, args=[annee.pk]))
+                reponse = self.client.get(f"{reverse(page)}?annee={annee.pk}")
                 self.assertContains(reponse, "Alpha")
                 self.assertNotRegex(reponse.content.decode(), r">\s*None\s*<|\n\s*None\s*\n")

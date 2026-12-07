@@ -20,6 +20,13 @@
 //   quand rien n'est enregistré (data-valeur vide) :
 //     <span data-cell-montant data-valeur="" data-cell-calcul="1 234"
 //           data-titre-calcul="Calculé : …" data-titre-saisie="…" class="… cell-calcule">
+//   Montant enregistré en texte (IS, CFE, CVAE : « 391+413 », « N/A ») :
+//     <span data-cell-montant data-saisie="texte" data-valeur="391+413"
+//           data-titre-saisie="…" data-titre-valeur="Saisi : 391+413">…</span>
+//     le champ montre le texte enregistré ; n'importe quel caractère l'ouvre ;
+//     la réponse dit si c'est un texte libre (.cell-libre) et s'il dépasse le
+//     seuil (.is-seuil + marque <span data-cell-seuil> de la cellule) ;
+//     data-calcul-seuil="1" : le calcul affiché dépasse le seuil.
 //   Valeur dépendante (recalculée par le serveur après un enregistrement de la ligne) :
 //     <td data-cell-dependant="total">…</td>
 //   <div id="id" class="cell-palette" hidden>
@@ -54,6 +61,11 @@
 
     function estTexte(zone) {
         return zone.hasAttribute("data-cell-texte-zone");
+    }
+
+    // Montant enregistré en texte : le champ montre le texte tel qu'enregistré.
+    function estMontantTexte(zone) {
+        return zone.dataset.saisie === "texte";
     }
 
     // ------------------------------------------------------------------
@@ -258,17 +270,29 @@
     }
 
     // Montant avec valeur calculée : rien d'enregistré → le calcul, en gris.
+    // Montant enregistré en texte : texte libre, marque de seuil, texte au survol.
     function afficherCalcul(zone, texte) {
-        if (!zone.hasAttribute("data-cell-calcul")) {
+        var avecCalcul = zone.hasAttribute("data-cell-calcul");
+        if (!avecCalcul && !estMontantTexte(zone)) {
             return;
         }
         var vide = zone.dataset.valeur === "";
-        var calcule = vide && zone.dataset.cellCalcul !== "";
-        if (vide) {
+        var calcule = avecCalcul && vide && zone.dataset.cellCalcul !== "";
+        if (avecCalcul && vide) {
             texte.textContent = zone.dataset.cellCalcul;
         }
         zone.classList.toggle("cell-calcule", calcule);
-        zone.title = (calcule ? zone.dataset.titreCalcul : zone.dataset.titreSaisie) || "";
+        if (estMontantTexte(zone)) {
+            var seuil = calcule ? zone.dataset.calculSeuil === "1" : zone.dataset.seuil === "1";
+            zone.classList.toggle("cell-libre", !calcule && zone.dataset.libre === "1");
+            zone.classList.toggle("is-seuil", seuil);
+            var marque = zone.closest("td").querySelector("[data-cell-seuil]");
+            if (marque) {
+                marque.hidden = !seuil;
+            }
+        }
+        zone.title = (calcule ? zone.dataset.titreCalcul :
+            zone.dataset.titreValeur || zone.dataset.titreSaisie) || "";
     }
 
     function ouvrirChamp(zone, premierCaractere) {
@@ -278,16 +302,18 @@
         }
         fermerPalette(false);
         var enTexte = estTexte(zone);
+        var montantTexte = estMontantTexte(zone);
         var texte = zone.querySelector("[data-cell-texte]");
-        var affiche = texte.textContent.trim();
+        var affiche = montantTexte ? zone.dataset.valeur : texte.textContent.trim();
         var champ = document.createElement("input");
         champ.type = "text";
         champ.className = enTexte ? "cell-input is-texte" : "cell-input";
-        champ.inputMode = enTexte ? "text" : "numeric";
+        champ.inputMode = enTexte || montantTexte ? "text" : "numeric";
         champ.autocomplete = "off";
         champ.spellcheck = false;
         champ.setAttribute("aria-label",
-            (enTexte ? zone.dataset.indication : zone.title) || (enTexte ? "Texte" : "Montant"));
+            (enTexte ? zone.dataset.indication : zone.dataset.titreSaisie || zone.title) ||
+            (enTexte ? "Texte" : "Montant"));
         champ.value = affiche;
         // Valeur de départ telle que le champ la contient (un champ d'une ligne
         // retire les retours à la ligne d'un ancien texte) : sans modification,
@@ -325,6 +351,11 @@
                     if (resultat.ok) {
                         zone.dataset.valeur = resultat.valeur;
                         texte.textContent = resultat.affichage;
+                        if (montantTexte) {
+                            zone.dataset.libre = resultat.libre ? "1" : "";
+                            zone.dataset.seuil = resultat.seuil ? "1" : "";
+                            zone.dataset.titreValeur = resultat.titre || "";
+                        }
                     } else {
                         texte.textContent = precedent;
                     }
@@ -508,8 +539,9 @@
         if (evenement.ctrlKey || evenement.metaKey || evenement.altKey) {
             return;
         }
-        // Caractère qui ouvre le champ directement : chiffre (montant), lettre (texte)
-        var ouvreAvec = estTexte(zone) ? /^\p{L}$/u : /^[0-9-]$/;
+        // Caractère qui ouvre le champ directement : chiffre (montant), lettre
+        // (texte), tout caractère visible (montant enregistré en texte)
+        var ouvreAvec = estMontantTexte(zone) ? /^\S$/u : estTexte(zone) ? /^\p{L}$/u : /^[0-9-]$/;
         if (evenement.key === "Enter" || evenement.key === "F2") {
             evenement.preventDefault();
             ouvrirChamp(zone);

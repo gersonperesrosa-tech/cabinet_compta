@@ -101,6 +101,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-07 · Refonte phase 4.3b : IS, CFE, CVAE
+- **Montants enregistrés en texte = `MontantTexte`** (`dossiers/cellule.py`) : jamais de conversion ni de migration. Nombre ou calcul « + / − » = compté (euros entiers, 0,50 vers le haut) ; autre texte = affiché tel quel en gris italique, non compté. À réutiliser pour la TVS.
+- **Total calculé, jamais enregistré** (`total_declaration`, aussi pour le hub client). `total_is`, `total_cfe`, `total_cvae` ne sont plus ni lus ni écrits : suppression en phase 5.
+- **N‑1 / N‑2** : valeur saisie si non vide (« 0 » et texte compris), sinon total de l'année concernée en gris. Ouvrir la page n'écrit rien.
+- **Seuil** : lu dans `SeuilFiscal` (code `N_1`), jamais en dur ; au-dessus → gras + pastille « SEUIL » (composant commun). Pas de seuil en base → rien.
+- Colonnes hors périodes de la fiscalité : `ColonneEnPlus` dans `GESTIONS_FISCALES`, pas de code propre à une page. Commentaire IS et CFE : 500 caractères à la saisie, jamais tronqué à l'affichage.
+- Bouton « Masquer… » : composant commun de `filtres.js` (`data-masquer-lignes`), règle relue au clic ou au changement de filtre.
+
 ### 2026-12-07 · Refonte phase 4.3a : URSSAF mensuelle et trimestrielle
 - Phase 4.3 : **simplifier, pas révolutionner** : mêmes informations, nouveau thème, saisie dans le tableau, pages de saisie supprimées.
 - **Pages de gestion par périodes = une construction commune** à la TVA et à la fiscalité : `dossiers/gestion_periodes.py` + gabarits `gestion/_cellule.html`, `_indicateurs.html`, `_legende.html`, `_palette.html`. Ne pas recopier ces morceaux dans une page.

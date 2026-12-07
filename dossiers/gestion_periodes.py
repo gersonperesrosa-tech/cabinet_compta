@@ -17,7 +17,14 @@ from collections import namedtuple
 from django.utils.text import capfirst
 
 from dossiers import tva_statuts
-from dossiers.cellule import Montant, Statut, format_montant, montant_brut
+from dossiers.cellule import (
+    Montant,
+    MontantTexte,
+    Statut,
+    apparence_montant_texte,
+    format_montant,
+    montant_brut,
+)
 
 
 # -------------------------
@@ -125,11 +132,13 @@ def cle_alphabetique(nom):
     return "".join(c for c in decompose if not unicodedata.combining(c)).casefold()
 
 
-def cellules_periodes(periodes, decl, courante):
+def cellules_periodes(periodes, decl, courante, montant_texte=False):
     """Une cellule par période : montant, pastille et, s'il y a lieu, initiales.
 
     decl : la déclaration, ou None si elle n'existe pas encore (rien n'est
     créé à l'affichage). courante : index de la période mise en avant, ou None.
+    montant_texte : montants enregistrés en texte (IS, CFE, CVAE) :
+    affichage par apparence_montant_texte, texte enregistré dans data-valeur.
     """
     cellules = []
     for index, p in enumerate(periodes):
@@ -139,12 +148,22 @@ def cellules_periodes(periodes, decl, courante):
             initiales = None  # pas d'initiales pour cette déclaration
         else:
             initiales = (getattr(decl, p.initiales) or "") if decl else ""
+        if montant_texte:
+            apparence = apparence_montant_texte(montant)
+            affichage = {
+                "montant": apparence["affichage"],
+                "montant_brut": montant or "",
+                "texte": True,
+                "libre": apparence["libre"],
+                "titre_valeur": apparence["titre"],
+            }
+        else:
+            affichage = {"montant": format_montant(montant), "montant_brut": montant_brut(montant)}
         cellules.append({
             "type": "periode",
             "cle": p.cle,
             "de": p.de,
-            "montant": format_montant(montant),
-            "montant_brut": montant_brut(montant),
+            **affichage,
             "statut": statut,
             "classe": tva_statuts.classe(statut),
             "libelle": tva_statuts.libelle(statut),
@@ -196,12 +215,14 @@ def statut_pastille(champ, initiales=None):
                   classe=tva_statuts.classe, libelle=tva_statuts.libelle, initiales=initiales)
 
 
-def cellules_modifiables(periodes):
+def cellules_modifiables(periodes, montant_texte=False):
     """{colonne: (libellé pour l'audit, {champ: description})} des périodes :
-    montant en euros entiers et pastille (dossiers/cellule.py)."""
+    montant en euros entiers (ou montant enregistré en texte) et pastille
+    (dossiers/cellule.py)."""
+    type_montant = MontantTexte if montant_texte else Montant
     return {
         p.cle: (p.nom, {
-            "montant": Montant(p.montant, initiales=p.initiales),
+            "montant": type_montant(p.montant, initiales=p.initiales),
             "statut": statut_pastille(p.statut, initiales=p.initiales),
         })
         for p in periodes

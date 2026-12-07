@@ -86,7 +86,8 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
    - **4.2c** (faite le 04/12/2026, sans migration) : page unique « Franchise et exonérés » ; anciennes pages en double (`tva_franchise`, `tva_exoneres`) et pages séparées supprimées ; code mort de la 4.2b retiré. **La TVA est terminée.** Suite : 4.3 Fiscal et URSSAF.
 3. **4.3** Fiscal (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, DP) et URSSAF. Principe (décision de Gerson) : **simplifier, pas révolutionner** : mêmes informations qu'aujourd'hui, nouveau thème, saisie directe dans le tableau, pages de saisie supprimées.
    - **4.3a** (préparée le 07/12/2026, sans migration) : URSSAF mensuelle et trimestrielle. Construction commune avec la TVA extraite dans `dossiers/gestion_periodes.py` et les gabarits `gestion/_*.html` (TVA rendue à l'identique : HTML et captures comparés) ; point d'entrée unique de la fiscalité `fiscal_cellule` (`GESTIONS_FISCALES`, `dossiers/views/fiscal_gestion.py`) ; pages `urssaf/mensuel/` et `urssaf/trimestriel/` avec `?annee=<id AnneeFiscale>`, anciennes adresses en 301. Supprimés : pages de saisie URSSAF, anciens gabarits de gestion, ajout de clients mort (`clients_disponibles`), `URSSAFMensuelle.get_mensuels()` et `URSSAFTrimestrielle.get_trimestres()`.
-   - Suite : IS, CFE, CVAE, puis TVS, DES/DEB, Dividendes (une entrée de plus dans `GESTIONS_FISCALES` par module à périodes).
+   - **4.3b** (préparée le 07/12/2026, sans migration) : IS, CFE, CVAE au nouveau thème, sur la même construction (`GESTIONS_FISCALES` + colonnes `ColonneEnPlus`), saisie dans le tableau par `fiscal_cellule`. Nouvelle description de champ **`MontantTexte`** (`dossiers/cellule.py`) : montants enregistrés en texte, **sans conversion ni migration** (« 391+413 » compté 804, « ROLE SUPP EN 2027 » affiché tel quel). Total calculé (jamais enregistré), N‑1 / N‑2 saisis ou calculés, **marque de seuil** (gras + pastille « SEUIL », seuils lus dans `SeuilFiscal`), indicateurs sur la prochaine échéance, colonne Commentaire sur l'IS et la CFE (500 caractères à la saisie), bouton « Masquer les CFE acceptées » (`filtres.js`). Adresses `fiscal/is/gestion/`, `cfe/gestion/`, `cvae/gestion/` (`?annee=`), anciennes en 301. Supprimés : vues et gabarits de saisie et de gestion IS, CFE, CVAE, tags `seuil_style` et `seuil_depasse`.
+   - Suite : TVS (réutilise `MontantTexte`), puis DES/DEB, Dividendes (une entrée de plus dans `GESTIONS_FISCALES` par module).
 4. **4.4** Suivi comptable (liste + fiche).
 5. **4.5** Clôture (Suivi Clôture, Juridique, années).
 6. **4.6** Paie cabinet.
@@ -114,6 +115,10 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
 
 ### Phase 5 · Modèles obsolètes
 Suppression **un par un**, après vérification et accord de Gerson. Les 10 modèles vides sont traités en phase 2a.
+
+Champs à supprimer (plus ni lus ni écrits) :
+- `SuiviComptable.saisie_en_cours`, `saisie_terminee` (depuis la 4.1a).
+- `ISDeclaration.total_is`, `CFEDeclaration.total_cfe`, `CVAEDeclaration.total_cvae` (depuis la 4.3b : le total est calculé). Au 04/12/2026, deux totaux CFE enregistrés différaient du calcul : « 416,00 € » pour un solde « 416+416 » (le calcul affiche 832) et « NaN € » pour un solde « ROLE SUPP EN 2027 » (vide). À regarder avant la suppression.
 
 ## Décisions prises
 
@@ -153,9 +158,13 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 - `cabinet_compta/settings_local.py` n'est pas commité : sans lui, les tests ne se lancent pas sur un autre poste.
 
 ### Repéré pendant la phase 4.1b
-- **Liste de statuts `partials/statut_options.html`** : elle ne sert plus à la TVA (la saisie CA3M a sa liste, `tva/partials/statut_options_tva.html`, avec « Rejeté ») mais reste utilisée par 8 saisies fiscales : IS, CFE, CVAE, TVS, DES/DEB, URSSAF mensuel et trimestriel, Dividendes. Elle ne propose pas « Rejeté » (ROUGE), alors que les modèles URSSAF et Dividendes l'ont dans leurs choix : un statut « Rejeté » y repasse à « Blanc » si on réenregistre la saisie. À régler en 4.3 (même risque que celui corrigé ici pour CA3M). **Réglé pour l'URSSAF en 4.3a** (saisie dans le tableau, palette des 7 statuts) ; reste Dividendes et les autres saisies fiscales.
+- **Liste de statuts `partials/statut_options.html`** : elle ne sert plus à la TVA (la saisie CA3M a sa liste, `tva/partials/statut_options_tva.html`, avec « Rejeté ») mais reste utilisée par 8 saisies fiscales : IS, CFE, CVAE, TVS, DES/DEB, URSSAF mensuel et trimestriel, Dividendes. Elle ne propose pas « Rejeté » (ROUGE), alors que les modèles URSSAF et Dividendes l'ont dans leurs choix : un statut « Rejeté » y repasse à « Blanc » si on réenregistre la saisie. À régler en 4.3 (même risque que celui corrigé ici pour CA3M). **Réglé pour l'URSSAF en 4.3a** et pour **IS, CFE, CVAE en 4.3b** (saisie dans le tableau, palette des 7 statuts) ; reste TVS, DES/DEB et Dividendes.
 - Saisie CA3M : un montant à centimes (ancien) était effacé si l'on réenregistrait la page de saisie (`clean_int`). Décision du 03/12/2026 : euros entiers, la cellule refuse les centimes. **Réglé en 4.2a** : la page de saisie CA3M est supprimée.
 - `ca3t.html`, `ca12.html` : gardent leur tri au clic et leur recherche ; à reprendre en 4.2b avec `filtres.js` et la cellule. **Réglé en 4.2b** (gabarit commun, filtre en direct, tri par échéance puis nom).
+
+### Repéré pendant la phase 4.3b
+- **Commentaire CVAE** (`commentaire_plus_1500`) : jamais affiché dans la gestion, saisi seulement dans l'ancienne page de saisie, vide en production au 04/12/2026. Plus modifiable depuis la 4.3b (rien n'est perdu). À ajouter comme sur l'IS si le besoin revient.
+- `ColonneEnPlus` est propre à la fiscalité ; la CA12 garde sa construction (`_colonnes_ca12`, `_cellules_ca12`). À rapprocher si une autre page TVA en a besoin.
 
 ### Repéré pendant la phase 4.3a
 - **Hub client, CA3T** : `client_hub.html` boucle sur `tva_ca3t.get_trimestres`, alors que `tva_ca3t` est une `TVADeclaration`, qui n'a jamais eu cette méthode (elle était sur `URSSAFTrimestrielle`) : la ligne T1 à T4 du hub est vide. Défaut antérieur, non corrigé (le hub sera repris en 4.8).
@@ -169,7 +178,7 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 
 ### Repéré pendant la phase 2c
 - **Corrigé (push 2)** : Suivi Clôture et Juridique insèraient le texte des cellules comme du HTML (faille : un texte contenant du code s'exécutait chez les collègues, vérifié dans Chromium). Tous les formatteurs Tabulator renvoient désormais un élément rempli par `textContent`.
-- **Corrigé (push 2)** : `seuil_style` (`dossiers/templatetags/dossiers_tags.py`) renvoyait via `mark_safe` un montant N-1/N-2 non numérique (champs texte `is_n_1`, `is_n_2`, `cfe_n_1`, `cvae_n_1`) : même faille, pages de gestion IS, CFE, CVAE. Désormais `format_html` / `conditional_escape` ; montants numériques et icône de seuil inchangés (test des sorties exactes).
+- **Corrigé (push 2)**, puis **supprimé en 4.3b** (pages IS, CFE, CVAE au nouveau thème) : `seuil_style` (`dossiers/templatetags/dossiers_tags.py`) renvoyait via `mark_safe` un montant N-1/N-2 non numérique (champs texte `is_n_1`, `is_n_2`, `cfe_n_1`, `cvae_n_1`) : même faille, pages de gestion IS, CFE, CVAE. Désormais `format_html` / `conditional_escape` ; montants numériques et icône de seuil inchangés (test des sorties exactes).
 - **Même risque ailleurs, non corrigé** (inventaire du 03/12/2026) :
   - Notes (`ClientNote`, `UserNote`) : `note.contenu|safe` dans 6 templates. Chaque note n'est visible que par son auteur : risque limité à lui-même. Nettoyage en phase 4, comme bonne pratique (voir ci-dessus).
   - `dashboard/dashboard.html` : `graph1|safe`, `graph2|safe`, `calendar|safe`, code mort. Suppression en phase 4.

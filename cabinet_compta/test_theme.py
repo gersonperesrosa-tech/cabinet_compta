@@ -248,16 +248,18 @@ class LayoutTests(TestCase):
                         self.assertTrue(acces.peut_ouvrir(user, nom))
 
     def test_liens_fiscaux_selon_l_annee(self):
-        # Sans année fiscale : Fiscalité ne garde que le Dossier permanent. Les
-        # liens URSSAF n'ont pas besoin de l'année (la page la choisit, comme la
-        # TVA) : le groupe reste affiché.
+        # Sans année fiscale : TVS, DES/DEB et Dividendes disparaissent. Les liens
+        # URSSAF, IS, CFE, CVAE n'ont pas besoin de l'année (la page la choisit,
+        # comme la TVA) : ils restent affichés.
         html = self.rendre(self.staff, reverse("liste_clients"))
         self.assertIn('data-label="URSSAF"', html)
-        self.assertNotIn('data-label="IS"', html)
+        self.assertIn('data-label="IS"', html)
+        self.assertNotIn('data-label="TVS"', html)
         self.assertIn('data-label="Dossier permanent"', html)
-        annee = AnneeFiscale.objects.create(annee=date.today().year)
-        html = self.rendre(self.staff, reverse("is_gestion", args=[annee.pk]))
-        self.assertIn(f'href="{reverse("is_gestion", args=[annee.pk])}"', html)
+        AnneeFiscale.objects.create(annee=date.today().year)
+        html = self.rendre(self.staff, reverse("is_gestion"))
+        self.assertIn(f'href="{reverse("is_gestion")}"', html)
+        self.assertIn('data-label="TVS"', html)
         self.assertIn(f'href="{reverse("urssaf_mensuel_gestion")}"', html)
         self.assertEqual(self.liens_actifs(html), ["IS"])
         self.assertEqual(self.groupes_ouverts(html), ["Fiscalité"])

@@ -1498,6 +1498,56 @@ body.theme {
   color: var(--muted);
 }
 
+/* Montant enregistré en texte, qui n'est pas un nombre (« N/A », « ROLE SUPP
+   EN 2027 ») : affiché tel quel, gris italique, coupé par « … », complet au
+   survol (title). Non compté dans les totaux. */
+.cell-montant.cell-libre {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* Au-dessus du seuil (N-1, N-2 de l'IS, la CFE, la CVAE) : valeur en gras
+   + marque « Seuil » à côté, message au survol de la marque. */
+.cell-montant.is-seuil {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.cell-montant.is-seuil.cell-calcule {
+  color: var(--muted);
+}
+
+.seuil {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--warn-strong);
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  cursor: help;
+}
+
+.seuil[hidden] {
+  display: none;
+}
+
+/* Texte + pastille dans la même cellule (ex. 1447C de la CFE) */
+.cell-content .cell-texte {
+  flex: 1;
+  min-width: 0;
+}
+
 .table tr.is-archived .cell-montant,
 .table tr.is-archived .cell-texte {
   color: inherit;

@@ -22,6 +22,7 @@ from ..models import (
     TVAClientAnnee,
     TVADeclaration,
 )
+from .fiscal_gestion import GESTIONS_FISCALES, total_affiche
 
 
 def home(request):
@@ -338,6 +339,12 @@ def client_hub(request, client_id):
     is_module, is_decl = get_fiscal_module("IS")
     cfe_module, cfe_decl = get_fiscal_module("CFE")
     cvae_module, cvae_decl = get_fiscal_module("CVAE")
+    # Totaux IS, CFE, CVAE : même calcul que les pages de gestion (jamais total_*).
+    totaux_fiscaux = {
+        "is_total": total_affiche(GESTIONS_FISCALES["IS"], is_decl),
+        "cfe_total": total_affiche(GESTIONS_FISCALES["CFE"], cfe_decl),
+        "cvae_total": total_affiche(GESTIONS_FISCALES["CVAE"], cvae_decl),
+    }
     tvs_module, tvs_decl = get_fiscal_module("TVS")
     desdeb_module, desdeb_decl = get_fiscal_module("DESDEB")
     dividendes_module, dividendes_decl = get_fiscal_module("Dividendes")
@@ -360,6 +367,7 @@ def client_hub(request, client_id):
 
         "desdeb_decl": desdeb_decl,
         "dividendes_decl": dividendes_decl,
+        **totaux_fiscaux,
     })
 
 

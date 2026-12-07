@@ -7,6 +7,17 @@
 //                                             Plusieurs identifiants séparés par des espaces :
 //                                             un seul champ filtre plusieurs tableaux
 //   <p data-filtre-vide="id-tableau" hidden>  affiché quand aucune ligne ne correspond
+//   <button data-masquer-lignes="id-tableau" data-masquer-colonne="solde"
+//           data-masquer-valeurs="VERT_FONCE NA" data-libelle-actif="Afficher toutes…"
+//           aria-pressed="false">Masquer…</button>
+//                                             bouton à bascule : masque les lignes dont la
+//                                             pastille de la colonne (td[data-colonne] →
+//                                             [data-cell-statut]) a l'une de ces
+//                                             valeurs, et les clients archivés (tr.is-archived).
+//                                             Se combine avec le filtre par nom. La règle est
+//                                             relue à chaque clic ou changement du filtre : une
+//                                             ligne modifiée entre-temps ne disparaît pas sous
+//                                             le curseur.
 (function () {
     "use strict";
 
@@ -20,44 +31,85 @@
         return texte.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
     }
 
-    // Filtre d'un tableau et de son message « aucun résultat ».
-    function preparer(id) {
-        var tableau = document.getElementById(id);
-        if (!tableau) {
+    // Un tableau filtrable : recherche par nom et règle « masquer » éventuelle.
+    var tableaux = {};
+
+    function tableau(id) {
+        if (tableaux[id] !== undefined) {
+            return tableaux[id];
+        }
+        var element = document.getElementById(id);
+        if (!element) {
+            tableaux[id] = null;
             return null;
         }
-        var vide = document.querySelector('[data-filtre-vide="' + id + '"]');
-        var lignes = Array.prototype.slice.call(tableau.querySelectorAll("tbody tr[data-recherche]"));
+        var lignes = Array.prototype.slice.call(element.querySelectorAll("tbody tr[data-recherche]"));
         lignes.forEach(function (ligne) {
             ligne.dataset.rechercheSimple = simplifier(ligne.dataset.recherche);
         });
-
-        return function (cherche) {
-            var visibles = 0;
-            lignes.forEach(function (ligne) {
-                var garde = !cherche || ligne.dataset.rechercheSimple.indexOf(cherche) !== -1;
-                ligne.hidden = !garde;
-                if (garde) {
-                    visibles += 1;
-                }
-            });
-            if (vide) {
-                vide.hidden = visibles > 0 || lignes.length === 0;
-            }
+        tableaux[id] = {
+            lignes: lignes,
+            vide: document.querySelector('[data-filtre-vide="' + id + '"]'),
+            cherche: "",
+            masquer: null  // fonction(ligne) → vrai si la ligne est masquée
         };
+        return tableaux[id];
+    }
+
+    function appliquer(t) {
+        var visibles = 0;
+        t.lignes.forEach(function (ligne) {
+            var garde = (!t.cherche || ligne.dataset.rechercheSimple.indexOf(t.cherche) !== -1) &&
+                !(t.masquer && t.masquer(ligne));
+            ligne.hidden = !garde;
+            if (garde) {
+                visibles += 1;
+            }
+        });
+        if (t.vide) {
+            t.vide.hidden = visibles > 0 || t.lignes.length === 0;
+        }
     }
 
     document.querySelectorAll("input[data-filtre-lignes]").forEach(function (champ) {
-        var filtres = champ.dataset.filtreLignes.split(/\s+/).map(preparer).filter(Boolean);
+        var liste = champ.dataset.filtreLignes.split(/\s+/).map(tableau).filter(Boolean);
 
         function filtrer() {
             var cherche = simplifier(champ.value);
-            filtres.forEach(function (appliquer) {
-                appliquer(cherche);
+            liste.forEach(function (t) {
+                t.cherche = cherche;
+                appliquer(t);
             });
         }
 
         champ.addEventListener("input", filtrer);
         filtrer();  // valeur gardée par le navigateur après « Précédent »
+    });
+
+    document.querySelectorAll("button[data-masquer-lignes]").forEach(function (bouton) {
+        var t = tableau(bouton.dataset.masquerLignes);
+        if (!t) {
+            return;
+        }
+        var libelle = bouton.textContent;
+        var valeurs = bouton.dataset.masquerValeurs.split(/\s+/);
+        var colonne = bouton.dataset.masquerColonne;
+
+        // Valeur actuelle de la pastille de la colonne (lue au moment du filtrage).
+        function aMasquer(ligne) {
+            if (ligne.classList.contains("is-archived")) {
+                return true;
+            }
+            var pastille = ligne.querySelector('td[data-colonne="' + colonne + '"] [data-cell-statut]');
+            return Boolean(pastille) && valeurs.indexOf(pastille.dataset.valeur) !== -1;
+        }
+
+        bouton.addEventListener("click", function () {
+            var actif = bouton.getAttribute("aria-pressed") !== "true";
+            bouton.setAttribute("aria-pressed", actif ? "true" : "false");
+            bouton.textContent = actif ? bouton.dataset.libelleActif : libelle;
+            t.masquer = actif ? aMasquer : null;
+            appliquer(t);
+        });
     });
 })();

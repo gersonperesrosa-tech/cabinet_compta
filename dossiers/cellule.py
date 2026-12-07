@@ -9,7 +9,8 @@ l'enregistrement est refusé (conflit, code 409) au lieu d'écraser.
 Chaque page (ou famille de pages) a son point d'entrée (ex. tva_cellule pour
 toute la TVA) qui vérifie ce qui lui est propre (inscription au module), puis
 déclare ses colonnes : {colonne: (libellé, {champ: description})}, chaque
-description étant un Montant, un Statut ou un Texte (ci-dessous). La fonction
+description étant un Montant, un MontantTexte (montant enregistré en texte),
+un Statut ou un Texte (ci-dessous). La fonction
 enregistrer() fait le reste. Réponse : {"ok": true, …} ou {"ok": false, "erreur": …}.
 
 Valeurs dépendantes : enregistrer(..., dependants=fonction(ligne)) ajoute à la
@@ -20,7 +21,7 @@ dans la même ligne du tableau, les éléments data-cell-dependant="nom"
 
 import json
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
 from django.http import JsonResponse
@@ -154,6 +155,84 @@ def format_montant(valeur):
 
 def comparer_montant(valeur):
     return None if valeur is None else Decimal(valeur)
+
+
+# ----------------------------------------------------
+#   MONTANTS ENREGISTRÉS EN TEXTE (IS, CFE, CVAE, TVS)
+# ----------------------------------------------------
+# Champs CharField : le texte tapé est gardé tel quel (« 391+413 »,
+# « ROLE SUPP EN 2027 »). Lecture : « € » et espaces (insécables compris)
+# ignorés, virgule ou point décimal.
+#   nombre : « 1240 », « 1 234,00 € »     → euros entiers, compté ;
+#   calcul : « 391+413 », « 416-16 »       → résultat en euros entiers, compté ;
+#   libre  : tout autre texte (« N/A »)    → affiché tel quel, non compté.
+
+_NOMBRE = r"\d+(?:[.,]\d+)?"
+_CALCUL = re.compile(rf"[+-]?{_NOMBRE}(?:[+-]{_NOMBRE})*")
+_TERME = re.compile(rf"[+-]?{_NOMBRE}")
+_SANS_ESPACES = re.compile(r"[\s€]")  # \s : espaces insécables compris
+
+MESSAGE_SEUIL = "Au-dessus du seuil de {} € : acomptes obligatoires"
+
+
+def arrondi_euro(valeur):
+    """Euros entiers, 0,50 vers le haut (en valeur absolue)."""
+    return Decimal(valeur).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+
+
+def lire_montant_texte(valeur):
+    """Lecture d'un montant enregistré en texte.
+
+    Renvoie (sorte, montant) : sorte = "vide", "nombre", "calcul" ou "libre" ;
+    montant = Decimal en euros entiers (nombre, calcul) ou None.
+    """
+    texte_saisi = (valeur or "").strip()
+    if texte_saisi == "":
+        return "vide", None
+    brut = _SANS_ESPACES.sub("", texte_saisi)
+    if not brut or not _CALCUL.fullmatch(brut):
+        return "libre", None
+    termes = _TERME.findall(brut)
+    total = sum((Decimal(t.replace(",", ".")) for t in termes), Decimal(0))
+    return ("nombre" if len(termes) == 1 else "calcul"), arrondi_euro(total)
+
+
+def montant_chiffre(valeur):
+    """Montant compté dans les totaux (Decimal en euros entiers), ou None."""
+    return lire_montant_texte(valeur)[1]
+
+
+def somme_montants_texte(valeurs):
+    """Somme des montants chiffrés ; None s'il n'y en a aucun (total vide)."""
+    chiffres = [m for m in map(montant_chiffre, valeurs) if m is not None]
+    return sum(chiffres, Decimal(0)) if chiffres else None
+
+
+def depasse_seuil(montant, seuil):
+    return montant is not None and seuil is not None and montant > seuil
+
+
+def apparence_montant_texte(valeur, seuil=None):
+    """Affichage d'un montant texte : {"affichage", "titre", "libre", "seuil"}.
+
+    titre : texte au survol propre à la valeur (calcul ou texte libre), vide
+    sinon (la page garde alors son indication). seuil : Decimal ou None.
+    """
+    sorte, montant = lire_montant_texte(valeur)
+    texte_saisi = (valeur or "").strip()
+    if sorte == "libre":
+        affichage, titre = texte_saisi, texte_saisi
+    elif sorte == "calcul":
+        affichage, titre = format_montant(montant), f"Saisi : {texte_saisi}"
+    else:
+        affichage, titre = format_montant(montant), ""
+    return {"affichage": affichage, "titre": titre, "libre": sorte == "libre",
+            "seuil": depasse_seuil(montant, seuil)}
+
+
+def message_seuil(seuil):
+    """Texte au survol de la marque « Seuil » (seuil : Decimal)."""
+    return MESSAGE_SEUIL.format(format_montant(arrondi_euro(seuil)))
 
 
 # ----------------------------------------------------
@@ -343,6 +422,42 @@ class Texte:
 
     def reponse(self, valeur):
         return {"valeur": valeur or "", "affichage": valeur or ""}
+
+
+class MontantTexte:
+    """Montant enregistré en texte (champ CharField : IS, CFE, CVAE, TVS).
+
+    Le texte tapé est enregistré tel quel (espaces de début et de fin retirés),
+    longueur_max caractères ; vide permis (""). Le conflit se contrôle sur le
+    texte enregistré. Affichage : apparence_montant_texte (nombre ou calcul en
+    euros entiers, texte libre tel quel).
+    seuil : fonction sans argument → Decimal ou None (seuil lu en base au
+    moment de la réponse) ; la réponse dit alors si la valeur le dépasse.
+    """
+
+    def __init__(self, champ, *, initiales=None, nom="montant", longueur_max=255, seuil=None):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+        self.longueur_max = longueur_max
+        self.seuil = seuil
+
+    def lire(self, saisie):
+        valeur = saisie.strip()
+        if len(valeur) > self.longueur_max:
+            raise CelluleRefusee(f"{self.longueur_max} caractères maximum.")
+        return valeur
+
+    def lire_avant(self, avant):
+        return avant
+
+    def normaliser(self, valeur):
+        return valeur or ""
+
+    def afficher(self, valeur):
+        return valeur or ""
+
+    def reponse(self, valeur):
+        seuil = self.seuil() if self.seuil else None
+        return {"valeur": valeur or "", **apparence_montant_texte(valeur, seuil)}
 
 
 def description_declaree(colonnes, colonne, champ):

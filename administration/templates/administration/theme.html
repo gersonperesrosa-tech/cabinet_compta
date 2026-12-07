@@ -391,7 +391,24 @@
             </tbody>
         </table>
     </div>
-    <div class="card-foot">En service sur les pages TVA CA3M, CA3T et CA12 : montants, pastilles, responsable, TVA N-1 et commentaire CA12. Comportement : static/js/cellule.js, docs/theme.md § 6.</div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th class="num col-largeur" style="--w: 120px">Seuil (saisi)</th><th class="num col-largeur" style="--w: 120px">Seuil (calculé)</th><th class="num">Calcul</th><th class="num">Texte libre</th><th class="col-largeur" style="--w: 170px">Texte + pastille</th><th>Montants enregistrés en texte (IS, CFE, CVAE), marque de seuil, texte + pastille</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="cell-edit col-largeur" style="--w: 120px"><span class="cell-content"><span class="cell-montant num is-seuil">3 500</span><span class="seuil" title="Au-dessus du seuil de 3 000 € : acomptes obligatoires">Seuil</span></span></td>
+                    <td class="cell-edit col-largeur" style="--w: 120px"><span class="cell-content"><span class="cell-montant num cell-calcule is-seuil" title="Calculé : total IS 2025">5 200</span><span class="seuil" title="Au-dessus du seuil de 3 000 € : acomptes obligatoires">Seuil</span></span></td>
+                    <td class="cell-edit"><span class="cell-content"><span class="cell-montant num" title="Saisi : 391+413">804</span><span class="dot accepte" role="img" title="Accepté" aria-label="Accepté"></span></span></td>
+                    <td class="cell-edit"><span class="cell-content"><span class="cell-montant num cell-libre" title="ROLE SUPP EN 2027">ROLE SUPP EN 2027</span><span class="dot" role="img" title="À faire" aria-label="À faire"></span></span></td>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 170px"><span class="cell-content"><span class="cell-texte" title="OK 04/11/26">OK 04/11/26</span><span class="dot accepte" role="img" title="Accepté" aria-label="Accepté"></span></span></td>
+                    <td><button type="button" class="btn btn-secondary btn-sm" aria-pressed="false">Masquer les CFE acceptées</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">En service sur les pages TVA CA3M, CA3T et CA12, URSSAF, IS, CFE et CVAE : montants, pastilles, responsable, TVA N-1, commentaires, montants enregistrés en texte, marque de seuil. Comportement : static/js/cellule.js et filtres.js, docs/theme.md § 5 et § 6.</div>
 </section>
 
 {% endblock %}

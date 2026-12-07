@@ -362,19 +362,19 @@
 
                 <a class="nav-link text-white d-flex align-items-center gap-2
                    {% if request.resolver_match.url_name == 'is_gestion' %}active{% endif %}"
-                   href="{% url 'is_gestion' annee_id %}">
+                   href="{% url 'is_gestion' %}">
                     <span class="sidebar-text">IS</span>
                 </a>
 
                 <a class="nav-link text-white d-flex align-items-center gap-2
-                   {% if request.resolver_match.url_name == 'cfe_gestion' or request.resolver_match.url_name == 'cfe_saisie' %}active{% endif %}"
-                   href="{% url 'cfe_gestion' annee_id %}">
+                   {% if request.resolver_match.url_name == 'cfe_gestion' %}active{% endif %}"
+                   href="{% url 'cfe_gestion' %}">
                     <span class="sidebar-text">CFE</span>
                 </a>
 
                 <a class="nav-link text-white d-flex align-items-center gap-2
-                   {% if request.resolver_match.url_name == 'cvae_gestion' or request.resolver_match.url_name == 'cvae_saisie' %}active{% endif %}"
-                   href="{% url 'cvae_gestion' annee_id %}">
+                   {% if request.resolver_match.url_name == 'cvae_gestion' %}active{% endif %}"
+                   href="{% url 'cvae_gestion' %}">
                     <span class="sidebar-text">CVAE</span>
                 </a>
 
@@ -430,17 +430,17 @@
             </div>
 
         <a class="nav-link text-white d-flex align-items-center gap-2"
-               href="{% url 'is_gestion' last_year %}">
+               href="{% url 'is_gestion' %}">
                 <span class="sidebar-text">IS</span>
             </a>
 
             <a class="nav-link text-white d-flex align-items-center gap-2"
-               href="{% url 'cfe_gestion' last_year %}">
+               href="{% url 'cfe_gestion' %}">
                 <span class="sidebar-text">CFE</span>
             </a>
 
             <a class="nav-link text-white d-flex align-items-center gap-2"
-               href="{% url 'cvae_gestion' last_year %}">
+               href="{% url 'cvae_gestion' %}">
                 <span class="sidebar-text">CVAE</span>
             </a>
 

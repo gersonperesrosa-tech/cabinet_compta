@@ -5,12 +5,11 @@ fiscal_cellule). Plus de page de saisie : tout se saisit dans le tableau.
 """
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import get_object_or_404
-from django.urls import reverse
 
 from ..models import ClientModuleFiscal
 from .fiscal_gestion import GESTIONS_FISCALES, page_gestion_fiscale
+from .fiscal_gestion import vers_gestion_fiscale as _vers_gestion
 
 
 @login_required
@@ -26,11 +25,6 @@ def urssaf_trimestriel_gestion(request):
 # ----------------------------------------------------
 #   ANCIENNES ADRESSES (301)
 # ----------------------------------------------------
-
-def _vers_gestion(module, annee_id):
-    url = reverse(GESTIONS_FISCALES[module].url_gestion)
-    return HttpResponsePermanentRedirect(f"{url}?annee={annee_id}")
-
 
 @login_required
 def urssaf_mensuel_ancienne_adresse(request, annee_id):

@@ -1,8 +1,13 @@
 {% comment %}
   Une cellule d'une page de gestion par périodes (TVA : tva/gestion/gestion.html ;
   fiscalité : fiscal/gestion/periodes.html). docs/theme.md § 6.
-  c : la cellule (type « periode », « montant », « total » ou « texte »),
-      préparée par dossiers/gestion_periodes.py (cellules_periodes) ;
+  c : la cellule (type « periode », « montant », « total » ou « texte » ;
+      fiscalité : « montant_texte » (N-1, N-2 : montant enregistré en texte,
+      calcul et marque de seuil), « info » (lecture seule), « texte_statut »
+      (texte + pastille, ex. 1447C)), préparée par dossiers/gestion_periodes.py
+      (cellules_periodes) et dossiers/views/fiscal_gestion.py ;
+  Montant enregistré en texte (IS, CFE, CVAE) : data-saisie="texte", texte libre
+  en .cell-libre, texte au survol propre à la valeur dans data-titre-valeur.
   archive : client archivé (lecture seule) ; ligne_id : l'inscription (data-ligne) ;
   url_cellule : point d'entrée (tva_cellule, fiscal_cellule), donné par la vue ;
   palette : id de la palette des pastilles (gestion/_palette.html).
@@ -13,7 +18,7 @@
 {% if archive %}
 <td class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %}>
     <span class="cell-content">
-        <span class="cell-montant num">{{ c.montant }}</span>
+        <span class="cell-montant num{% if c.libre %} cell-libre{% endif %}"{% if c.titre_valeur %} title="{{ c.titre_valeur }}"{% endif %}>{{ c.montant }}</span>
         <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></span>
         {% if c.initiales is not None %}<span class="cell-ini">{{ c.initiales }}</span>{% endif %}
     </span>
@@ -21,8 +26,8 @@
 {% else %}
 <td class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %} data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
-        <span class="cell-montant num" data-cell-montant data-valeur="{{ c.montant_brut }}" tabindex="0"
-              title="Montant {{ c.de }} : double-clic ou Entrée pour modifier"><span data-cell-texte>{{ c.montant }}</span></span>
+        <span class="cell-montant num{% if c.libre %} cell-libre{% endif %}" data-cell-montant{% if c.texte %} data-saisie="texte" data-titre-valeur="{{ c.titre_valeur }}" data-titre-saisie="Montant {{ c.de }} : double-clic ou Entrée pour modifier"{% endif %} data-valeur="{{ c.montant_brut }}" tabindex="0"
+              title="{% if c.titre_valeur %}{{ c.titre_valeur }}{% else %}Montant {{ c.de }} : double-clic ou Entrée pour modifier{% endif %}"><span data-cell-texte>{{ c.montant }}</span></span>
         <button type="button" class="dot cell-dot {{ c.classe }}" data-cell-statut data-valeur="{{ c.statut }}" data-classe="{{ c.classe }}"
                 data-palette="{{ palette }}" data-prefixe="Statut {{ c.de }}" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></button>
         {% if c.initiales is not None %}<span class="cell-ini" data-cell-initiales>{{ c.initiales }}</span>{% endif %}
@@ -42,6 +47,45 @@
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}" data-cell-montant data-valeur="{{ c.montant_brut }}"
               data-cell-calcul="{{ c.calcul }}" data-titre-calcul="{{ c.titre_calcul }}" data-titre-saisie="{{ c.titre }}" tabindex="0"
               title="{% if c.calcule %}{{ c.titre_calcul }}{% else %}{{ c.titre }}{% endif %}"><span data-cell-texte>{{ c.montant }}</span></span>
+    </span>
+</td>
+{% endif %}
+{% elif c.type == "montant_texte" %}
+{% if archive %}
+<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px">
+    <span class="cell-content">
+        <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}"{% if c.titre_affiche %} title="{{ c.titre_affiche }}"{% endif %}>{{ c.montant }}</span>
+        {% if c.seuil %}<span class="seuil" title="{{ c.message_seuil }}">Seuil</span>{% endif %}
+    </span>
+</td>
+{% else %}
+<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
+    <span class="cell-content">
+        <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}" data-cell-montant data-saisie="texte" data-valeur="{{ c.valeur }}"
+              data-cell-calcul="{{ c.calcul }}" data-titre-calcul="{{ c.titre_calcul }}" data-calcul-seuil="{% if c.calcul_seuil %}1{% endif %}"
+              data-titre-saisie="{{ c.titre }}" data-titre-valeur="{{ c.titre_valeur }}" tabindex="0"
+              title="{{ c.titre_affiche }}"><span data-cell-texte>{{ c.montant }}</span></span>
+        {% if c.message_seuil %}<span class="seuil" data-cell-seuil title="{{ c.message_seuil }}"{% if not c.seuil %} hidden{% endif %}>Seuil</span>{% endif %}
+    </span>
+</td>
+{% endif %}
+{% elif c.type == "info" %}
+<td class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
+{% elif c.type == "texte_statut" %}
+{% if archive %}
+<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px">
+    <span class="cell-content">
+        <span class="cell-texte" title="{{ c.valeur }}">{{ c.valeur }}</span>
+        <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></span>
+    </span>
+</td>
+{% else %}
+<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
+    <span class="cell-content">
+        <span class="cell-texte" data-cell-texte-zone data-valeur="{{ c.valeur }}" data-indication="{{ c.indication }}" tabindex="0"
+              title="{{ c.valeur|default:c.indication }}"><span data-cell-texte>{{ c.valeur }}</span></span>
+        <button type="button" class="dot cell-dot {{ c.classe }}" data-cell-statut data-valeur="{{ c.statut }}" data-classe="{{ c.classe }}"
+                data-palette="{{ palette }}" data-prefixe="Statut {{ c.de }}" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></button>
     </span>
 </td>
 {% endif %}

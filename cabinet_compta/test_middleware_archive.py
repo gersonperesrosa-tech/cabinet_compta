@@ -87,8 +87,7 @@ class ParametresLusParLeMiddlewareTests(TestCase):
         # supprimées) ; le middleware reconnaît toujours ce paramètre.
         "tva_client_annee_id": set(),
         "client_module_id": {
-            "is_saisie", "cfe_saisie", "cvae_saisie", "tvs_saisie", "desdeb_saisie",
-            "dividendes_saisie",
+            "tvs_saisie", "desdeb_saisie", "dividendes_saisie",
         },
     }
 

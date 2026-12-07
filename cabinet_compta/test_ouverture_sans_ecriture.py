@@ -32,9 +32,6 @@ from paie.models import VariablePaie
 
 # module, modèle, page de saisie, page de gestion, formulaire envoyé, texte attendu ensuite
 MODULES_FISCAUX = (
-    ("IS", ISDeclaration, "is_saisie", "is_gestion", {"total_is": "4321"}, "4 321"),
-    ("CFE", CFEDeclaration, "cfe_saisie", "cfe_gestion", {"total_cfe": "4321"}, "4 321"),
-    ("CVAE", CVAEDeclaration, "cvae_saisie", "cvae_gestion", {"total_cvae": "4321"}, "4 321"),
     ("TVS", TVSDeclaration, "tvs_saisie", "tvs_gestion",
      {"total_tvs": "4321", "vehicules_count": "1", "immatriculation_1": "AB-123-CD"}, "AB-123-CD"),
     ("DESDEB", DESDEBDeclaration, "desdeb_saisie", "desdeb_gestion",
@@ -42,13 +39,16 @@ MODULES_FISCAUX = (
     ("Dividendes", DividendesDeclaration, "dividendes_saisie", "dividendes_gestion",
      {"nom": "Associe-X", "montant": "4321"}, "Associe-X"),
 )
-# URSSAF : plus de page de saisie depuis la 4.3a ; la saisie se fait dans le
-# tableau (fiscal_cellule).
+# URSSAF (4.3a), IS, CFE, CVAE (4.3b) : plus de page de saisie ; la saisie se
+# fait dans le tableau (fiscal_cellule). IS, CFE, CVAE : dossiers/test_impots.py.
 # module, modèle, page de gestion, nombre de pastilles, cellule enregistrée, texte attendu
 MODULES_URSSAF = (
     ("URSSAF Mensuel", URSSAFMensuelle, "urssaf_mensuel_gestion", 12, {"colonne": "mars"}, "4 321"),
     ("URSSAF Trimestriel", URSSAFTrimestrielle, "urssaf_trimestriel_gestion", 4,
      {"colonne": "t2"}, "4 321"),
+    ("IS", ISDeclaration, "is_gestion", 5, {"colonne": "acompte_1"}, "4 321"),
+    ("CFE", CFEDeclaration, "cfe_gestion", 3, {"colonne": "acompte"}, "4 321"),
+    ("CVAE", CVAEDeclaration, "cvae_gestion", 3, {"colonne": "acompte_1"}, "4 321"),
 )
 # Gestion TVA : plus aucune page de détail (CA3M depuis la 4.2a, CA3T et CA12
 # depuis la 4.2b) ; la saisie se fait dans le tableau (tva_cellule).
@@ -145,9 +145,6 @@ class ModulesFiscauxTests(BaseOuverture):
 
     def test_n_1_prerempli_a_l_ecran_mais_enregistre_seulement_au_post(self):
         for nom, modele, saisie, champ, total in (
-            ("IS", ISDeclaration, "is_saisie", "is_n_1", "total_is"),
-            ("CFE", CFEDeclaration, "cfe_saisie", "cfe_n_1", "total_cfe"),
-            ("CVAE", CVAEDeclaration, "cvae_saisie", "cvae_n_1", "total_cvae"),
             ("TVS", TVSDeclaration, "tvs_saisie", "tvs_n_1", "total_tvs"),
         ):
             with self.subTest(module=nom):

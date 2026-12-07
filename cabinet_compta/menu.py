@@ -73,9 +73,9 @@ MENU_CABINET = (
             Lien("Franchise et exonérés", "tva_gestion_fr_exo"),
         )),
         Groupe("Fiscalité", "banque", (
-            Lien("IS", "is_gestion", ("is_saisie",), parametre=ANNEE_FISCALE),
-            Lien("CFE", "cfe_gestion", ("cfe_saisie",), parametre=ANNEE_FISCALE),
-            Lien("CVAE", "cvae_gestion", ("cvae_saisie",), parametre=ANNEE_FISCALE),
+            Lien("IS", "is_gestion"),
+            Lien("CFE", "cfe_gestion"),
+            Lien("CVAE", "cvae_gestion"),
             Lien("TVS", "tvs_gestion", ("tvs_saisie",), parametre=ANNEE_FISCALE),
             Lien("DES/DEB", "desdeb_gestion", ("desdeb_saisie",), parametre=ANNEE_FISCALE),
             Lien("Dividendes", "dividendes_gestion", ("dividendes_saisie",),
