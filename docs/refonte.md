@@ -93,6 +93,10 @@ Une page ou un groupe de pages **par push**, dans cet ordre (décidé le 03/12/2
 5. **4.5** Clôture, en deux push :
    - **4.5a** (préparée le 08/12/2026, **migration `cloture/0016`**, listes de choix seulement) : nouvel onglet **ECF** (choix `ecf` du champ `tableau`, 11 colonnes), libellé « À faire » pour `non_commence`. **Une seule page pour Suivi Clôture, Juridique et ECF** au nouveau thème (`cloture/suivi.html`, `static/js/suivi_cloture.js`), Tabulator 6.6.1 hébergé dans le projet (`static/vendor/tabulator/`, plus d'appel à unpkg), composant « Tableau Tabulator » (`theme.css` § 21, `docs/theme.md` § 5). Cartes-filtres, filtre par nom, tri, collage contrôlé (cases refusées signalées). `TABLEAUX` décrit aussi les colonnes d'identité ; régime TVA commun (`dossiers/regime_tva.py`, sorti de `views/suivi.py`). Inscription Juridique / ECF par le même code (`_lignes_inscrites`, `_inscrire`, `cloture_ajouter_inscription`, `cloture_retirer_inscription`) ; retirer un client de l'année supprime ses lignes Juridique et ECF. Seuls les clients de l'année sont affichés. Pages des années au nouveau thème : page unique « Années de clôture » (création refusée pour une année existante), page d'une année, ajout de clients (cases dépendantes `data-coche-si`). Adresses : `/cloture/suivi/` (ancienne en 301), `/cloture/suivi-ecf/`. Supprimés : `tableau_experimental.html`, `create.html`, colonne et liste « Statut général », bouton « Masquer les terminés ».
    - **4.5b** (à venir, pour toute l'application) : **clients archivés dans un second tableau** sous le tableau principal, « Clients archivés (n) », **replié par défaut** ; le filtre par nom est commun aux deux tableaux, le tri est séparé. Pages : TVA, URSSAF, fiscalité, Suivi comptable et clôture. **Pas** Clients, Dossier permanent ni Paie.
+     Décisions de Gerson du 08/12/2026, à faire dans la même phase :
+     - **Statut du suivi comptable cliquable** : sur toutes les pages qui affichent ce statut en 1re colonne (TVA, URSSAF, fiscalité, et toute autre page concernée), l'icône devient un lien vers la page du Suivi comptable, avec le client dans l'adresse (ex. `?client=<id>`). La page défile jusqu'à la ligne du client et la met en évidence quelques secondes. **Composant commun, un seul pour toutes les pages.** Au survol : « Suivi comptable : <statut> — ouvrir ».
+     - **Client sans suivi comptable** (case « Saisie comptable », `Client.module_saisie`, décochée) : pas de statut dans la colonne (cellule vide, « Pas de suivi comptable » au survol), pas de lien. Un client qui a la case cochée mais aucun suivi enregistré garde « À faire » cliquable.
+     - **Client archivé** : pas de lien (il n'est pas dans le Suivi comptable).
 6. **4.6** Paie cabinet.
 7. **4.7** Facturation sociale.
 8. **4.8** Clients (liste, fiche, hub, archives, recherche). À regarder : `Client.module_cloture` n'est utilisé par aucune inscription de clôture (les inscriptions passent par `ClotureAnnee.clients`), relevé en 4.5a.
@@ -155,6 +159,7 @@ L'état « en retard » aura son propre rouge d'état, distinct du rouge de sign
 
 ### Comportement
 - `ClientArchiveMiddleware` met `module_paie` à faux quand on ouvre un client archivé qui l'a encore, même en GET. Une seule écriture par client, limitée à ce champ depuis la phase 2b. Gardé par décision.
+- **Tableau de bord** : les clients sans suivi comptable (`module_saisie` décoché) ne doivent pas être comptés dans ses données (décision de Gerson du 08/12/2026). À voir quand il sera refait.
 
 ### Repéré pendant la phase 0
 - `cabinet_compta/context_processors.py` compare les groupes « Client » et « Partenaire » en respectant la casse, alors que `acces.py` l'ignore.
