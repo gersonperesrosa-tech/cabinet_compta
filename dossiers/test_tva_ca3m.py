@@ -122,7 +122,7 @@ class PageGestionTests(BaseCA3M):
         entete = re.search(r"<thead>.*?</thead>", html, re.S).group()
         self.assertEqual(len(re.findall(r"<th[ >]", entete)), 17)
         # Mois en cours (décembre 2026) mis en évidence, en-tête et cellules.
-        self.assertEqual(re.findall(r'<th class="num is-current"[^>]*>([^<]+)<', entete), ["Déc."])
+        self.assertEqual(re.findall(r'<th class="num is-current"[^>]*><button type="button" class="th-tri">([^<]+)<', entete), ["Déc."])
         for ligne in self.lignes(html):
             self.assertEqual(ligne.count("is-current"), 1)
             self.assertEqual(len(re.findall(r"<td[ >]", ligne)), 17)
@@ -156,7 +156,7 @@ class PageGestionTests(BaseCA3M):
             statut_mars="ROUGE",
         )
         ligne = [l for l in self.lignes(self.ouvrir().content.decode()) if "Alpha" in l][0]
-        cellules = re.findall(r'<td class="cell-edit.*?</td>', ligne, re.S)
+        cellules = re.findall(r'<td (?:data-tri="[^"]*" )?class="cell-edit.*?</td>', ligne, re.S)
         self.assertEqual(len(cellules), 12)
         janvier, fevrier, mars = cellules[:3]
         self.assertIn('data-colonne="janvier"', janvier)

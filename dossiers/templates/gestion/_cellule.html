@@ -18,10 +18,12 @@
   palette : id de la palette des pastilles (gestion/_palette.html).
   Initiales : seulement si la déclaration en a (c.initiales n'est pas None).
   Largeur imposée (CA12) : classe col-largeur et variable --w.
+  Tri (4.3d) : c.tri = valeur de tri (gestion_periodes.ajouter_tri), en data-tri ;
+  absente dans le détail déplié (TVS), qui ne se trie pas.
 {% endcomment %}
 {% if c.type == "periode" %}
 {% if archive %}
-<td class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}{% if c.total %} col-total{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %}>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}{% if c.total %} col-total{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %}>
     <span class="cell-content">
         <span class="cell-montant num{% if c.libre %} cell-libre{% endif %}"{% if c.titre_valeur %} title="{{ c.titre_valeur }}"{% endif %}>{{ c.montant }}</span>
         <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></span>
@@ -29,7 +31,7 @@
     </span>
 </td>
 {% else %}
-<td class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}{% if c.total %} col-total{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %} data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit{% if c.courant %} is-current{% endif %}{% if c.largeur %} col-largeur{% endif %}{% if c.total %} col-total{% endif %}"{% if c.largeur %} style="--w: {{ c.largeur }}px"{% endif %} data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
         <span class="cell-montant num{% if c.libre %} cell-libre{% endif %}" data-cell-montant{% if c.texte %} data-saisie="texte" data-titre-valeur="{{ c.titre_valeur }}" data-titre-saisie="Montant {{ c.de }} : double-clic ou Entrée pour modifier"{% endif %} data-valeur="{{ c.montant_brut }}" tabindex="0"
               title="{% if c.titre_valeur %}{{ c.titre_valeur }}{% else %}Montant {{ c.de }} : double-clic ou Entrée pour modifier{% endif %}"><span data-cell-texte>{{ c.montant }}</span></span>
@@ -41,13 +43,13 @@
 {% endif %}
 {% elif c.type == "montant" %}
 {% if archive %}
-<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit col-largeur" style="--w: {{ c.largeur }}px">
     <span class="cell-content">
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}"{% if c.calcule %} title="{{ c.titre_calcul }}"{% endif %}>{{ c.montant }}</span>
     </span>
 </td>
 {% else %}
-<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}" data-cell-montant data-valeur="{{ c.montant_brut }}"
               data-cell-calcul="{{ c.calcul }}" data-titre-calcul="{{ c.titre_calcul }}" data-titre-saisie="{{ c.titre }}" tabindex="0"
@@ -57,13 +59,13 @@
 {% endif %}
 {% elif c.type == "montant_texte" %}
 {% if archive %}
-<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit col-largeur" style="--w: {{ c.largeur }}px">
     <span class="cell-content">
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}"{% if c.calcule %} title="{{ c.titre_calcul }}"{% elif c.titre_valeur %} title="{{ c.titre_valeur }}"{% endif %}>{% if c.seuil %}{% include "gestion/_seuil.html" %}{% endif %}{{ c.montant }}</span>
     </span>
 </td>
 {% else %}
-<td class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}"{% if sous_ligne %} data-sous-ligne="{{ sous_ligne }}"{% endif %}>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}"{% if sous_ligne %} data-sous-ligne="{{ sous_ligne }}"{% endif %}>
     <span class="cell-content">
         <span class="cell-montant num{% if c.calcule %} cell-calcule{% endif %}{% if c.libre %} cell-libre{% endif %}{% if c.seuil %} is-seuil{% endif %}" data-cell-montant data-saisie="texte" data-valeur="{{ c.valeur }}"
               data-cell-calcul="{{ c.calcul }}" data-titre-calcul="{{ c.titre_calcul }}" data-calcul-seuil="{% if c.calcul_seuil %}1{% endif %}"
@@ -73,17 +75,17 @@
 </td>
 {% endif %}
 {% elif c.type == "info" %}
-<td class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
 {% elif c.type == "texte_statut" %}
 {% if archive %}
-<td class="cell-edit is-texte col-largeur{% if c.courant %} is-current{% endif %}" style="--w: {{ c.largeur }}px">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit is-texte col-largeur{% if c.courant %} is-current{% endif %}" style="--w: {{ c.largeur }}px">
     <span class="cell-content">
         <span class="cell-texte" title="{{ c.valeur }}">{{ c.valeur }}</span>
         <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></span>
     </span>
 </td>
 {% else %}
-<td class="cell-edit is-texte col-largeur{% if c.courant %} is-current{% endif %}" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit is-texte col-largeur{% if c.courant %} is-current{% endif %}" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
         <span class="cell-texte" data-cell-texte-zone data-valeur="{{ c.valeur }}" data-indication="{{ c.indication }}" tabindex="0"
               title="{{ c.valeur|default:c.indication }}"><span data-cell-texte>{{ c.valeur }}</span></span>
@@ -93,35 +95,35 @@
 </td>
 {% endif %}
 {% elif c.type == "total" %}
-<td class="num col-largeur col-total" style="--w: {{ c.largeur }}px" data-cell-dependant="{{ c.nom }}">{{ c.affichage }}</td>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="num col-largeur col-total" style="--w: {{ c.largeur }}px" data-cell-dependant="{{ c.nom }}">{{ c.affichage }}</td>
 {% elif c.type == "texte" %}
 {% if archive %}
-<td class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="col-largeur" style="--w: {{ c.largeur }}px" title="{{ c.valeur }}">{{ c.valeur }}</td>
 {% else %}
-<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}"{% if sous_ligne %} data-sous-ligne="{{ sous_ligne }}"{% endif %}>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}"{% if sous_ligne %} data-sous-ligne="{{ sous_ligne }}"{% endif %}>
     <span class="cell-texte" data-cell-texte-zone data-valeur="{{ c.valeur }}" data-indication="{{ c.indication }}" tabindex="0"
           title="{{ c.valeur|default:c.indication }}"><span data-cell-texte>{{ c.valeur }}</span></span>
 </td>
 {% endif %}
 {% elif c.type == "date" %}
 {% if archive %}
-<td class="col-largeur" style="--w: {{ c.largeur }}px">{{ c.affichage }}</td>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="col-largeur" style="--w: {{ c.largeur }}px">{{ c.affichage }}</td>
 {% else %}
-<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}"{% if sous_ligne %} data-sous-ligne="{{ sous_ligne }}"{% endif %}>
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}"{% if sous_ligne %} data-sous-ligne="{{ sous_ligne }}"{% endif %}>
     <span class="cell-texte" data-cell-texte-zone data-saisie="date" data-valeur="{{ c.valeur }}" data-indication="{{ c.indication }}" tabindex="0"
           title="{{ c.affichage|default:c.indication }}"><span data-cell-texte>{{ c.affichage }}</span></span>
 </td>
 {% endif %}
 {% elif c.type == "date_statut" %}
 {% if archive %}
-<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px">
     <span class="cell-content">
         <span class="cell-texte">{{ c.affichage }}</span>
         <span class="dot {{ c.classe }}" role="img" title="{{ c.libelle }}" aria-label="Statut {{ c.de }} : {{ c.libelle }}"></span>
     </span>
 </td>
 {% else %}
-<td class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="cell-edit is-texte col-largeur" style="--w: {{ c.largeur }}px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ ligne_id }}" data-colonne="{{ c.cle }}">
     <span class="cell-content">
         <span class="cell-texte" data-cell-texte-zone data-saisie="date" data-valeur="{{ c.valeur }}" data-indication="{{ c.indication }}" tabindex="0"
               title="{{ c.affichage|default:c.indication }}"><span data-cell-texte>{{ c.affichage }}</span></span>
@@ -131,7 +133,7 @@
 </td>
 {% endif %}
 {% elif c.type == "vehicules" %}
-<td class="col-souple" style="--w: {{ c.largeur }}px">
+<td {% if c.tri is not None %}data-tri="{{ c.tri }}" {% endif %}class="col-souple" style="--w: {{ c.largeur }}px">
     <span class="cell-resume">
         <span class="cell-resume-texte" data-cell-dependant="vehicules" data-dependant-ligne="{{ ligne_id }}" title="{{ c.titre }}">{{ c.affichage }}</span>
         {% if c.nombre or not archive %}<button type="button" class="btn-deplier" data-deplier="detail-{{ ligne_id }}" aria-controls="detail-{{ ligne_id }}"

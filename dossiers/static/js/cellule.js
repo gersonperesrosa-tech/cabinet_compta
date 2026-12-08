@@ -58,6 +58,8 @@
 //            dependants: {nom: {valeur, affichage}} (facultatif),
 //            indicateurs: {nom: valeur} (facultatif)}
 //           ou {ok: false, erreur} (la valeur précédente est alors rétablie).
+// Après un enregistrement réussi, la cellule émet l'événement
+// « cellule:enregistree » (remonte le document) : tri.js s'en sert.
 (function () {
     "use strict";
 
@@ -166,6 +168,11 @@
                 majDependants(cellule, resultat.dependants);
                 majIndicateurs(resultat.indicateurs);
                 annoncer("Enregistré.", "ok");
+                // Prévient les autres composants (tri.js : valeur de tri),
+                // une fois l'affichage de la cellule mis à jour par l'appelant.
+                setTimeout(function () {
+                    cellule.dispatchEvent(new CustomEvent("cellule:enregistree", {bubbles: true}));
+                }, 0);
             } else {
                 var erreur = (resultat && resultat.erreur) || "Enregistrement impossible.";
                 etat(cellule, "is-error", erreur);

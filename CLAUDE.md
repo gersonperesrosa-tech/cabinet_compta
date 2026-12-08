@@ -101,6 +101,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-08 · Refonte phase 4.3d : finitions de la phase 4.3 (phase 4.3 terminée)
+- **Dossier permanent** : section Clients du menu, sous Archives (ce n'est pas un module fiscal).
+- **Tri des colonnes = composant commun** `tri.js` + `gestion/_tri.html` (`th[data-tri-type]`, cases `data-tri`). Une seule règle de valeur de tri : `valeur_tri` (`gestion_periodes.py`), recopiée dans `tri.js`. Simple clic (le double-clic reste à la saisie) ; **texte libre après les nombres et cases vides en dernier, dans les deux sens** (décision de Gerson) ; rien de mémorisé. Le statut du suivi comptable n'est jamais triable. Toute nouvelle page de gestion : `ajouter_tri` sur ses cellules et `tri` sur ses en-têtes.
+- **« Masquer les déclarations traitées »** : `bouton_masquer_traitees` sur l'index des indicateurs de la page (jamais une autre règle de période) ; Télétransmis, Accepté, Non concerné + archivés. Gabarit commun `gestion/_masquer.html` (CFE comprise).
+- **Défilement automatique** : `periode_defilement` → `th[data-defiler]` ; le tableau défile, jamais la page.
+- `cellule.js` émet `cellule:enregistree` après un enregistrement réussi : les autres composants s'y abonnent, `cellule.js` reste sans règle métier.
+
 ### 2026-12-07 · Refonte phase 4.3c : TVS, DES/DEB, Dividendes (phase 4.3 terminée)
 - **Pas d'indicateurs** sur ces 3 pages : `periode_indicateur=None` dans `GESTIONS_FISCALES`.
 - **Cellule Date** (`Date`, `dossiers/cellule.py`) : jj/mm/aaaa, j/m/aaaa, jj/mm/aa → 20aa, vide permis. À réutiliser pour toute date saisie dans un tableau.

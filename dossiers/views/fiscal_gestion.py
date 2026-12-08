@@ -50,6 +50,11 @@ from dossiers.cellule import (
     verifier_client_modifiable,
 )
 from dossiers.gestion_periodes import (
+    TRI_DATE,
+    TRI_NOMBRE,
+    TRI_TEXTE,
+    ajouter_tri,
+    bouton_masquer_traitees,
     cellules_modifiables,
     cellules_periodes,
     cle_alphabetique,
@@ -109,6 +114,11 @@ class GestionFiscale:
     avant: tuple = ()                    # ColonneEnPlus avant les périodes
     apres: tuple = ()                    # ColonneEnPlus après le Total
     masquer: Optional[dict] = None       # bouton « Masquer… » (filtres.js), voir CFE
+    # Bouton « Masquer les déclarations traitées » sur la période des indicateurs (4.3d).
+    masquer_traitees: bool = False
+    # (année, aujourd'hui) → index de la colonne vers laquelle le tableau défile
+    # à l'ouverture (data-defiler, 4.3d), ou None.
+    periode_defilement: Optional[Callable] = None
     # Périodes en texte + pastille (DES/DEB : référence du mois).
     texte_periodes: bool = False
     # Total enregistré (saisi à la main) au lieu d'un total calculé : sert au
@@ -234,6 +244,7 @@ GESTIONS_FISCALES = {
         url_gestion="urssaf_mensuel_gestion",
         periode_courante=index_mois_en_cours, periode_indicateur=index_mois_echu,
         note_indicateur="Dernier mois échu", aucun_indicateur="Aucun mois échu",
+        masquer_traitees=True, periode_defilement=index_mois_echu,
     ),
     "URSSAF Trimestriel": GestionFiscale(
         module="URSSAF Trimestriel", titre="URSSAF trimestrielle", surtitre="Fiscal · URSSAF",
@@ -243,6 +254,7 @@ GESTIONS_FISCALES = {
         url_gestion="urssaf_trimestriel_gestion",
         periode_courante=index_trimestre_en_cours, periode_indicateur=index_trimestre_echu,
         note_indicateur="Dernier trimestre échu", aucun_indicateur="Aucun trimestre échu",
+        masquer_traitees=True, periode_defilement=index_trimestre_echu,
     ),
     "IS": GestionFiscale(
         module="IS", titre="Impôt sur les sociétés (IS)", surtitre="Fiscal",
@@ -250,6 +262,7 @@ GESTIONS_FISCALES = {
         modele=ISDeclaration, periodes=PERIODES_IS, url_gestion="is_gestion",
         periode_courante=aucune_periode, periode_indicateur=prochaine_echeance_is,
         note_indicateur="Prochaine échéance", aucun_indicateur="",
+        masquer_traitees=True,
         montant_texte=True,
         total=("Total", "Acomptes 1 à 4 + solde (montants chiffrés)"),
         avant=(
@@ -298,6 +311,7 @@ GESTIONS_FISCALES = {
         modele=CVAEDeclaration, periodes=PERIODES_CVAE, url_gestion="cvae_gestion",
         periode_courante=aucune_periode, periode_indicateur=prochaine_echeance_cvae,
         note_indicateur="Prochaine échéance", aucun_indicateur="",
+        masquer_traitees=True,
         montant_texte=True,
         total=("Total", "Acompte 1 + acompte 2 + solde (montants chiffrés)"),
         avant=(
@@ -354,7 +368,7 @@ GESTIONS_FISCALES = {
         url_gestion="desdeb_gestion",
         periode_courante=index_mois_en_cours, periode_indicateur=None,
         note_indicateur="", aucun_indicateur="",
-        texte_periodes=True,
+        texte_periodes=True, periode_defilement=index_mois_echu,
         avant=(
             ColonneEnPlus("texte", "responsable", "Responsable", "Responsable", 140, champ="responsable",
                           indication="Responsable : double-clic ou Entrée pour modifier"),
@@ -553,15 +567,27 @@ def _cellule_en_plus(colonne, decl, client, totaux, seuil, annee, sous_lignes=()
     return cellule
 
 
-def _entete(c):
+# Sorte de tri d'une colonne en plus (4.3d, static/js/tri.js).
+TRI_COLONNE = {
+    "precedente": TRI_NOMBRE, "montant": TRI_NOMBRE, "montant_texte": TRI_NOMBRE,
+    "montant_statut": TRI_NOMBRE, "vehicules": TRI_NOMBRE,
+    "cloture": TRI_DATE, "date": TRI_DATE, "date_statut": TRI_DATE,
+    "texte": TRI_TEXTE, "texte_statut": TRI_TEXTE,
+}
+
+
+def _entete(c, tri=True):
+    """En-tête d'une colonne en plus. tri=False : colonne non triable (détail TVS)."""
     classe = "num" if c.sorte in ("precedente", "montant", "montant_texte", "montant_statut") else ""
     if c.total:
         classe += " col-total"
+    sorte_tri = TRI_COLONNE[c.sorte] if tri else None
     if c.sorte == "vehicules":
         # Colonne souple (largeur minimum) : prend la place restante, pour que
         # les colonnes fixes gardent leur largeur quand le tableau est étroit.
-        return {"court": c.court, "titre": c.titre, "largeur": None, "souple": c.largeur, "classe": "col-souple"}
-    return {"court": c.court, "titre": c.titre, "largeur": c.largeur, "classe": classe}
+        return {"court": c.court, "titre": c.titre, "largeur": None, "souple": c.largeur, "classe": "col-souple",
+                "tri": sorte_tri}
+    return {"court": c.court, "titre": c.titre, "largeur": c.largeur, "classe": classe, "tri": sorte_tri}
 
 
 def _colonnes_page(gestion, colonnes_periodes_):
@@ -569,7 +595,8 @@ def _colonnes_page(gestion, colonnes_periodes_):
     entete = _entete
     colonnes = [entete(c) for c in gestion.avant] + colonnes_periodes_
     if gestion.total:
-        colonnes.append({"court": gestion.total[0], "titre": gestion.total[1], "classe": "num col-total", "largeur": 110})
+        colonnes.append({"court": gestion.total[0], "titre": gestion.total[1], "classe": "num col-total", "largeur": 110,
+                         "tri": TRI_NOMBRE})
     return colonnes + [entete(c) for c in gestion.apres]
 
 
@@ -664,6 +691,16 @@ def ancienne_saisie(module, cm_id):
     return vers_gestion_fiscale(module, cm.annee_id)
 
 
+def _bouton_masquer(gestion, annee, indicateur):
+    """Bouton « Masquer… » de la page : celui du module (CFE), ou « Masquer les
+    déclarations traitées » sur la période des indicateurs ; None sinon."""
+    if gestion.masquer:
+        return gestion.masquer
+    if annee is not None and gestion.masquer_traitees:
+        return bouton_masquer_traitees(gestion.periodes, indicateur)
+    return None
+
+
 def page_gestion_fiscale(request, gestion):
     """Page de gestion d'un module fiscal par périodes (docs/theme.md § 6 et § 7).
 
@@ -675,12 +712,14 @@ def page_gestion_fiscale(request, gestion):
     annee = annee_fiscale_demandee(request)
     aujourd_hui = timezone.localdate()
     lignes = []
-    courante = indicateur = None
+    courante = indicateur = defiler = None
     detail_ouvert = request.GET.get("detail", "")
     if annee is not None:
         courante = gestion.periode_courante(annee.annee, aujourd_hui)
         if gestion.periode_indicateur is not None:
             indicateur = gestion.periode_indicateur(annee.annee, aujourd_hui)
+        if gestion.periode_defilement is not None:
+            defiler = gestion.periode_defilement(annee.annee, aujourd_hui)
 
         # Clients archivés compris (grisés, lecture seule).
         cms, declarations = _inscriptions(gestion, annee)
@@ -702,6 +741,7 @@ def page_gestion_fiscale(request, gestion):
             if en_plus:
                 cellules = _cellules_page(gestion, cellules, decl, client, totaux, seuil, annee,
                                           sous_lignes.get(cm.pk, []))
+            ajouter_tri(cellules)
             lignes.append({
                 "cm": cm,
                 "client": client,
@@ -714,7 +754,8 @@ def page_gestion_fiscale(request, gestion):
         # Tri alphabétique par nom de client (accents ignorés).
         lignes.sort(key=lambda l: (cle_alphabetique(l["client"].nom), l["cm"].pk))
 
-    colonnes = colonnes_periodes(gestion.periodes, courante)
+    colonnes = colonnes_periodes(gestion.periodes, courante, defiler,
+                                 tri=TRI_TEXTE if gestion.texte_periodes else TRI_NOMBRE)
     if gestion.texte_periodes:
         for c in colonnes:
             c.update(classe="", largeur=LARGEUR_TEXTE_PERIODE)
@@ -729,7 +770,8 @@ def page_gestion_fiscale(request, gestion):
         "nb_colonnes": 3 + len(colonnes),
         "indicateurs": (indicateurs_periodes(lignes, gestion.periodes, indicateur)
                         if gestion.periode_indicateur is not None else None),
-        "colonnes_detail": [_entete(c) for c in gestion.detail.colonnes] if gestion.detail else [],
+        "colonnes_detail": [_entete(c, tri=False) for c in gestion.detail.colonnes] if gestion.detail else [],
+        "masquer": _bouton_masquer(gestion, annee, indicateur),
         "pastilles": tva_statuts.PASTILLES,
         "url_cellule": reverse("fiscal_cellule"),
         "palette": "palette-statuts",

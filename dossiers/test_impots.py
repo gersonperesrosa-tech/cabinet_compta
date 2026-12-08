@@ -290,7 +290,7 @@ class PagesTests(BaseImpots):
         for nom in ("is_gestion", "cfe_gestion", "cvae_gestion"):
             with self.subTest(nom):
                 html = self.html(nom)
-                self.assertEqual(len(re.findall(r'<th class="num col-total col-largeur"[^>]*>Total</th>', html)), 1)
+                self.assertEqual(len(re.findall(r'<th class="num col-total col-largeur"[^>]*><button type="button" class="th-tri">Total<', html)), 1)
                 for ligne in self.lignes(html):
                     self.assertEqual(ligne.count('class="num col-largeur col-total"'), 1)
                     self.assertIn('class="num col-largeur col-total" style="--w: 110px" data-cell-dependant="total">', ligne)
@@ -320,7 +320,8 @@ class PagesTests(BaseImpots):
                                r'data-masquer-colonne="solde"\s+data-masquer-valeurs="VERT_FONCE NA" '
                                r'data-libelle-actif="Afficher toutes les CFE">Masquer les CFE acceptées</button>')
         self.assertIn("js/filtres.js", html)
-        self.assertNotIn("data-masquer-lignes", self.html("is_gestion"))
+        # IS : bouton « Masquer les déclarations traitées » (4.3d), pas celui de la CFE.
+        self.assertNotIn("Masquer les CFE acceptées", self.html("is_gestion"))
         self.assertNotIn("<select", html.split("</thead>")[1])  # plus de liste « statut du solde »
 
     def test_annee_sans_parametre(self):

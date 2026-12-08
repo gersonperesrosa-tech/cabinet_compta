@@ -49,18 +49,19 @@
             <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
             <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
                    placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-{{ regime.code|lower }}">
-        </div>
+        </div>{% if masquer %}
+        {% include "gestion/_masquer.html" with tableau="tableau-"|add:regime.code|lower %}{% endif %}
     </div>
     <div class="table-wrap">
         <table class="table" id="tableau-{{ regime.code|lower }}">
             <thead>
                 <tr>
                     <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
-                    <th class="col-fixe" style="--w: 56px; --left: 44px">Resp.</th>
-                    <th class="col-fixe num" style="--w: 64px; --left: 100px">N°</th>
-                    <th class="col-fixe" style="--w: 230px; --left: 164px">Client</th>
-                    <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px">Échéance</th>
-                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% endif %} title="{{ m.titre }}">{{ m.court }}</th>{% endfor %}
+                    <th class="col-fixe" style="--w: 56px; --left: 44px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Resp." %}</th>
+                    <th class="col-fixe num" style="--w: 64px; --left: 100px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
+                    <th class="col-fixe" style="--w: 230px; --left: 164px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="Échéance" %}</th>
+                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% endif %} title="{{ m.titre }}"{% if m.tri %} data-tri-type="{{ m.tri }}"{% endif %}{% if m.defiler %} data-defiler{% endif %}>{% if m.tri %}{% include "gestion/_tri.html" with libelle=m.court %}{% else %}{{ m.court }}{% endif %}</th>{% endfor %}
                 </tr>
             </thead>
             <tbody>
@@ -69,18 +70,18 @@
                 <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
                     <td class="col-fixe center" style="--w: 44px; --left: 0px">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
                     {% if client.archive %}
-                    <td class="col-fixe" style="--w: 56px; --left: 44px" title="{{ ligne.responsable }}">{{ ligne.responsable }}</td>
+                    <td class="col-fixe" style="--w: 56px; --left: 44px" data-tri="{{ ligne.responsable }}" title="{{ ligne.responsable }}">{{ ligne.responsable }}</td>
                     {% else %}
-                    <td class="col-fixe cell-edit is-texte" style="--w: 56px; --left: 44px" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="responsable">
+                    <td class="col-fixe cell-edit is-texte" style="--w: 56px; --left: 44px" data-tri="{{ ligne.responsable }}" data-cell data-url="{% url 'tva_cellule' %}" data-ligne="{{ ligne.tca.pk }}" data-colonne="responsable">
                         <span class="cell-texte" data-cell-texte-zone data-valeur="{{ ligne.responsable }}" data-indication="Responsable de la déclaration : double-clic ou Entrée pour modifier" tabindex="0"
                               title="{{ ligne.responsable|default:'Responsable de la déclaration : double-clic ou Entrée pour modifier' }}"><span data-cell-texte>{{ ligne.responsable }}</span></span>
                     </td>
                     {% endif %}
-                    <td class="col-fixe num" style="--w: 64px; --left: 100px">{{ client.numero|default_if_none:"" }}</td>
-                    <td class="col-fixe strong" style="--w: 230px; --left: 164px" title="{{ client.nom }}">
+                    <td class="col-fixe num" style="--w: 64px; --left: 100px" data-tri="{{ client.numero|default_if_none:'' }}">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-fixe strong" style="--w: 230px; --left: 164px" data-tri="{{ client.nom }}" title="{{ client.nom }}">
                         {% if client.archive %}{{ client.nom }}{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
                     </td>
-                    <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px">
+                    <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 394px" data-tri="{% if not client.archive %}{{ client.jour_echeance_tva|default_if_none:'' }}{% endif %}">
                         {% if client.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ client.jour_echeance_tva|default_if_none:"" }}{% endif %}
                     </td>
                     {% for c in ligne.cellules %}
@@ -108,5 +109,6 @@
 
 {% block scripts %}
 <script src="{% static 'js/filtres.js' %}"></script>
+<script src="{% static 'js/tri.js' %}"></script>
 <script src="{% static 'js/cellule.js' %}"></script>
 {% endblock %}

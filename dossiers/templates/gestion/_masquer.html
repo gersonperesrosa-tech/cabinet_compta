@@ -1,0 +1,7 @@
+{% comment %}
+  Bouton « Masquer… » en tête de carte (docs/theme.md § 5, filtres.js data-masquer-lignes).
+  masquer : {"colonne", "valeurs", "libelle", "libelle_actif"} (CFE : GESTIONS_FISCALES ;
+  déclarations traitées : gestion_periodes.bouton_masquer_traitees) ; tableau : id du tableau.
+{% endcomment %}<button type="button" class="btn btn-secondary btn-sm" aria-pressed="false"
+                data-masquer-lignes="{{ tableau }}" data-masquer-colonne="{{ masquer.colonne }}"
+                data-masquer-valeurs="{{ masquer.valeurs }}" data-libelle-actif="{{ masquer.libelle_actif }}">{{ masquer.libelle }}</button>

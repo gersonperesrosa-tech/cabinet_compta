@@ -64,6 +64,8 @@ MENU_CABINET = (
              ("fiche_client", "client_hub", "client_search", "ajouter_client",
               "client_notes", "view_note", "edit_note"), icone="utilisateurs"),
         Lien("Archives", "archives_clients", icone="archive"),
+        # Le Dossier permanent n'est pas un module fiscal (4.3d).
+        Lien("Dossier permanent", "dp_gestion", ("dp_saisie",), icone="dossier"),
     )),
     Section("Fiscal", (
         Groupe("Déclarations TVA", "recu", (
@@ -79,7 +81,6 @@ MENU_CABINET = (
             Lien("TVS", "tvs_gestion"),
             Lien("DES/DEB", "desdeb_gestion"),
             Lien("Dividendes", "dividendes_gestion"),
-            Lien("Dossier permanent", "dp_gestion", ("dp_saisie",)),
         )),
         Groupe("URSSAF", "bouclier", (
             # Année choisie par la page (?annee=), comme la TVA.

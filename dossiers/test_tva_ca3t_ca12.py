@@ -149,7 +149,7 @@ class PageCA3TTests(BaseTVA):
 
     def test_trimestre_en_cours(self):
         html = self.ouvrir("tva_gestion_ca3t").content.decode()
-        self.assertRegex(html, r'<th class="num is-current" title="4e trimestre[^"]*">T4</th>')
+        self.assertRegex(html, r'<th class="num is-current" title="4e trimestre[^"]*"[^>]*><button type="button" class="th-tri">T4<')
         self.assertEqual(self.ligne(html, "Alpha T").count("is-current"), 1)
         html = self.ouvrir("tva_gestion_ca3t", {"annee": self.annee_prec.pk}).content.decode()
         self.assertNotIn("is-current", html.split("<tbody>")[0].split("<thead>")[1])
@@ -305,9 +305,9 @@ class PageCA12Tests(BaseTVA):
         self.assertIn('data-cell-dependant="total"></td>', self.ligne(html, "beta A"))
         self.assertIn('data-cell-dependant="total"></td>', self.ligne(html, "Gamma A"))
         # Colonne Total mise en évidence : en-tête et cellules
-        self.assertIn('<th class="num col-total col-largeur" style="--w: 110px" title="Acompte 1 + acompte 2 + solde">'
-                      'Total TVA année</th>', html)
-        self.assertIn('<td class="num col-largeur col-total" style="--w: 110px" data-cell-dependant="total">1 950</td>',
+        self.assertIn('<th class="num col-total col-largeur" style="--w: 110px" title="Acompte 1 + acompte 2 + solde"'
+                      ' data-tri-type="nombre"><button type="button" class="th-tri">Total TVA année<', html)
+        self.assertIn('<td data-tri="1950" class="num col-largeur col-total" style="--w: 110px" data-cell-dependant="total">1 950</td>',
                       self.ligne(html, "Alpha A"))
 
     def test_commentaire_long_affiche_en_entier(self):

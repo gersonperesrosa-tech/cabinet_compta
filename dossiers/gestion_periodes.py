@@ -11,6 +11,7 @@ gestion/_indicateurs.html, gestion/_legende.html, gestion/_palette.html
 (docs/theme.md § 6 et § 7).
 """
 
+import re
 import unicodedata
 from collections import namedtuple
 
@@ -223,12 +224,95 @@ def indicateurs_periodes(lignes, periodes, index):
     return indicateurs
 
 
-def colonnes_periodes(periodes, courante):
-    """En-têtes des colonnes de périodes."""
+def colonnes_periodes(periodes, courante, defiler=None, tri=None):
+    """En-têtes des colonnes de périodes. defiler : index de la colonne vers
+    laquelle le tableau défile à l'ouverture (data-defiler), ou None.
+    tri : sorte de tri des périodes (TRI_NOMBRE par défaut)."""
     return [
-        {"court": p.court, "titre": p.titre, "classe": "num", "largeur": None, "courant": i == courante}
+        {"court": p.court, "titre": p.titre, "classe": "num", "largeur": None, "courant": i == courante,
+         "defiler": i == defiler, "tri": tri or TRI_NOMBRE}
         for i, p in enumerate(periodes)
     ]
+
+
+# -------------------------
+# TRI DES COLONNES (4.3d, docs/theme.md § 5 : static/js/tri.js)
+# -------------------------
+
+# Sorte de tri d'une colonne (attribut data-tri-type de l'en-tête).
+TRI_NOMBRE, TRI_DATE, TRI_TEXTE = "nombre", "date", "texte"
+
+_NOMBRE = re.compile(r"^-?\d+(\.\d+)?$")
+_DATE = re.compile(r"^(\d{1,2})/(\d{1,2})(?:/(\d{4}))?$")
+
+
+def valeur_tri(affichage, sorte):
+    """Valeur de tri d'une case (attribut data-tri), tirée de ce qui est affiché.
+
+    Même règle que static/js/tri.js (valeurDeTri), qui la recalcule après un
+    enregistrement :
+    - nombre : « 1 240 » → "1240", « 1 240,50 » → "1240.50" ; un texte libre
+      (« N/A ») est gardé tel quel (trié après les nombres) ;
+    - date : « 15/03/2026 » → "2026-03-15" ; « 31/12 » (date de clôture) → "12-31" ;
+    - texte : le texte, espaces de début et de fin retirés.
+    Vide → "" (toujours en dernier).
+    """
+    texte = str(affichage if affichage is not None else "").strip()
+    if not texte:
+        return ""
+    if sorte == TRI_NOMBRE:
+        nombre = re.sub(r"[\s\u00a0\u202f€]", "", texte).replace(",", ".")
+        return nombre if _NOMBRE.match(nombre) else texte
+    if sorte == TRI_DATE:
+        date = _DATE.match(texte)
+        if date:
+            jour, mois, annee = date.groups()
+            return f"{annee}-{int(mois):02d}-{int(jour):02d}" if annee else f"{int(mois):02d}-{int(jour):02d}"
+    return texte
+
+
+# Sorte de tri et texte affiché, par type de cellule (gestion/_cellule.html).
+_TRI_CELLULE = {
+    "periode": (TRI_NOMBRE, "montant"),
+    "montant": (TRI_NOMBRE, "montant"),
+    "montant_texte": (TRI_NOMBRE, "montant"),
+    "total": (TRI_NOMBRE, "affichage"),
+    "vehicules": (TRI_NOMBRE, "valeur"),
+    "texte": (TRI_TEXTE, "valeur"),
+    "texte_statut": (TRI_TEXTE, "valeur"),
+    "date": (TRI_DATE, "affichage"),
+    "date_statut": (TRI_DATE, "affichage"),
+    "info": (TRI_DATE, "valeur"),  # date de clôture du client (« 31/12 »)
+}
+
+
+def ajouter_tri(cellules):
+    """Pose la valeur de tri (clé « tri ») sur chaque cellule d'une ligne."""
+    for c in cellules:
+        sorte, cle = _TRI_CELLULE[c["type"]]
+        c["tri"] = valeur_tri(c.get(cle), sorte)
+    return cellules
+
+
+# -------------------------
+# BOUTON « MASQUER LES DÉCLARATIONS TRAITÉES » (4.3d)
+# -------------------------
+
+def bouton_masquer_traitees(periodes, index):
+    """Bouton « Masquer… » (filtres.js, data-masquer-lignes) sur la période des
+    indicateurs (index, le même que la page) : masque les lignes dont la
+    pastille de cette période est Télétransmis, Accepté ou Non concerné, et les
+    clients archivés. None sans période d'indicateurs : pas de bouton."""
+    if index is None:
+        return None
+    periode = periodes[index]
+    nom = tva_statuts.NOM_MOIS.get(periode.cle, periode.etiquette)
+    return {
+        "colonne": periode.cle,
+        "valeurs": " ".join(tva_statuts.TRAITE),
+        "libelle": f"Masquer les déclarations traitées ({nom})",
+        "libelle_actif": "Afficher toutes les déclarations",
+    }
 
 
 # -------------------------

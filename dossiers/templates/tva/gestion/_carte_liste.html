@@ -7,9 +7,9 @@
             <thead>
                 <tr>
                     <th class="center"><span class="sr-only">Statut du suivi comptable</span></th>
-                    <th class="num">N°</th>
-                    <th class="col-souple">Client</th>
-                    {% if liste.avec_ca %}<th class="num">CA actuel</th>{% endif %}
+                    <th class="num" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
+                    <th class="col-souple" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    {% if liste.avec_ca %}<th class="num" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="CA actuel" %}</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -17,11 +17,11 @@
                 {% with client=ligne.client %}
                 <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
                     <td class="center">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
-                    <td class="num">{{ client.numero|default_if_none:"" }}</td>
-                    <td class="col-souple strong" title="{{ client.nom }}">
+                    <td class="num" data-tri="{{ client.numero|default_if_none:'' }}">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-souple strong" data-tri="{{ client.nom }}" title="{{ client.nom }}">
                         {% if client.archive %}<span class="nom-badge"><span class="nom-badge-nom">{{ client.nom }}</span><span class="badge neutral">Archivé</span></span>{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
                     </td>
-                    {% if liste.avec_ca %}<td class="num">{{ ligne.ca }}</td>{% endif %}
+                    {% if liste.avec_ca %}<td class="num" data-tri="{{ ligne.tri_ca }}">{{ ligne.ca }}</td>{% endif %}
                 </tr>
                 {% endwith %}
                 {% empty %}

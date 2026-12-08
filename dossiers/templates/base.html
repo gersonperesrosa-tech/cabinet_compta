@@ -249,7 +249,7 @@
                             <span class="sidebar-text">Liste clients</span>
                         </a>
 
-                        <a class="nav-link text-white d-flex align-items-center gap-2 {% if request.resolver_match.url_name == 'dp_gestion' %}active{% endif %}"
+                        <a class="nav-link text-white d-flex align-items-center gap-2 {% if request.resolver_match.url_name == 'dp_gestion' or request.resolver_match.url_name == 'dp_saisie' %}active{% endif %}"
                            href="{% url 'dp_gestion' %}">
                             <span class="sidebar-text">Dossier Permanent</span>
                         </a>

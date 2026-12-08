@@ -100,12 +100,19 @@ class DefinitionMenuTests(SimpleTestCase):
         icones = [g.icone for g in groupes(menu.MENU_CABINET)]
         self.assertEqual(len(icones), len(set(icones)))
 
+    def test_dossier_permanent_dans_la_section_clients(self):
+        # 4.3d : le Dossier permanent n'est pas un module fiscal.
+        clients = [s for s in menu.MENU_CABINET if s.titre == "Clients"][0]
+        libelles = [e.libelle for e in clients.elements]
+        self.assertEqual(libelles, ["Clients", "Archives", "Dossier permanent"])
+        dp = clients.elements[2]
+        self.assertEqual((dp.url, dp.actif_aussi, dp.icone), ("dp_gestion", ("dp_saisie",), "dossier"))
+
     def test_groupes_du_menu_cabinet(self):
         attendu = {
             "Déclarations TVA": ["CA3 mensuelle", "CA3 trimestrielle", "CA12",
                                  "Franchise et exonérés"],
-            "Fiscalité": ["IS", "CFE", "CVAE", "TVS", "DES/DEB", "Dividendes",
-                          "Dossier permanent"],
+            "Fiscalité": ["IS", "CFE", "CVAE", "TVS", "DES/DEB", "Dividendes"],
             "URSSAF": ["Mensuel", "Trimestriel"],
             "Paie": ["Clients paie", "Gestion de la paie"],
             "Facturation": ["Gestion", "Saisie", "Configurations"],
@@ -204,8 +211,9 @@ class LayoutTests(TestCase):
         html = self.assert_actif(self.staff, reverse("tva_gestion_ca3t"), "CA3 trimestrielle")
         self.assertEqual(self.groupes_ouverts(html), ["Déclarations TVA"])
         self.assertIn('<details class="nav-group has-active" open>', html)
+        # Dossier permanent : section Clients, hors groupe (4.3d).
         html = self.assert_actif(self.staff, reverse("dp_gestion"), "Dossier permanent")
-        self.assertEqual(self.groupes_ouverts(html), ["Fiscalité"])
+        self.assertEqual(self.groupes_ouverts(html), [])
         # Lien hors groupe actif : tous les groupes restent fermés.
         html = self.assert_actif(self.staff, reverse("liste_clients"), "Clients")
         self.assertEqual(self.groupes_ouverts(html), [])

@@ -25,6 +25,9 @@ _PAR_CODE = {code: (classe, libelle) for code, classe, libelle in PASTILLES}
 # Comptage des indicateurs
 ACCEPTE = {"VERT_FONCE"}
 ATTENTE_CLIENT = {"ORANGE", "JAUNE"}
+# Déclaration traitée (bouton « Masquer les déclarations traitées », 4.3d) :
+# Télétransmis, Accepté, Non concerné. Ordre de la palette.
+TRAITE = ("VERT_CLAIR", "VERT_FONCE", "NA")
 
 
 def normaliser(code):

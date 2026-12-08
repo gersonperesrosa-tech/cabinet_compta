@@ -35,7 +35,12 @@ from dossiers.cellule import (
     verifier_client_modifiable,
 )
 from dossiers.gestion_periodes import (  # noqa: F401 (dernier_*_echu : importés par les tests)
+    TRI_NOMBRE,
+    TRI_TEXTE,
     Periode,
+    ajouter_tri,
+    bouton_masquer_traitees,
+    valeur_tri,
     cellules_modifiables,
     cellules_periodes,
     colonnes_periodes,
@@ -131,11 +136,12 @@ def totaux_ca12_annee_precedente(tcas, annee):
 
 def _colonnes_ca12(colonnes):
     return [
-        {"court": "TVA N‑1", "classe": "num", "largeur": 110,
+        {"court": "TVA N‑1", "classe": "num", "largeur": 110, "tri": TRI_NOMBRE,
          "titre": "TVA de l'année précédente : valeur saisie, sinon total CA12 de l'année précédente"},
         *[dict(c, largeur=124) for c in colonnes],
-        {"court": "Total TVA année", "titre": "Acompte 1 + acompte 2 + solde", "classe": "num col-total", "largeur": 110},
-        {"court": "Commentaire", "titre": "Commentaire", "classe": "", "largeur": 260},
+        {"court": "Total TVA année", "titre": "Acompte 1 + acompte 2 + solde", "classe": "num col-total", "largeur": 110,
+         "tri": TRI_NOMBRE},
+        {"court": "Commentaire", "titre": "Commentaire", "classe": "", "largeur": 260, "tri": TRI_TEXTE},
     ]
 
 
@@ -182,6 +188,11 @@ class RegimeTVA:
     periode_indicateur: Callable  # (année, aujourd'hui) → index des indicateurs, ou None
     note_indicateur: str         # sous les chiffres (« Dernier mois échu »)
     aucun_indicateur: str        # quand aucune période (« Aucun mois échu »)
+    # Bouton « Masquer les déclarations traitées » sur la période des indicateurs (4.3d).
+    masquer_traitees: bool = False
+    # (année, aujourd'hui) → index de la colonne vers laquelle le tableau défile
+    # à l'ouverture (data-defiler, 4.3d), ou None.
+    periode_defilement: Optional[Callable] = None
     # Colonnes en plus (CA12) : (colonnes des périodes) → colonnes de la page,
     # et (cellules des périodes, déclaration, inscription, préparation, année) → cellules.
     preparer: Optional[Callable] = None
@@ -197,6 +208,7 @@ REGIMES_TVA = {
         periode_courante=index_mois_en_cours,
         periode_indicateur=index_mois_echu,
         note_indicateur="Dernier mois échu", aucun_indicateur="Aucun mois échu",
+        masquer_traitees=True, periode_defilement=index_mois_echu,
     ),
     "CA3T": RegimeTVA(
         code="CA3T", titre="TVA trimestrielle (CA3T)", inscrits="à la TVA trimestrielle",
@@ -205,6 +217,7 @@ REGIMES_TVA = {
         periode_courante=index_trimestre_en_cours,
         periode_indicateur=index_trimestre_echu,
         note_indicateur="Dernier trimestre échu", aucun_indicateur="Aucun trimestre échu",
+        masquer_traitees=True, periode_defilement=index_trimestre_echu,
     ),
     "CA12": RegimeTVA(
         code="CA12", titre="TVA annuelle (CA12)", inscrits="à la TVA annuelle (CA12)",
@@ -213,6 +226,7 @@ REGIMES_TVA = {
         periode_courante=lambda annee, jour: None,
         periode_indicateur=_index_echeance_ca12,
         note_indicateur="Prochaine échéance", aucun_indicateur="",
+        masquer_traitees=True,
         preparer=totaux_ca12_annee_precedente,
         completer_colonnes=_colonnes_ca12,
         completer_cellules=_cellules_ca12,
@@ -260,10 +274,12 @@ def _page_gestion(request, regime):
 
     aujourd_hui = timezone.localdate()
     lignes = []
-    courante = indicateur = None
+    courante = indicateur = defiler = None
     if annee is not None:
         courante = regime.periode_courante(annee.annee, aujourd_hui)
         indicateur = regime.periode_indicateur(annee.annee, aujourd_hui)
+        if regime.periode_defilement is not None:
+            defiler = regime.periode_defilement(annee.annee, aujourd_hui)
 
         # Clients archivés compris (grisés, lecture seule).
         tcas, declarations = _inscriptions(regime, annee)
@@ -276,6 +292,7 @@ def _page_gestion(request, regime):
             cellules = cellules_periodes(regime.periodes, decl, courante)
             if regime.completer_cellules:
                 cellules = regime.completer_cellules(cellules, decl, tca, preparation, annee)
+            ajouter_tri(cellules)
             lignes.append({
                 "tca": tca,
                 "client": client,
@@ -297,7 +314,7 @@ def _page_gestion(request, regime):
     # Indicateurs : clients archivés exclus.
     indicateurs = indicateurs_periodes(lignes, regime.periodes, indicateur)
 
-    colonnes = colonnes_periodes(regime.periodes, courante)
+    colonnes = colonnes_periodes(regime.periodes, courante, defiler)
     if regime.completer_colonnes:
         colonnes = regime.completer_colonnes(colonnes)
 
@@ -309,6 +326,8 @@ def _page_gestion(request, regime):
         "colonnes": colonnes,
         "nb_colonnes": 5 + len(colonnes),
         "indicateurs": indicateurs,
+        "masquer": (bouton_masquer_traitees(regime.periodes, indicateur)
+                    if annee is not None and regime.masquer_traitees else None),
         "pastilles": tva_statuts.PASTILLES,
         "url_cellule": reverse("tva_cellule"),
         "palette": "palette-tva",
@@ -522,6 +541,7 @@ def tva_gestion_fr_exo(request):
                         "client": tca.client,
                         "statut_suivi": statuts[tca.client_id],
                         "ca": _euros_entiers(ca_actuels.get(tca.client_id)),
+                        "tri_ca": valeur_tri(_euros_entiers(ca_actuels.get(tca.client_id)), TRI_NOMBRE),
                         "recherche": f"{tca.client.nom} {tca.client.numero or ''}",
                     }
                     for tca in tcas if tca.module.type == code

@@ -1273,6 +1273,52 @@ body.theme {
   border-right: 1px solid var(--line);
 }
 
+/* Colonne triable (4.3d, static/js/tri.js) : <th data-tri-type="…"> contenant
+   <button class="th-tri">Libellé<span class="tri-fleche"></span></button>.
+   Le bouton a l'apparence du texte d'en-tête ; un simple clic trie. La flèche
+   ▲ / ▼ de la colonne triée (aria-sort) est posée dans la marge droite de
+   l'en-tête : elle ne prend pas de place et ne coupe pas le libellé. */
+.table th[data-tri-type]:not(.col-fixe) {
+  position: relative;
+}
+
+.table .th-tri {
+  display: inline;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.table .th-tri:hover {
+  color: var(--marine);
+}
+
+.table th[aria-sort] {
+  color: var(--marine);
+}
+
+.table .tri-fleche {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.table th[aria-sort="ascending"] .tri-fleche::after {
+  content: "\25B2";
+}
+
+.table th[aria-sort="descending"] .tri-fleche::after {
+  content: "\25BC";
+}
+
 /* Colonne à largeur imposée, hors colonnes fixes (ex. CA12) :
    class="col-largeur" style="--w: 110px" sur l'en-tête et les cellules ;
    texte coupé par « … ». */

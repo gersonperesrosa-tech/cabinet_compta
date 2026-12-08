@@ -137,7 +137,7 @@ class PageMensuelleTests(BaseURSSAF):
 
     def test_mois_en_cours_mis_en_avant(self):
         html = self.html("urssaf_mensuel_gestion")
-        self.assertRegex(html, r'<th class="num is-current" title="Décembre">Déc\.</th>')
+        self.assertRegex(html, r'<th class="num is-current" title="Décembre"[^>]*><button type="button" class="th-tri">Déc\.<')
         self.assertEqual(self.ligne(html, "Alpha M").count("is-current"), 1)
         # Année passée : rien n'est mis en avant
         html = self.html("urssaf_mensuel_gestion", {"annee": self.annee_prec.pk})
@@ -200,7 +200,7 @@ class PageTrimestrielleTests(BaseURSSAF):
         html = self.html("urssaf_trimestriel_gestion")
         self.assertIn("URSSAF trimestrielle", html)
         self.assertEqual(self.entetes(html)[1:], ["N°", "Client", "T1", "T2", "T3", "T4"])
-        self.assertRegex(html, r'<th class="num is-current" title="4e trimestre[^"]*">T4</th>')
+        self.assertRegex(html, r'<th class="num is-current" title="4e trimestre[^"]*"[^>]*><button type="button" class="th-tri">T4<')
         self.assertNotIn("cell-ini", html)
         self.assertNotIn("Gamma M", html)  # inscrit au mensuel seulement
 

@@ -1,0 +1,5 @@
+{% comment %}
+  Bouton de tri dans un en-tête de colonne (docs/theme.md § 5, static/js/tri.js).
+  Le <th> porte data-tri-type="nombre|date|texte" ; chaque case de la colonne porte
+  data-tri (valeur de tri, dossiers/gestion_periodes.py : valeur_tri). libelle : texte de l'en-tête.
+{% endcomment %}<button type="button" class="th-tri">{{ libelle }}<span class="tri-fleche" aria-hidden="true"></span></button>

@@ -187,7 +187,7 @@
 {# ---------------------------------------------------------------- #}
 <section class="card">
     <div class="card-head">
-        <h2 class="card-title">10. Tableau avec colonnes fixes</h2>
+        <h2 class="card-title">10. Tableau avec colonnes fixes, tri des colonnes</h2>
         <div class="seg" role="group" aria-label="Filtre">
             <button type="button" aria-pressed="true">Tous</button>
             <button type="button" aria-pressed="false">À faire</button>
@@ -199,21 +199,21 @@
             <thead>
                 <tr>
                     <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
-                    <th class="col-fixe" style="--w: 64px; --left: 44px">Resp.</th>
-                    <th class="col-fixe" style="--w: 72px; --left: 108px">N°</th>
-                    <th class="col-fixe" style="--w: 220px; --left: 180px">Client</th>
-                    <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 400px">Échéance</th>
+                    <th class="col-fixe" style="--w: 64px; --left: 44px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Resp." %}</th>
+                    <th class="col-fixe num" style="--w: 72px; --left: 108px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
+                    <th class="col-fixe" style="--w: 220px; --left: 180px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    <th class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 400px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="Échéance" %}</th>
                     {% for m in mois %}<th class="num{% if m.courant %} is-current{% endif %}">{{ m.nom }}</th>{% endfor %}
                 </tr>
             </thead>
             <tbody>
                 {% for ligne in lignes %}
-                <tr{% if ligne.archive %} class="is-archived"{% endif %}>
+                <tr data-recherche="{{ ligne.nom }}"{% if ligne.archive %} class="is-archived"{% endif %}>
                     <td class="col-fixe center" style="--w: 44px; --left: 0px"><span class="status {{ ligne.statut }}" role="img" aria-label="{{ ligne.statut_libelle }}" title="{{ ligne.statut_libelle }}"></span></td>
-                    <td class="col-fixe" style="--w: 64px; --left: 44px">{{ ligne.resp }}</td>
-                    <td class="col-fixe num" style="--w: 72px; --left: 108px">{{ ligne.numero }}</td>
-                    <td class="col-fixe strong" style="--w: 220px; --left: 180px" title="{{ ligne.nom }}">{{ ligne.nom }}</td>
-                    <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 400px">{% if ligne.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ ligne.echeance }}{% endif %}</td>
+                    <td class="col-fixe" style="--w: 64px; --left: 44px" data-tri="{{ ligne.resp }}">{{ ligne.resp }}</td>
+                    <td class="col-fixe num" style="--w: 72px; --left: 108px" data-tri="{{ ligne.numero }}">{{ ligne.numero }}</td>
+                    <td class="col-fixe strong" style="--w: 220px; --left: 180px" data-tri="{{ ligne.nom }}" title="{{ ligne.nom }}">{{ ligne.nom }}</td>
+                    <td class="col-fixe col-fixe-fin center" style="--w: 90px; --left: 400px" data-tri="{% if not ligne.archive %}{{ ligne.echeance }}{% endif %}">{% if ligne.archive %}<span class="badge neutral">Archivé</span>{% else %}{{ ligne.echeance }}{% endif %}</td>
                     {% for c in ligne.cellules %}
                     <td class="{% if c.courant %}is-current{% endif %}">
                         <span class="row">
@@ -229,6 +229,7 @@
         </table>
     </div>
     <div class="card-foot">
+        <p class="muted">Tri : un clic sur Resp., N°, Client ou Échéance (croissant, puis décroissant), cases vides en dernier (static/js/tri.js, gestion/_tri.html).</p>
         <div class="legend">
             {% for classe, libelle in pastilles %}
             <span class="legend-item"><span class="dot {{ classe }}"></span>{{ libelle }}</span>
@@ -453,4 +454,5 @@
 
 {% block scripts %}
 <script src="{% static 'js/filtres.js' %}"></script>
+<script src="{% static 'js/tri.js' %}"></script>
 {% endblock %}

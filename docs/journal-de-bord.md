@@ -2,6 +2,24 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-08 · Refonte, phase 4.3d (finitions de la phase 4.3)
+
+**Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée modifiée.
+
+**Fait** (branche `refonte-phase-4-3d`, partie de `refonte-phase-4-3c` : la 4.3c n'était pas encore sur `origin/main`)
+1. **Menu** : « Dossier permanent » quitte Fiscal > Fiscalité pour la section Clients, sous Archives (icône `dossier`, actif aussi sur `dp_saisie`). Ancien menu : le lien y était déjà dans Clients, état actif ajouté pour `dp_saisie`.
+2. **Tri des colonnes** (nouveau composant commun `dossiers/static/js/tri.js`, gabarit `gestion/_tri.html`, CSS `.th-tri` / `.tri-fleche`) : simple clic, croissant puis décroissant, `aria-sort`, flèche ▲ / ▼, clavier. Valeur de tri `data-tri` posée par le serveur (`valeur_tri`, `ajouter_tri`, `dossiers/gestion_periodes.py`), recalculée après chaque enregistrement (événement `cellule:enregistree` de `cellule.js`) sans déplacer la ligne. Texte libre après les nombres et vides en dernier dans les deux sens (décision de Gerson). Le détail TVS suit sa ligne. Pages : CA3M, CA3T, CA12, Franchise et exonérés, URSSAF, IS, CFE, CVAE, TVS, DES/DEB, Dividendes.
+3. **« Masquer les déclarations traitées »** (`bouton_masquer_traitees`, gabarit commun `gestion/_masquer.html`, `tva_statuts.TRAITE`) : CA3M, CA3T, CA12, URSSAF mensuel et trimestriel, IS, CVAE ; période = celle des indicateurs (même index) ; masque Télétransmis, Accepté, Non concerné et archivés ; absent sans période. CFE : même bouton qu'avant (gabarit commun, HTML identique).
+4. **Défilement automatique** (`data-defiler`, `periode_defilement`) : CA3M, CA3T, URSSAF mensuel et trimestriel, DES/DEB.
+5. Planche du thème : tableau § 10 triable. `docs/theme.md` § 5 et § 7.
+6. Tests : `dossiers/test_tri_masquer.py` (20 tests : règle de tri, libellés à date fixée 08/12, 15/07, 15/01, absence sans période, sortes et valeurs de tri, défilement) ; `test_theme.py` (menu) et 11 assertions d'en-tête adaptées (`test_impots`, `test_tva_ca3m`, `test_tva_ca3t_ca12`, `test_urssaf`, `test_tvs_desdeb_dividendes`). **523 tests, tous passés** ; `makemigrations --check` propre.
+7. **Pages inchangées hors de la demande** : HTML des 12 pages (TVA, Franchise et exonérés, URSSAF, IS, CFE, CVAE, TVS, DES/DEB, Dividendes ; toutes les années de la base locale, 28 pages) comparé avant/après en retirant les seuls ajouts demandés (`data-tri`, `data-tri-type`, `data-defiler`, bouton de tri, `tri.js`, bouton « Masquer les déclarations traitées ») : seule autre différence, le lien Dossier permanent du menu.
+8. **Essai réel dans Chrome sans interface** (1366 px, menu déplié et replié, base jetable, faux clients, serveurs au 08/12/2026 et au 15/07/2026) : 122 vérifications, toutes bonnes, aucune erreur JavaScript. Tri croissant / décroissant sur N°, Client (accents : alpha, Bravo, …, Ébénisterie, Écho, Éclair, …, Zèbre), Échéance, Resp. (vides en dernier), montants (Janv., Acompte 1 de l'IS avec « N/A » et « ROLE » après les nombres), dates (Clôture, Date de paiement), textes (Commentaire, Responsable, références DES/DEB), Véhicules, Total CA12 ; tri au clavier ; saisie puis valeur de tri mise à jour sans déplacer la ligne (et total CA12) ; tri + filtre + masquer ensemble ; bons libellés et bonnes lignes masquées (CA3M, CA3T, CA12, URSSAF, IS, CVAE ; CFE inchangée) ; défilement de la CA3M vers novembre au 08/12 et vers juin au 15/07 ; détail TVS qui suit sa ligne ; page jamais défilée ni débordante.
+
+**À vérifier à la main** : voir le résumé de session (liste donnée à Gerson).
+
+**Suite** : 4.4 Suivi comptable.
+
 ## 2026-12-07 · Refonte, phase 4.3c (TVS, DES/DEB, Dividendes)
 
 **Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée modifiée. Les codes de `DIVIDEND_STATUTS` contiennent déjà ROUGE et NA.

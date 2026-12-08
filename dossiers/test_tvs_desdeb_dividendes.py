@@ -512,7 +512,8 @@ class DESDEBTests(BaseDeclarations):
 
     def test_mois_en_cours_mis_en_avant(self):
         html = self.html("desdeb_gestion")
-        self.assertRegex(html, r'<th class=" ?is-current col-largeur" style="--w: 130px" title="Décembre">Déc.</th>')
+        self.assertRegex(html, r'<th class=" ?is-current col-largeur" style="--w: 130px" title="Décembre"[^>]*>'
+                               r'<button type="button" class="th-tri">Déc.<')
         self.assertIn("is-current", self.cellule(self.ligne(html, "Alpha"), "decembre"))
         self.assertNotIn("is-current", self.cellule(self.ligne(html, "Alpha"), "novembre"))
         self.assertNotIn("is-current", self.html("desdeb_gestion", self.n_1))
