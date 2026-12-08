@@ -86,7 +86,7 @@ Le **rouge du logo (#E4003A) n'apparaît que dans le logo**. Il n'est jamais uti
   | CLIENTS | Clients, Archives |
   | FISCAL | **Déclarations TVA** (CA3 mensuelle, CA3 trimestrielle, CA12, Franchise et exonérés) ; **Fiscalité** (IS, CFE, CVAE, TVS, DES/DEB, Dividendes, Dossier permanent) ; **URSSAF** (Mensuel, Trimestriel) |
   | SOCIAL | **Paie** (Clients paie, Gestion de la paie) ; **Facturation** (Gestion, Saisie, Configurations) |
-  | CLÔTURE | Suivi Clôture, Juridique |
+  | CLÔTURE | Suivi Clôture, Juridique, ECF |
   | GESTION | **Gestion annuelle** (Modules TVA, Modules fiscaux, Inscriptions clôture) ; Administration (superutilisateur) |
 
   Le menu est défini **une seule fois**, dans `cabinet_compta/menu.py` (sections, groupes, liens, droits lus dans `acces.py`).
@@ -122,7 +122,7 @@ Deux cartes en deux colonnes, **alignées en haut, chacune sa hauteur** ; quand 
 - Rangée de 4 indicateurs en grille, espacement 12 px.
 
 ### Cartes-filtres — `button.kpi.kpi-filter[data-filtre-carte]` (4.4, `filtres.js`)
-Rangée de 4 cartes au-dessus d'un tableau (Suivi comptable ; resservira au Suivi Clôture) : Tous / Terminés / En cours / À faire, chacune avec son nombre.
+Rangée de 4 cartes au-dessus d'un tableau (Suivi comptable ; Suivi Clôture, Juridique et ECF depuis la 4.5a, même HTML, filtrage par Tabulator) : Tous / Terminés / En cours / À faire, chacune avec son nombre.
 - HTML : `<button type="button" class="kpi kpi-filter" data-filtre-carte="id-tableau" data-filtre-colonne="statut" data-filtre-valeur="termine" aria-pressed="false">` → `<span class="kpi-icon ok">` (icône `.status` de l'état ; « Tous » : `kpi-icon info` + icône `utilisateurs`) puis `<span><span class="kpi-value num" data-indicateur="termine">12</span><span class="kpi-label">Terminés</span></span>`. « Tous » : `data-filtre-valeur=""`, active à l'ouverture (`aria-pressed="true"`).
 - Les cartes d'un même tableau forment un groupe : **une seule active** (`aria-pressed`, bordure marine + `--marine-ring`). Active, une carte garde les lignes dont l'élément `[data-cell-statut]` de la colonne `td[data-colonne="statut"]` a cette valeur. Se combine avec le filtre par nom et le tri.
 - La valeur est **relue au clic** (ou au changement du filtre par nom) : une ligne dont le statut change reste visible jusqu'au clic suivant (comme « Masquer… »).
@@ -149,7 +149,7 @@ Rond de 10-12 px : À faire = blanc cerclé `#B8C1CE` ; À envoyer client = `#F2
 ### Étiquettes de paie — `.tag-paie` (+ `.cl`, `.bv`, `.bav`, `.bs`, `.dsn`)
 10/800, padding 3 px 6 px, coins 5 px. CL : `#E3F6F2` / `#0F7A6C` ; BV : `#DDF1E4` / `#1E6B42` ; BAV : `#FBEFC4` / `#6B4E00` ; BS : `#EAF0F8` / `#013363` ; DSN : `#F1ECFE` / `#6B46C1`. Une étiquette n'apparaît que si l'étape est faite ; « — » `#B8C1CE` si aucune.
 
-### Cellules colorées (Suivi Clôture, Juridique) — `.cell-color` (+ modificateur)
+### Cellules colorées (Suivi Clôture, Juridique, ECF) — `.cell-color` (+ modificateur)
 Vide `#FFFFFF` ; Gris `#E6EAF0` / `#4A5568` ; Jaune `#FBEFC4` / `#6B4E00` ; Orange `#FBDCBD` / `#7A3300` ; Vert clair `#D3ECDC` / `#1C5532` ; Vert foncé `#2E7A4E` / `#FFFFFF` ; Rouge `#F7D4D0` / `#8F1D14`. Cellule 34 px, texte 11/600 centré, séparation 1 px blanche. Palette de couleurs : carrés de 26 px, coins 6 px, sans libellé (nom au survol).
 
 ### Tableau — `.table`
@@ -247,6 +247,25 @@ Bouton de 24 px sans texte (ex. croix de suppression d'un véhicule, icône `cro
 
 ### Formulaire à confirmer — `form[data-confirmer="…"]` (4.3c, `filtres.js`)
 Une suppression (POST + CSRF) demande confirmation par la fenêtre du navigateur avant l'envoi : `<form method="post" action="…" data-confirmer="Supprimer le véhicule AB-123-CD de … ?">`. Pas de modale.
+
+### Case dépendante — `input[data-coche-si="id-case"]` (4.5a, `filtres.js`)
+Case à cocher utilisable seulement quand la case `id-case` est cochée ; décocher celle-ci décoche et désactive la case dépendante (ex. Juridique et ECF sous Clôture, page d'ajout de clients). Le serveur refait toujours la vérification.
+
+### Champ court d'une année — `.field-input.field-annee` (4.5a)
+Champ de 110 px à côté de son bouton, dans une `.row` (création d'une année de clôture).
+
+### Tableau Tabulator — `.tab-cadre` (4.5a)
+Pour un tableau où l'on sélectionne une **plage** de cellules et copie-colle (Ctrl+C / Ctrl+V) comme dans un tableur : Suivi Clôture, Juridique, ECF. Partout ailleurs, `.table` et la cellule modifiable (§ 6).
+- **Fichiers** : Tabulator 6.6.1 hébergé dans le projet, `dossiers/static/vendor/tabulator/` (JS, CSS de base, licence MIT, `LISEZMOI.txt`). Jamais d'appel à un site extérieur. Le CSS de base est chargé dans le bloc `head` de la page, le JS dans `scripts`. Le script de la page est un fichier statique (`static/js/suivi_cloture.js`) ; seules les données passent par `json_script`.
+- **HTML** : `<div class="tab-cadre"><div id="…"></div></div>` dans une `.card` ; en tête de carte, la palette (`.palette` + `.palette-swatch`), l'aide (`.tab-aide`, une phrase), le badge d'enregistrement (`.badge`, `hidden` tant que rien n'est enregistré) et le filtre (`.field-filtre`) ; en pied, « Clients affichés : n ».
+- **Apparence** (`theme.css` § 21, valeurs du tableau du thème) : en-têtes `--head` 11/700 `--muted`, flèche de tri discrète dans la marge (marine sur la colonne triée) ; lignes de **34 px bordure comprise**, sans alternance ; survol `--hover` sur les cellules sans couleur ; colonnes fixes opaques, bordure `--line` sur la dernière ; nom du client 600 ; client archivé `--faint` + badge « Archivé » ; cellules de suivi aux couleurs `.cell-color` **posées par classes** (jamais de style) ; sélection : cadre marine (2 px sur la cellule active), plage en voile `--marine-soft` qui laisse voir la couleur.
+- **Texte** : une seule ligne, coupée par « … », **texte complet au survol** (attribut `title`, comme les en-têtes : jamais la bulle flottante de Tabulator). Un texte sur plusieurs lignes est gardé tel quel en base. Édition au double-clic : Entrée enregistre, Maj+Entrée va à la ligne, Échap annule.
+- **Défilement** : le tableau défile dans sa carte (horizontalement, et verticalement au-delà de `--tab-hauteur-max`), jamais la page, à 1366 px menu déplié ou replié.
+- **Sécurité** : un formatteur ne renvoie **jamais une chaîne** (Tabulator l'insérerait comme HTML) mais un élément rempli par `textContent`.
+- **Collage** : seules les cellules modifiables sont écrites ; une case refusée (colonne d'identité, au-delà de la dernière ligne ou de la dernière colonne) est **comptée et signalée** dans le badge (« Enregistré · 2 cases non collées… », badge `warn`), jamais ignorée en silence.
+- **Tri** au clic de Tabulator, mêmes règles que `tri.js` (§ 5 Tri des colonnes) : N° en nombre ; noms sans accents (`Intl.Collator("fr")`) ; Clôture « 31/12 » par mois puis jour ; couleurs dans l'ordre de la palette, **blancs en dernier dans les deux sens** ; cases vides en dernier. Valeurs de tri fournies par le serveur (`valeur_tri`). Statut non triable. Ordre par défaut : nom sans accents.
+- **Cartes-filtres et filtre par nom** : même HTML qu'ailleurs ; `filtres.js` les ignore (il ne vise qu'un `<table>`) et le script de la page filtre par Tabulator. Le filtre est figé au clic : une ligne qui change de statut reste visible jusqu'au clic suivant.
+- Tabulator écrit dans la console un avertissement (« frozen columns … selectRange ») : connu, sans effet constaté (sélection vérifiée après défilement horizontal, 4.5a).
 
 ### Pastilles de TVA : codes en base
 `dossiers/tva_statuts.py` fait le lien entre les codes enregistrés (inchangés) et l'affichage : BLANC (et NONE, ou toute valeur inconnue) = À faire ; ORANGE = À envoyer client ; JAUNE = Envoyé client ; VERT_CLAIR = Télétransmis ; VERT_FONCE = Accepté ; ROUGE = Rejeté ; NA = Non concerné. Même ordre pour la palette et la légende.
@@ -356,8 +375,17 @@ La palette est un modèle caché dans la page (`<div class="cell-palette" id="pa
   - Point d'entrée unique `suivi_cellule` (`suivi-comptable/cellule/`, `data-ligne` = id du client), colonnes dans `CELLULES_SUIVI`. Réservé au cabinet ; client archivé ou sans module refusé ; audit « Suivi comptable 2026, dernier mois : 10/2026 → 11/2026 ».
   - Anciennes adresses de la fiche (`suivi-comptable/<id>/<année>/`, `client/<id>/suivi-comptable/<année>/`) → 301 vers la page. Liens du hub et de la fiche client → la page.
 - **Statut et CA lus sur le dernier suivi (4.4)** : le statut du suivi comptable (TVA, fiscalité, hub, tableau de bord) et le CA actuel (Franchise et exonérés, hub) se lisent sur le **dernier suivi** du client, quelle que soit l'année de la page (`dossiers/statut_suivi.py`).
-- **Suivi Clôture** : 1re colonne = icône de statut général ; puis N°, Client, Forme, Date de clôture (fixes) ; puis les 17 colonnes. Pas de colonne « Statut général » en fin de ligne. Cartes-filtres. Palette de couleurs sans libellés. Le libellé de la colonne est « LAB/Maintien ».
-- **Juridique** : même présentation que le Suivi Clôture.
+- **Suivi Clôture, Juridique, ECF (4.5a)** : **une seule page pour les trois tableaux** (`cloture/suivi.html`, `_afficher_tableau`, `static/js/suivi_cloture.js`), composant Tableau Tabulator (§ 5). Chaque tableau est décrit une fois dans `TABLEAUX` (`cloture/views.py`) : titre, adresse, colonnes d'identité, colonnes de suivi (clé, en-tête court, texte au survol), inscription.
+  - En-tête : surtitre « Clôture · 2026 », titre, sélecteur d'année (`?annee=2026`), bouton « Ajouter des clients » (page d'ajout de l'année affichée). Sans année : message, pas de tableau.
+  - Cartes-filtres Tous / Terminés / En cours / À faire (archivés exclus des nombres, mis à jour après chaque enregistrement), palette de 7 carrés avec une aide courte, badge d'enregistrement, filtre par nom ou n°.
+  - Colonnes fixes : Statut (icône `.status`, 44 px, non triable) | N° (64) | Client (260, → fiche client) | Forme (90) | Clôture (80), et Régime TVA (110) pour l'ECF ; puis les colonnes du tableau. Plus de colonne ni de liste « Statut général », plus de bouton « Masquer les terminés ».
+  - **Statut** (même règle pour les trois) : tout blanc = À faire ; tout gris ou vert foncé = Terminé ; sinon En cours. Code `non_commence` en base, affiché « À faire ».
+  - **Clients affichés** : seuls ceux de l'année (`cloture.clients`) ; Juridique et ECF : seuls les inscrits (une ligne existe). La ligne d'un client retiré reste en base et revient s'il est réinscrit. Client archivé : visible jusqu'à l'année de son archivage, grisé, badge, nom non cliquable, **saisie permise**.
+  - **ECF** : colonnes 1 Format FEC … 10 Except. / TVA, Compte rendu (texte complet au survol) ; Régime TVA lu comme au Suivi comptable (`dossiers/regime_tva.py`).
+  - Adresses : `/cloture/suivi/` (l'ancienne `tableau-experimental/` redirige en 301, année gardée), `/cloture/suivi-juridique/`, `/cloture/suivi-ecf/` ; sauvegarde inchangée (`tableau-experimental/sauvegarder-cellule/`).
+- **Années de clôture (4.5a)** : une seule page (`cloture_home`) : liste des années (clients, Juridique, ECF) et formulaire de création (4 chiffres ; une année existante est refusée par un message). `cloture/create/` ouvert par un lien mène à cette page.
+  - **Page d'une année** : « ‹ Retour aux années de clôture », titre « Clôture 2026 », boutons vers ses trois tableaux et « Ajouter des clients » ; tableau N° | Client | Juridique | ECF (badge Oui/Non + Ajouter / Retirer) | Retirer de l'année ; filtre par nom ; actions en POST, retraits confirmés (`data-confirmer`), avec avertissement si des données seront supprimées. Retirer un client de l'année supprime ses lignes Juridique et ECF, pas sa ligne du Suivi Clôture.
+  - **Ajout de clients** : clients actifs non inscrits, filtre par nom, cases Clôture / Juridique / ECF (Juridique et ECF cochables seulement avec Clôture, `data-coche-si`) ; les lignes masquées par le filtre restent cochées et envoyées.
 - **Gestion de la paie** : mêmes informations qu'aujourd'hui, sans indicateurs ; étiquettes CL, BV/BAV, BS, DSN de couleurs distinctes ; légende en tête de carte. (Page appelée à disparaître début 2027.)
 - **Facturation sociale (gestion)** : navigation par mois ; « Reste à facturer » en indicateur mis en avant + 3 indicateurs simples ; tableau par client (Total, Déjà facturé, Reste, Coût, Marge, Statut, Actions) ; « Détail » déplie les prestations du client ; case « Seulement les clients avec un reste à facturer ».
 - **Facturation sociale (saisie)** : la liste des clients se filtre en tapant le nom ; « Client paie uniquement » coché par défaut.

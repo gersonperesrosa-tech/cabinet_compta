@@ -1,85 +1,96 @@
-{% extends "base.html" %}
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Page d'une année de clôture (phase 4.5a, docs/theme.md § 7). Vue : cloture_detail.
+  Inscription au Juridique et à l'ECF (une ligne de ce tableau existe) : mêmes
+  vues (cloture_ajouter_inscription, cloture_retirer_inscription). Toutes les
+  actions en POST ; les retraits demandent confirmation (data-confirmer,
+  filtres.js), avec un avertissement si des données seront supprimées.
+{% endcomment %}
 
-{% block content %}
+{% block titre_onglet %}Clôture {{ cloture.annee }} · Gestion Expertea{% endblock %}
+{% block retour %}{% url 'cloture_home' as parent %}{% include "layout/retour.html" with url=parent libelle="aux années de clôture" %}{% endblock %}
+{% block surtitre %}Gestion annuelle{% endblock %}
+{% block titre %}Clôture {{ cloture.annee }}{% endblock %}
 
-<h2 class="mb-4">Clôture {{ cloture.annee }}</h2>
+{% block actions %}
+{% for titre, url in tableaux %}
+<a class="btn btn-secondary" href="{{ url }}">{{ titre }}</a>
+{% endfor %}
+<a class="btn btn-primary" href="{% url 'cloture_add_clients' cloture.pk %}">{% icone "plus" %}Ajouter des clients</a>
+{% endblock %}
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <a href="{% url 'cloture_add_clients' cloture.id %}" class="btn btn-primary">
-        Ajouter des clients
-    </a>
-</div>
-
-<table class="table table-hover align-middle">
-    <thead class="table-light">
-        <tr>
-            <th>N°</th>
-            <th>Client</th>
-            <th>Juridique</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        {% for item in clients_data %}
-        <tr>
-
-            <td>
-                {{ item.client.numero }}
-            </td>
-
-            <!-- Nom du client -->
-            <td>{{ item.client.nom }}</td>
-
-
-            <!-- Juridique -->
-            <td>
-                <div class="d-flex align-items-center gap-2">
-                    {% if item.juridique %}
-                        <span class="badge bg-success">Oui</span>
-                        <form method="POST" class="m-0 js-confirm"
-                              action="{% url 'cloture_remove_juridique' cloture.id item.client.id %}"
-                              data-confirm="Retirer le juridique de {{ item.client.nom }} pour {{ cloture.annee }} ?{% if item.juridique_renseigne %} ATTENTION : le tableau Juridique contient déjà des informations pour ce client, elles seront définitivement supprimées.{% endif %}">
+{% block contenu %}
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">Clients de l'année</h2>
+        <div class="field field-filtre">
+            <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+            <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-annee">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="tableau-annee">
+            <thead>
+                <tr>
+                    <th class="num col-largeur" style="--w: 64px">N°</th>
+                    <th>Client</th>
+                    {% for titre in titres_inscrits %}
+                    <th class="col-largeur" style="--w: 200px">{{ titre }}</th>
+                    {% endfor %}
+                    <th class="col-largeur num" style="--w: 140px"><span class="sr-only">Retirer de l'année</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in lignes %}
+                {% with client=l.client %}
+                <tr data-recherche="{{ l.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
+                    <td class="num col-largeur" style="--w: 64px">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="strong">
+                        {% if client.archive %}<span class="nom-badge"><span class="nom-badge-nom">{{ client.nom }}</span><span class="badge neutral">Archivé</span></span>
+                        {% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
+                    </td>
+                    {% for titre, info in l.inscriptions %}
+                    <td class="col-largeur" style="--w: 200px">
+                        <span class="row">
+                            {% if info.inscrit %}
+                            <span class="badge ok">Oui</span>
+                            <form method="post" action="{{ info.url_retirer }}" data-confirmer="{{ info.confirmer }}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary btn-sm">Retirer</button>
+                            </form>
+                            {% else %}
+                            <span class="badge neutral">Non</span>
+                            <form method="post" action="{{ info.url_ajouter }}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-soft btn-sm">Ajouter</button>
+                            </form>
+                            {% endif %}
+                        </span>
+                    </td>
+                    {% endfor %}
+                    <td class="col-largeur num" style="--w: 140px">
+                        <form method="post" action="{% url 'cloture_remove_client' cloture.pk client.pk %}" data-confirmer="{{ l.confirmer_retrait }}">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Retirer le juridique</button>
+                            <button type="submit" class="btn btn-danger btn-sm">Retirer de l'année</button>
                         </form>
-                    {% else %}
-                        <span class="badge bg-secondary">Non</span>
-                        <form method="POST" class="m-0"
-                              action="{% url 'cloture_add_juridique' cloture.id item.client.id %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Ajouter le juridique</button>
-                        </form>
-                    {% endif %}
-                </div>
-            </td>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr><td class="muted" colspan="5">Aucun client n'est inscrit à cette année : « Ajouter des clients ».</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="tableau-annee" hidden>Aucun client ne correspond au filtre.</p>
+    </div>
+    <div class="card-foot">
+        Clients affichés : <span class="num" data-filtre-compte="tableau-annee">{{ lignes|length }}</span>
+    </div>
+</section>
+{% endblock %}
 
-            <!-- Bouton retirer -->
-            <td>
-                <form method="POST" class="m-0 js-confirm"
-                      action="{% url 'cloture_remove_client' cloture.id item.client.id %}"
-                      data-confirm="Retirer {{ item.client.nom }} de {{ cloture.annee }} ? Cela supprime ses anciennes fiches de clôture et sa ligne du tableau Juridique.{% if item.juridique_renseigne %} ATTENTION : le tableau Juridique contient déjà des informations pour ce client.{% endif %} Sa ligne du Suivi Clôture est conservée.">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
-                </form>
-            </td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="4" class="text-center text-muted py-4">
-                Aucun client associé à cette année.
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-
-<script>
-document.querySelectorAll("form.js-confirm").forEach(form => {
-    form.addEventListener("submit", event => {
-        if (!confirm(form.dataset.confirm)) event.preventDefault();
-    });
-});
-</script>
-
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
 {% endblock %}

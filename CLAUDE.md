@@ -27,7 +27,7 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
   - `dossiers/` : le cœur (`views/` et `models/`, un fichier par domaine). Clients, comptable, fiscal, notes, todo, notifications, audit. Contient `base.html` (menu principal) et les CSS `static/css/base.css` et `dashboard.css`.
   - `paie/` : salariés, mois de paie, variables, vues séparées cabinet / client / partenaire.
   - `facturation_sociale/` : prestations sociales, prestataires, tarifs (montants figés en « snapshot » à la saisie).
-  - `cloture/` : années de clôture, tableaux **Suivi Clôture** et **Juridique** (même moteur, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) sont supprimés, tables comprises (migration `cloture/0015`).
+  - `cloture/` : années de clôture, tableaux **Suivi Clôture**, **Juridique** et **ECF** (même moteur et même page, modèles `ClotureExperimentale*`). Les 7 anciens modules par client (Révision, Plaquettes/Liasse, CA12, IS/CI, Déclarations, Mission, ancien Juridique) sont supprimés, tables comprises (migration `cloture/0015`).
   - `administration/` : utilisateurs, groupes, logs e-mail (`/admin-panel/`).
 - Templates globaux dans `templates/` (login, e-mails, reset de mot de passe).
 - Middlewares maison : `ClientArchiveMiddleware` (bloque l'accès aux clients archivés) et `AuditMiddleware`.
@@ -100,6 +100,14 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 ## Journal des décisions
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
+
+### 2026-12-08 · Refonte phase 4.5a : Clôture (Suivi Clôture, Juridique, ECF, années)
+- Migration `cloture/0016` (accord de Gerson) : listes de choix seulement (`ecf` ; `non_commence` affiché « À faire »). Aucune donnée touchée.
+- **Trois tableaux, un moteur, une page** : `TABLEAUX` (`cloture/views.py`) décrit titre, adresse, colonnes d'identité, colonnes de suivi (clé, en-tête, survol) et inscription ; page `cloture/suivi.html` + `static/js/suivi_cloture.js`. Un tableau de plus = une entrée.
+- **Inscription Juridique / ECF = une ligne existe**, même code pour les deux ; jamais sans clôture ; retirer un client de l'année supprime ses lignes Juridique et ECF. Seuls les clients de `cloture.clients` sont affichés.
+- **Tabulator** : composant commun « Tableau Tabulator » (`docs/theme.md` § 5), hébergé dans `static/vendor/tabulator/`, jamais de CDN ; seulement là où il faut une sélection de plage et le copier-coller. Infobulles par `title`, jamais la bulle de Tabulator. Collage : jamais dans une colonne d'identité, cases refusées signalées.
+- `filtres.js` ne vise qu'un `<table>` ; case dépendante `data-coche-si`. Régime TVA d'un client : `dossiers/regime_tva.py`, une seule règle.
+- Adresses : `/cloture/suivi/` (ancienne en 301), `/cloture/suivi-ecf/` ; l'adresse de sauvegarde des cellules ne change jamais.
 
 ### 2026-12-08 · Refonte phase 4.4 : Suivi comptable, page unique modifiable
 - **Une seule page, plus de fiche** (`liste_suivi_comptable`, `suivi/liste.html`) ; anciennes adresses de la fiche en 301. Données du **dernier suivi** du client, sans sélecteur d'année ; la ligne n'est créée (année en cours) qu'au premier enregistrement qui change une valeur.

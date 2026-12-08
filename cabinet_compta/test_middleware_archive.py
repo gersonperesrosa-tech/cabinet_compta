@@ -82,6 +82,7 @@ class ParametresLusParLeMiddlewareTests(TestCase):
             "partenaire_mois_client", "cabinet_liste_salaries_client", "cabinet_creer_salarie",
             "cabinet_creer_mois_paie", "liste_mois_client", "cabinet_creer_mois_suivant",
             "cloture_remove_client", "cloture_add_juridique", "cloture_remove_juridique",
+            "cloture_add_ecf", "cloture_remove_ecf",
         },
         # Plus aucune route depuis la 4.2b (pages de détail CA3T et CA12
         # supprimées) ; le middleware reconnaît toujours ce paramètre.

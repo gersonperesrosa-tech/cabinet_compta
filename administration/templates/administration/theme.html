@@ -470,6 +470,36 @@
     <div class="card-foot">En service sur les pages TVA CA3M, CA3T et CA12, URSSAF, IS, CFE, CVAE, TVS, DES/DEB et Dividendes : montants, pastilles, responsable, TVA N-1, commentaires, montants enregistrés en texte, marque de seuil, dates, détail dépliable. Comportement : static/js/cellule.js et filtres.js, docs/theme.md § 5 et § 6.</div>
 </section>
 
+{# ---------------------------------------------------------------- #}
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">16. Tableau Tabulator (Suivi Clôture, Juridique, ECF)</h2>
+    </div>
+    <div class="card-head">
+        <div class="palette" role="group" aria-label="Exemple de palette du tableau">
+            {% for classe, nom, texte in cellules_colorees %}
+            <button type="button" class="palette-swatch {{ classe }}" title="{{ nom }}" aria-label="{{ nom }}"></button>
+            {% endfor %}
+        </div>
+        <p class="tab-aide">Clic sur une cellule puis une couleur · double-clic : texte · Ctrl+C / Ctrl+V sur une plage</p>
+        <span class="badge ok">Enregistré</span>
+        <span class="badge warn">Enregistré · 1 case non collée : colonnes d'identité ou hors du tableau</span>
+    </div>
+    <div class="card-pad stack">
+        <div class="row">
+            <label class="sr-only" for="planche-annee">Année</label>
+            <input class="field-input field-annee" id="planche-annee" type="text" placeholder="Ex. 2027">
+            <button type="button" class="btn btn-primary">{% icone "plus" %}Créer l'année</button>
+        </div>
+        <div class="row">
+            <label class="check"><input type="checkbox" id="planche-cloture">Clôture</label>
+            <label class="check"><input type="checkbox" data-coche-si="planche-cloture">Juridique (cochable si Clôture est cochée)</label>
+            <label class="check"><input type="checkbox" data-coche-si="planche-cloture">ECF</label>
+        </div>
+    </div>
+    <div class="card-foot">Le tableau lui-même est dessiné par Tabulator (static/vendor/tabulator) sur les pages Suivi Clôture, Juridique et ECF : lignes de 34 px, colonnes fixes opaques, cellules .cell-color, sélection de plage en marine, texte coupé par « … ». Champ court .field-annee (page des années) ; case dépendante data-coche-si (filtres.js). docs/theme.md § 5.</div>
+</section>
+
 {% endblock %}
 
 {% block scripts %}

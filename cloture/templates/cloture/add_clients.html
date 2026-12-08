@@ -1,83 +1,75 @@
-{% extends "base.html" %}
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Ajout de clients à une année de clôture (phase 4.5a, docs/theme.md § 7).
+  Vue : cloture_add_clients. Seule la case Clôture inscrit ; Juridique et ECF
+  ne sont cochables que si Clôture est cochée (data-coche-si, filtres.js).
+  Les lignes masquées par le filtre restent cochées et sont envoyées.
+{% endcomment %}
 
-{% block content %}
-<h2 class="mb-3">Ajouter des clients – Clôture {{ cloture.annee }}</h2>
+{% block titre_onglet %}Ajouter des clients · Clôture {{ cloture.annee }} · Gestion Expertea{% endblock %}
+{% block retour %}{% url 'cloture_detail' cloture.pk as parent %}{% include "layout/retour.html" with url=parent libelle=libelle_retour %}{% endblock %}
+{% block surtitre %}Clôture {{ cloture.annee }}{% endblock %}
+{% block titre %}Ajouter des clients{% endblock %}
 
-<input type="search" id="ajoutRecherche" class="form-control mb-3" style="max-width: 320px;"
-       placeholder="Rechercher par nom ou numéro..." aria-label="Rechercher un client">
-
-<form method="POST">
+{% block contenu %}
+<form method="post" class="stack">
     {% csrf_token %}
-
-    <table class="table table-hover align-middle" id="ajoutTable">
-        <thead class="table-light">
-            <tr>
-                <th>N°</th>
-                <th>Client</th>
-                <th class="text-center">Clôture</th>
-                <th class="text-center">Juridique</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for client in clients %}
-            <tr>
-                <td>{{ client.numero|default_if_none:"" }}</td>
-                <td>{{ client.nom }}</td>
-                <td class="text-center">
-                    <input type="checkbox" class="form-check-input js-cloture" name="cloture"
-                           value="{{ client.id }}" aria-label="Clôture pour {{ client.nom }}">
-                </td>
-                <td class="text-center">
-                    <input type="checkbox" class="form-check-input js-juridique" name="juridique"
-                           value="{{ client.id }}" aria-label="Juridique pour {{ client.nom }}"
-                           title="Cochez d'abord Clôture" disabled>
-                </td>
-            </tr>
-            {% empty %}
-            <tr>
-                <td colspan="4" class="text-center text-muted py-4">
-                    Tous les clients actifs sont déjà inscrits à cette année.
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <button type="submit" class="btn btn-primary mt-3">Ajouter les clients</button>
+    <section class="card">
+        <div class="card-head">
+            <h2 class="card-title">Clients actifs non inscrits</h2>
+            <div class="field field-filtre">
+                <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+                <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+                       placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-ajout">
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table" id="tableau-ajout">
+                <thead>
+                    <tr>
+                        <th class="num col-largeur" style="--w: 64px">N°</th>
+                        <th>Client</th>
+                        <th class="center col-largeur" style="--w: 100px">Clôture</th>
+                        <th class="center col-largeur" style="--w: 100px">Juridique</th>
+                        <th class="center col-largeur" style="--w: 100px">ECF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in lignes %}
+                    {% with client=l.client %}
+                    <tr data-recherche="{{ l.recherche }}">
+                        <td class="num col-largeur" style="--w: 64px">{{ client.numero|default_if_none:"" }}</td>
+                        <td class="strong">{{ client.nom }}</td>
+                        <td class="center col-largeur" style="--w: 100px">
+                            <label class="check"><input type="checkbox" name="cloture" value="{{ client.pk }}" id="cloture-{{ client.pk }}"><span class="sr-only">Clôture pour {{ client.nom }}</span></label>
+                        </td>
+                        <td class="center col-largeur" style="--w: 100px">
+                            <label class="check"><input type="checkbox" name="juridique" value="{{ client.pk }}" data-coche-si="cloture-{{ client.pk }}" title="Cochez d'abord Clôture"><span class="sr-only">Juridique pour {{ client.nom }}</span></label>
+                        </td>
+                        <td class="center col-largeur" style="--w: 100px">
+                            <label class="check"><input type="checkbox" name="ecf" value="{{ client.pk }}" data-coche-si="cloture-{{ client.pk }}" title="Cochez d'abord Clôture"><span class="sr-only">ECF pour {{ client.nom }}</span></label>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% empty %}
+                    <tr><td class="muted" colspan="5">Tous les clients actifs sont déjà inscrits à cette année.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="table-empty" data-filtre-vide="tableau-ajout" hidden>Aucun client ne correspond au filtre.</p>
+        </div>
+        <div class="card-foot">
+            Clients affichés : <span class="num" data-filtre-compte="tableau-ajout">{{ lignes|length }}</span>
+        </div>
+    </section>
+    <div class="row">
+        <button type="submit" class="btn btn-primary">Ajouter les clients cochés</button>
+        <a class="btn btn-secondary" href="{% url 'cloture_detail' cloture.pk %}">Annuler</a>
+    </div>
 </form>
+{% endblock %}
 
-<a href="{% url 'cloture_detail' cloture.id %}" class="btn btn-outline-secondary mt-3">
-    Retour
-</a>
-
-<script>
-(function () {
-    const rows = Array.from(document.querySelectorAll("#ajoutTable tbody tr"));
-
-    // La case Juridique n'est cochable que si Clôture est cochée
-    rows.forEach(row => {
-        const cloture = row.querySelector(".js-cloture");
-        const juridique = row.querySelector(".js-juridique");
-        if (!cloture || !juridique) return;
-
-        const synchroniser = () => {
-            juridique.disabled = !cloture.checked;
-            if (!cloture.checked) juridique.checked = false;
-        };
-        cloture.addEventListener("change", synchroniser);
-        synchroniser();
-    });
-
-    // Les lignes masquées par la recherche restent cochées et sont envoyées
-    document.getElementById("ajoutRecherche").addEventListener("input", function () {
-        const recherche = this.value.trim().toLowerCase();
-        rows.forEach(row => {
-            if (row.cells.length < 2) return;
-            const texte = (row.cells[0].textContent + " " + row.cells[1].textContent).toLowerCase();
-            row.style.display = texte.includes(recherche) ? "" : "none";
-        });
-    });
-})();
-</script>
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
 {% endblock %}

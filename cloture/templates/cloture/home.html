@@ -1,55 +1,52 @@
-{% extends "base.html" %}
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Années de clôture : une seule page, liste des années et création (phase 4.5a,
+  docs/theme.md § 7). Vue : cloture_home ; le formulaire est envoyé à
+  cloture_create (année à 4 chiffres, une année existante est refusée).
+{% endcomment %}
 
-{% block content %}
-<section class="section">
+{% block titre_onglet %}Années de clôture · Gestion Expertea{% endblock %}
+{% block surtitre %}Gestion annuelle{% endblock %}
+{% block titre %}Années de clôture{% endblock %}
 
-<h2 class="mb-4">Clôtures</h2>
-
-<!-- Bouton de création rapide -->
-<a href="#createForm" class="btn btn-primary mb-3">Créer une année de clôture</a>
-
-<!-- Tableau des années -->
-<table class="table table-hover align-middle">
-    <thead class="table-light">
-        <tr>
-            <th>Année</th>
-            <th></th>
-        </tr>
-    </thead>
-
-    <tbody>
-        {% for annee in annees %}
-        <tr>
-            <td class="fw-semibold">{{ annee.annee }}</td>
-            <td>
-                <a href="{% url 'cloture_detail' annee.id %}" 
-                   class="btn btn-sm btn-outline-secondary">
-                    Ouvrir
-                </a>
-            </td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="2" class="text-center py-4 opacity-75">
-                Aucune année créée.
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
-
-
-<!-- Formulaire de création -->
-<h3 id="createForm" class="mt-5">Créer une année de clôture</h3>
-
-<form method="POST" class="mt-3">
-    {% csrf_token %}
-
-    <label class="form-label fw-bold">Année :</label>
-    <input type="number" name="annee" class="form-control w-auto" placeholder="2024">
-
-    <button class="btn btn-primary mt-3">Créer</button>
-</form>
-
+{% block contenu %}
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">Créer une année</h2>
+        <form method="post" action="{% url 'cloture_create' %}" class="row">
+            {% csrf_token %}
+            <label class="sr-only" for="annee">Année</label>
+            <input class="field-input field-annee" id="annee" name="annee" type="text" inputmode="numeric"
+                   pattern="[0-9]{4}" maxlength="4" required placeholder="Ex. 2027" autocomplete="off">
+            <button type="submit" class="btn btn-primary">{% icone "plus" %}Créer l'année</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="tableau-annees">
+            <thead>
+                <tr>
+                    <th>Année</th>
+                    <th class="num">Clients</th>
+                    <th class="num">Juridique</th>
+                    <th class="num">ECF</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in annees %}
+                <tr>
+                    <td class="strong"><a href="{% url 'cloture_detail' a.cloture.pk %}">Clôture {{ a.cloture.annee }}</a></td>
+                    <td class="num">{{ a.clients }}</td>
+                    <td class="num">{{ a.juridique }}</td>
+                    <td class="num">{{ a.ecf }}</td>
+                    <td class="num"><a class="btn btn-secondary btn-sm" href="{% url 'cloture_detail' a.cloture.pk %}">Ouvrir</a></td>
+                </tr>
+                {% empty %}
+                <tr><td class="muted" colspan="5">Aucune année de clôture : créez la première ci-dessus.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </section>
 {% endblock %}

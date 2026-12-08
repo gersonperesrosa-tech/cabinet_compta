@@ -1,0 +1,7 @@
+Tabulator 6.6.1 (https://tabulator.info), licence MIT (fichier LICENSE).
+Copie des fichiers dist/js/tabulator.min.js et dist/css/tabulator.min.css du
+paquet tabulator-tables@6.6.1, hébergée dans le projet (phase 4.5a) : aucun
+appel à un site extérieur. Seule modification : la ligne « sourceMappingURL »
+retirée des deux fichiers (les fichiers .map ne sont pas copiés).
+Apparence : dossiers/static/css/theme.css (composant « Tableau Tabulator »,
+docs/theme.md § 5). Utilisé par le Suivi Clôture, le Juridique et l'ECF.

@@ -26,6 +26,7 @@
      18. Cellule modifiable         .cell-edit, .cell-texte, .cell-palette, .cell-annonce
      19. Échantillons               .swatch (planche Thème)
      20. Détail dépliable           .ligne-detail, .btn-deplier, .btn-icone, .cell-resume
+     21. Tableau Tabulator          .tab-cadre, .tab-aide, .tab-editeur, .field-annee
    ===================================================================== */
 
 
@@ -1432,6 +1433,11 @@ body.theme {
   max-width: 100%;
 }
 
+/* Champ court d'une année (« 2027 »), à côté de son bouton (4.5a) */
+.field-annee {
+  width: 110px;
+}
+
 .check {
   display: inline-flex;
   align-items: center;
@@ -2012,4 +2018,243 @@ button.cell-status:hover,
 
 .detail-actions {
   margin: 0;
+}
+
+
+/* =====================================================================
+   21. Tableau Tabulator — .tab-cadre (Suivi Clôture, Juridique, ECF, 4.5a)
+   Tabulator 6.6.1 (static/vendor/tabulator) dessine le tableau quand il
+   faut une sélection de plage et le copier-coller (Ctrl+C / Ctrl+V). Son CSS
+   de base est chargé par la page ; son apparence est réglée ici, avec les
+   valeurs du tableau du thème (section 13). Script : static/js/suivi_cloture.js.
+   <div class="tab-cadre"><div id="…"></div></div> dans une .card.
+   ===================================================================== */
+
+.tab-cadre {
+  /* Hauteur maximale du tableau (lue par le script) : il défile dans sa
+     carte, verticalement et horizontalement, jamais la page. */
+  --tab-hauteur-max: max(300px, calc(100vh - 420px));
+  min-width: 0;
+}
+
+.tab-cadre .tabulator {
+  border: 0;
+  background: var(--card);
+  font-family: var(--font);
+  font-size: var(--table-font-size);
+}
+
+.tab-cadre .tabulator .tabulator-tableholder {
+  background: var(--card);
+}
+
+/* En-têtes : comme .table th */
+.tab-cadre .tabulator .tabulator-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col {
+  border-right: 0;
+  background: var(--head);
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+  padding: 10px 12px;
+}
+
+/* La flèche de tri tient dans la marge droite : elle ne coupe pas le libellé */
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-sortable .tabulator-col-title {
+  padding-right: 4px;
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter {
+  right: 2px;
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  border-left-width: 4px;
+  border-right-width: 4px;
+  border-bottom-width: 5px;
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=descending] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  border-top-width: 5px;
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-sortable.tabulator-col-sorter-element:hover {
+  background: var(--head);
+  color: var(--marine);
+}
+
+/* Flèche de tri : discrète, marine sur la colonne triée */
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=none] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  border-bottom-color: var(--line);
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=ascending] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  border-bottom-color: var(--marine);
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-sortable[aria-sort=descending] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  border-top-color: var(--marine);
+}
+
+/* Lignes de 34 px bordure comprise (séparateur --line-soft porté par les
+   cellules), pas d'alternance de fond */
+.tab-cadre .tabulator-row,
+.tab-cadre .tabulator-row.tabulator-row-even {
+  min-height: var(--table-row-h);
+  border-bottom: 0;
+  background: var(--card);
+}
+
+.tab-cadre .tabulator-row .tabulator-cell {
+  height: var(--table-row-h);
+  padding: 2px 12px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line-soft);
+  line-height: 29px;
+  font-weight: var(--table-weight);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Texte d'une cellule : une ligne, coupé par « … » (texte complet au survol) */
+.tab-cadre .tab-texte,
+.tab-cadre .nom-badge-nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-cadre .tab-texte {
+  display: block;
+}
+
+/* Colonnes fixes (identité) : opaques, bordure droite sur la dernière */
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-frozen {
+  background: var(--head);
+}
+
+.tab-cadre .tabulator-row .tabulator-cell.tabulator-frozen {
+  background: var(--card);
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-frozen.tabulator-frozen-left,
+.tab-cadre .tabulator-row .tabulator-cell.tabulator-frozen.tabulator-frozen-left {
+  border-right: 1px solid var(--line);
+}
+
+.tab-cadre .tabulator-row .tabulator-cell.tab-client {
+  font-weight: var(--table-name-weight);
+  color: var(--text);
+}
+
+.tab-cadre .tabulator-row .tabulator-cell.tab-statut {
+  padding: 0;
+  text-align: center;
+}
+
+.tab-cadre .tabulator-row .tabulator-cell.tab-statut .status {
+  vertical-align: middle;
+}
+
+/* Survol de ligne : identité et cellules sans couleur */
+.tab-cadre .tabulator-row:hover .tabulator-cell:not(.gris):not(.jaune):not(.orange):not(.vert-clair):not(.vert-fonce):not(.rouge) {
+  background: var(--hover);
+}
+
+/* Client archivé : texte grisé, badge « Archivé » */
+.tab-cadre .tabulator-row.is-archived .tabulator-cell.tab-identite {
+  color: var(--faint);
+}
+
+.tab-cadre .nom-badge .badge {
+  flex: none;
+  line-height: normal;
+}
+
+/* Cellules de suivi : couleurs de .cell-color (section 12), posées par classes */
+.tab-cadre .tabulator-row .tabulator-cell.cell-color {
+  height: var(--table-row-h);
+  padding: 2px 8px;
+  border: 0;
+  border-right: 1px solid var(--white);
+  border-bottom: 1px solid var(--white);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tab-cadre .tabulator-row .tabulator-cell.cell-color.gris { background: var(--cc-gris-bg); color: var(--cc-gris-fg); }
+.tab-cadre .tabulator-row .tabulator-cell.cell-color.jaune { background: var(--wait-soft); color: var(--wait-text); }
+.tab-cadre .tabulator-row .tabulator-cell.cell-color.orange { background: var(--warn-soft); color: var(--warn-text); }
+.tab-cadre .tabulator-row .tabulator-cell.cell-color.vert-clair { background: var(--cc-vert-clair-bg); color: var(--cc-vert-clair-fg); }
+.tab-cadre .tabulator-row .tabulator-cell.cell-color.vert-fonce { background: var(--ok-strong); color: var(--white); }
+.tab-cadre .tabulator-row .tabulator-cell.cell-color.rouge { background: var(--bad-soft); color: var(--bad-text); }
+
+/* Sélection : cadre marine (la couleur de la cellule reste visible) */
+.tab-cadre .tabulator .tabulator-tableholder .tabulator-range-overlay .tabulator-range {
+  border: 1px solid var(--marine);
+}
+
+.tab-cadre .tabulator .tabulator-tableholder .tabulator-range-overlay .tabulator-range-cell-active {
+  border: 2px solid var(--marine);
+}
+
+.tab-cadre .tabulator-row .tabulator-cell.tabulator-range-selected:not(.tabulator-range-only-cell-selected):not(.tabulator-range-row-header) {
+  background-image: linear-gradient(var(--marine-soft), var(--marine-soft));
+  background-blend-mode: multiply;
+}
+
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-range-highlight,
+.tab-cadre .tabulator .tabulator-header .tabulator-col.tabulator-range-selected {
+  background: var(--marine-soft);
+  color: var(--marine);
+}
+
+/* Édition du texte d'une cellule (Entrée enregistre, Maj+Entrée va à la ligne) */
+.tab-cadre .tabulator-row .tabulator-cell.tabulator-editing {
+  padding: 0;
+  border: 2px solid var(--marine);
+  overflow: visible;
+}
+
+.tab-editeur {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6px 8px;
+  border: 0;
+  background: var(--card);
+  font-family: var(--font);
+  font-size: var(--table-font-size);
+  line-height: 18px;
+  color: var(--text);
+  resize: none;
+}
+
+.tab-editeur:focus {
+  outline: none;
+}
+
+/* Aide courte à côté de la palette (passe sur deux lignes si la place manque) */
+.tab-aide {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+  line-height: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Indicateur d'enregistrement : masqué tant que rien n'est enregistré */
+.badge[hidden] {
+  display: none;
 }

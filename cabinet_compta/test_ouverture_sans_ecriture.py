@@ -263,10 +263,20 @@ class TableauExperimentalTests(BaseOuverture):
         cloture = ClotureAnnee.objects.create(annee=2026)
         cloture.clients.add(self.fiche_a, self.fiche_b)
         reponse = self.ouvrir(reverse("tableau_experimental_cloture"))
-        self.assertEqual([r["client"] for r in reponse.context["table_rows"]], ["Alpha", "Beta"])
+        self.assertEqual([r["client"] for r in reponse.context["donnees"]["lignes"]], ["Alpha", "Beta"])
 
-    def test_ouvrir_juridique(self):
+    def test_ouvrir_juridique_et_ecf(self):
         cloture = ClotureAnnee.objects.create(annee=2026)
         cloture.clients.add(self.fiche_a, self.fiche_b)
-        reponse = self.ouvrir(reverse("suivi_juridique"))
-        self.assertEqual(reponse.context["table_rows"], [])
+        for nom in ("suivi_juridique", "suivi_ecf"):
+            with self.subTest(page=nom):
+                reponse = self.ouvrir(reverse(nom))
+                self.assertEqual(reponse.context["donnees"]["lignes"], [])
+
+    def test_ouvrir_les_pages_des_annees(self):
+        cloture = ClotureAnnee.objects.create(annee=2026)
+        cloture.clients.add(self.fiche_a, self.fiche_b)
+        for url in (reverse("cloture_home"), reverse("cloture_detail", args=[cloture.pk]),
+                    reverse("cloture_add_clients", args=[cloture.pk])):
+            with self.subTest(url=url):
+                self.ouvrir(url)

@@ -37,6 +37,13 @@
 //                                             son détail est masqué aussi (et revient avec elle)
 //   <form data-confirmer="Supprimer … ?">     demande confirmation (fenêtre du navigateur)
 //                                             avant l'envoi
+//   <input type="checkbox" data-coche-si="id-case">
+//                                             case cochable seulement si la case id-case est
+//                                             cochée (décochée et désactivée sinon) (4.5a)
+//
+// Le filtre, les cartes et « Masquer… » ne visent qu'un <table> : un tableau
+// dessiné par Tabulator (Suivi Clôture, Juridique, ECF) est ignoré ici, il a
+// son propre script (static/js/suivi_cloture.js).
 (function () {
     "use strict";
 
@@ -58,7 +65,10 @@
             return tableaux[id];
         }
         var element = document.getElementById(id);
-        if (!element) {
+        // Seul un <table> est filtré ici. Un tableau dessiné par Tabulator
+        // (Suivi Clôture, Juridique, ECF) a ses propres cartes et son filtre
+        // (static/js/suivi_cloture.js) : filtres.js ne s'y accroche pas.
+        if (!element || element.tagName !== "TABLE") {
             tableaux[id] = null;
             return null;
         }
@@ -93,6 +103,23 @@
             bouton.setAttribute("aria-expanded", ouvert ? "true" : "false");
             majDetail(bouton.closest("tr"));
         });
+    });
+
+    // Case dépendante : cochable seulement si la case visée est cochée ;
+    // décochée et désactivée sinon (ex. Juridique et ECF sous Clôture).
+    document.querySelectorAll("input[data-coche-si]").forEach(function (caseDependante) {
+        var maitre = document.getElementById(caseDependante.dataset.cocheSi);
+        if (!maitre) {
+            return;
+        }
+        function synchroniser() {
+            caseDependante.disabled = !maitre.checked;
+            if (!maitre.checked) {
+                caseDependante.checked = false;
+            }
+        }
+        maitre.addEventListener("change", synchroniser);
+        synchroniser();
     });
 
     document.querySelectorAll("form[data-confirmer]").forEach(function (formulaire) {

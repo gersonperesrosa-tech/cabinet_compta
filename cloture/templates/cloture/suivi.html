@@ -1,0 +1,90 @@
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Suivi Clôture, Juridique, ECF : une seule page pour les trois tableaux
+  (phase 4.5a, docs/theme.md § 5 « Tableau Tabulator » et § 7).
+  Construite par _afficher_tableau (cloture/views.py, description TABLEAUX).
+  Le tableau est dessiné par Tabulator (static/vendor/tabulator) et piloté par
+  static/js/suivi_cloture.js : sélection de plage, Ctrl+C / Ctrl+V, palette,
+  cartes-filtres, filtre par nom, tri. Seules les données passent par
+  json_script ; tout texte saisi est posé par textContent.
+  filtres.js n'est chargé que pour le sélecteur d'année (data-envoi-auto) :
+  il ignore les cartes et le filtre d'un tableau qui n'est pas un <table>.
+{% endcomment %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'vendor/tabulator/tabulator.min.css' %}">
+{% endblock %}
+
+{% block titre_onglet %}{{ titre }} · Gestion Expertea{% endblock %}
+{% block surtitre %}Clôture{% if cloture %} · {{ cloture.annee }}{% endif %}{% endblock %}
+{% block titre %}{{ titre }}{% endblock %}
+
+{% block actions %}
+{% if cloture %}
+<form method="get">
+    <label class="sr-only" for="annee">Année de clôture</label>
+    <select class="select-inline" id="annee" name="annee" data-envoi-auto>
+        {% for a in annees %}
+        <option value="{{ a.annee }}"{% if a.pk == cloture.pk %} selected{% endif %}>{{ a.annee }}</option>
+        {% endfor %}
+    </select>
+</form>
+<a class="btn btn-primary" href="{% url 'cloture_add_clients' cloture.pk %}">{% icone "plus" %}Ajouter des clients</a>
+{% endif %}
+{% endblock %}
+
+{% block contenu %}
+{% if not cloture %}
+<div class="notice">Aucune année de clôture n'est créée. Créez-la dans Gestion annuelle, Inscriptions clôture.</div>
+{% else %}
+
+<div class="grid-4">
+    {% for carte in cartes %}
+    <button type="button" class="kpi kpi-filter" data-filtre-carte="tableau-cloture" data-filtre-colonne="statut"
+            data-filtre-valeur="{{ carte.valeur }}" aria-pressed="{% if carte.valeur %}false{% else %}true{% endif %}">
+        {% if carte.valeur %}
+        <span class="kpi-icon {{ carte.fond }}"><span class="status {{ carte.classe }}" role="img" aria-label="{{ carte.libelle_statut }}" title="{{ carte.libelle_statut }}"></span></span>
+        {% else %}
+        <span class="kpi-icon info">{% icone "utilisateurs" %}</span>
+        {% endif %}
+        <span><span class="kpi-value num" data-indicateur="{{ carte.cle }}">{{ carte.nombre }}</span><span class="kpi-label">{{ carte.libelle }}</span></span>
+    </button>
+    {% endfor %}
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <div class="palette" role="group" aria-label="Couleur de la cellule sélectionnée">
+            {% for code, classe, nom in palette %}
+            <button type="button" class="palette-swatch {{ classe }}" data-couleur="{{ code }}" title="{{ nom }}" aria-label="{{ nom }}"></button>
+            {% endfor %}
+        </div>
+        <p class="tab-aide">Clic sur une cellule puis une couleur · double-clic : texte · Ctrl+C / Ctrl+V sur une plage</p>
+        <span class="badge neutral" id="indicateur-enregistrement" role="status" aria-live="polite" hidden></span>
+        <div class="field field-filtre">
+            <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+            <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+                   placeholder="Filtrer : nom ou n° du client">
+        </div>
+    </div>
+    <div class="tab-cadre">
+        <div id="tableau-cloture" aria-label="{{ titre }} {{ cloture.annee }}"></div>
+    </div>
+    <p class="table-empty" id="tableau-vide" hidden>Aucun client ne correspond aux filtres.</p>
+    <div class="card-foot">
+        Clients affichés : <span class="num" id="compte-clients">{{ donnees.lignes|length }}</span>
+    </div>
+</section>
+
+{{ donnees|json_script:"donnees-cloture" }}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
+{% if cloture %}
+<script src="{% static 'vendor/tabulator/tabulator.min.js' %}"></script>
+<script src="{% static 'js/suivi_cloture.js' %}"></script>
+{% endif %}
+{% endblock %}

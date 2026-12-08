@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from pathlib import Path
 
 from django.apps import apps
 from django.contrib.auth.models import User
@@ -12,7 +13,19 @@ from .models import (
     ClotureExperimentaleCellule,
     ClotureExperimentaleLigne,
 )
-from .views import EXPERIMENTAL_COLUMNS, JURIDIQUE_COLUMNS, _experimental_status
+from .views import COLONNES_CLOTURE, COLONNES_JURIDIQUE, _statut
+
+EXPERIMENTAL_COLUMNS = [(c.cle, c.libelle) for c in COLONNES_CLOTURE]
+JURIDIQUE_COLUMNS = [(c.cle, c.libelle) for c in COLONNES_JURIDIQUE]
+_experimental_status = _statut
+# Script de la page des trois tableaux (phase 4.5a : sorti du gabarit)
+SCRIPT_TABLEAU = (Path(__file__).resolve().parent.parent / "dossiers" / "static" / "js"
+                  / "suivi_cloture.js").read_text(encoding="utf-8")
+
+
+def lignes(reponse):
+    """Les lignes envoyées à Tabulator (json_script « donnees-cloture »)."""
+    return reponse.context["donnees"]["lignes"]
 
 
 class TableauExperimentalClotureTests(TestCase):
@@ -42,7 +55,7 @@ class TableauExperimentalClotureTests(TestCase):
         response = self.client.get(self.page_url, {"annee": 2026})
         self.assertContains(response, "Alpha")
         self.assertNotContains(response, '"client":"Beta"')
-        (row,) = response.context["table_rows"]
+        (row,) = lignes(response)
         self.assertEqual((row["version"], row["statut_code"]), (0, "non_commence"))
         self.assertEqual(set(row["colors"].values()), {"none"})
         self.assertFalse(ClotureExperimentaleLigne.objects.exists())
@@ -50,8 +63,8 @@ class TableauExperimentalClotureTests(TestCase):
 
     def test_renomme_en_suivi_cloture(self):
         response = self.client.get(self.page_url, {"annee": 2026})
-        self.assertContains(response, "<h1 class=\"mb-1\">Suivi Clôture</h1>", html=False)
-        self.assertContains(response, '<span class="sidebar-text">Suivi Clôture</span>')
+        self.assertContains(response, '<h1 class="page-title">Suivi Clôture</h1>', html=False)
+        self.assertContains(response, '<span class="nav-label">Suivi Clôture</span>')
         for texte in ("xpérimental", "Espace de test", ">Prêt<"):
             self.assertNotContains(response, texte)
         line = ClotureExperimentaleLigne(cloture=self.cloture, client=self.included_client)
@@ -76,7 +89,7 @@ class TableauExperimentalClotureTests(TestCase):
             dict(ClotureExperimentaleCellule.objects.values_list("colonne", "texte")), pieges)
 
         page = self.client.get(self.page_url, {"annee": 2026})
-        ligne = page.context["table_rows"][0]
+        ligne = lignes(page)[0]
         self.assertEqual({k: ligne[k] for k in pieges}, pieges)
         html = page.content.decode()
         # Au rechargement, les données arrivent échappées (json_script)…
@@ -88,35 +101,41 @@ class TableauExperimentalClotureTests(TestCase):
         # …et chaque formatteur renvoie un élément rempli par textContent,
         # jamais une chaîne (que Tabulator insérerait comme HTML). Le collé
         # et la mise à jour après un conflit passent par ces mêmes formatteurs.
-        self.assertIn("element.textContent = value", html)
-        self.assertNotIn("return cell.getValue()", html)
-        self.assertEqual(html.count("return texteSeul(cell.getValue());"), 2)  # couleur, statut
-        self.assertIn("const wrapper = texteSeul(cell.getValue());", html)    # N° et client
-        script_du_tableau = html.split("const rows = JSON.parse")[1].split("})();")[0]
-        self.assertNotIn("innerHTML", script_du_tableau)
-        self.assertNotIn("insertAdjacentHTML", script_du_tableau)
+        self.assertIn('src="/static/js/suivi_cloture.js"', html)
+        self.assertIn("span.textContent = valeur == null", SCRIPT_TABLEAU)
+        self.assertIn("nom.textContent = data.client;", SCRIPT_TABLEAU)
+        self.assertNotIn("return cell.getValue()", SCRIPT_TABLEAU)
+        self.assertEqual(SCRIPT_TABLEAU.count("return texteSeul("), 2)  # identité, suivi
+        for interdit in ("innerHTML", "insertAdjacentHTML", "outerHTML", "document.write"):
+            self.assertNotIn(interdit, SCRIPT_TABLEAU)
+            self.assertNotIn(interdit, html.split('id="donnees-cloture"')[0].split("<main")[1])
 
-    def test_saved_line_of_a_removed_client_is_still_shown(self):
-        self._save()
+    def test_ligne_d_un_client_retire_non_affichee_puis_revenue(self):
+        """4.5a : seuls les clients de l'année sont affichés ; la ligne d'un
+        client retiré reste en base et revient s'il est réinscrit."""
+        self.assertEqual(self._save().status_code, 200)
         self.cloture.clients.clear()
         response = self.client.get(self.page_url, {"annee": 2026})
-        self.assertEqual([row["client"] for row in response.context["table_rows"]], ["Alpha"])
+        self.assertEqual(lignes(response), [])
+        self.assertEqual(ClotureExperimentaleCellule.objects.get().texte, "À contrôler")
+        self.cloture.clients.add(self.included_client)
+        (ligne,) = lignes(self.client.get(self.page_url, {"annee": 2026}))
+        self.assertEqual((ligne["client"], ligne["pre_revision"]), ("Alpha", "À contrôler"))
 
     def test_page_subscribes_to_tabulator_edit_and_selection_events(self):
-        response = self.client.get(self.page_url, {"annee": 2026})
-        self.assertContains(response, 'table.on("cellClick"')
-        self.assertContains(response, 'table.on("cellEdited"')
-        self.assertContains(response, 'table.on("dataFiltered"')
-        self.assertNotContains(response, 'cellEdited: cell =>')
+        # Tabulator 6 : abonnements par table.on(), jamais en options
+        self.assertIn('table.on("cellEdited"', SCRIPT_TABLEAU)
+        self.assertIn('table.on("dataFiltered"', SCRIPT_TABLEAU)
+        self.assertNotIn("cellEdited:", SCRIPT_TABLEAU)
 
-    def test_palette_keeps_the_selected_tabulator_cell_component(self):
-        response = self.client.get(self.page_url, {"annee": 2026})
-        self.assertContains(response, "activeCell = cell;")
-        self.assertNotContains(response, "table.getRow(activeCell.rowId)")
-        self.assertContains(response, 'editTriggerEvent: "dblclick"')
-        self.assertContains(response, "experimental-active-cell")
-        self.assertContains(response, "activeCellKey = {rowId: cell.getRow().getData().id, field: cell.getField()}")
-        self.assertContains(response, "refreshActiveCellOutline();")
+    def test_palette_sur_la_plage_selectionnee(self):
+        self.assertIn('editTriggerEvent: "dblclick"', SCRIPT_TABLEAU)
+        self.assertIn("selectableRange: true", SCRIPT_TABLEAU)
+        self.assertIn("table.getRanges()", SCRIPT_TABLEAU)
+        page = self.client.get(self.page_url, {"annee": 2026})
+        # 7 carrés, sans libellé, nom au survol
+        self.assertEqual(page.content.decode().count('class="palette-swatch'), 7)
+        self.assertContains(page, 'data-couleur="dark_green" title="Vert foncé"')
 
     def test_save_persists_text_color_and_recalculates_status(self):
         response = self._save()
@@ -146,8 +165,8 @@ class TableauExperimentalClotureTests(TestCase):
         self.assertEqual((cell.texte, cell.couleur), ("Texte conservé", "red"))
 
         response = self.client.get(self.page_url, {"annee": 2026})
-        self.assertEqual(response.context["table_rows"][0]["pre_revision"], "Texte conservé")
-        self.assertEqual(response.context["table_rows"][0]["colors"]["pre_revision"], "red")
+        self.assertEqual(lignes(response)[0]["pre_revision"], "Texte conservé")
+        self.assertEqual(lignes(response)[0]["colors"]["pre_revision"], "red")
 
     def test_all_palette_colors_are_accepted(self):
         version = 0
@@ -172,7 +191,7 @@ class TableauExperimentalClotureTests(TestCase):
         self.assertEqual(second.status_code, 200)
 
         response = self.client.get(self.page_url, {"annee": 2026})
-        row = response.context["table_rows"][0]
+        row = lignes(response)[0]
         self.assertEqual(row["pre_revision"], "Première étape")
         self.assertEqual(row["colors"]["pre_revision"], "yellow")
         self.assertEqual(row["relance_pieces"], "Deuxième étape")
@@ -265,17 +284,17 @@ class DeuxTableauxTests(TestCase):
 
         cloture = self.client.get(self.cloture_url, {"annee": 2026})
         self.assertEqual(cloture.status_code, 200)
-        self.assertEqual([r["client"] for r in cloture.context["table_rows"]], ["Alpha", "Beta"])
-        self.assertIn("pre_revision", cloture.context["table_rows"][0])
+        self.assertEqual([r["client"] for r in lignes(cloture)], ["Alpha", "Beta"])
+        self.assertIn("pre_revision", lignes(cloture)[0])
 
         juridique = self.client.get(self.juridique_url, {"annee": 2026})
         self.assertEqual(juridique.status_code, 200)
         # Seuls les clients inscrits au juridique
-        (ligne,) = juridique.context["table_rows"]
+        (ligne,) = lignes(juridique)
         self.assertEqual(ligne["client"], "Alpha")
         self.assertEqual(set(ligne["colors"]), {cle for cle, _ in JURIDIQUE_COLUMNS})
         self.assertNotIn("pre_revision", ligne)
-        self.assertContains(juridique, 'tableauCode = "juridique"')
+        self.assertEqual(juridique.context["donnees"]["tableau"], "juridique")
 
         self.assertEqual(ClotureExperimentaleLigne.objects.count(), nb_lignes)
         self.assertFalse(ClotureExperimentaleCellule.objects.exists())
@@ -294,7 +313,7 @@ class DeuxTableauxTests(TestCase):
         self.assertEqual(ligne_cloture.cellules.get().colonne, "pre_revision")
         self.assertEqual(ligne.cellules.count(), 1)
 
-        affichage = self.client.get(self.juridique_url, {"annee": 2026}).context["table_rows"][0]
+        affichage = lignes(self.client.get(self.juridique_url, {"annee": 2026}))[0]
         self.assertEqual((affichage["juridique_fait"], affichage["colors"]["juridique_fait"]), ("Fait", "yellow"))
 
     def test_colonne_refusee_dans_l_autre_tableau(self):
@@ -320,16 +339,16 @@ class DeuxTableauxTests(TestCase):
         ClotureExperimentaleCellule.objects.create(ligne=ligne, colonne="liasse", texte="Envoyée", couleur="gray")
         self.assertEqual(ligne.tableau, "cloture")
 
-        rows = self.client.get(self.cloture_url, {"annee": 2026}).context["table_rows"]
+        rows = lignes(self.client.get(self.cloture_url, {"annee": 2026}))
         alpha = rows[0]
         self.assertEqual((alpha["liasse"], alpha["colors"]["liasse"], alpha["version"]), ("Envoyée", "gray", 3))
-        self.assertEqual(self.client.get(self.juridique_url, {"annee": 2026}).context["table_rows"], [])
+        self.assertEqual(lignes(self.client.get(self.juridique_url, {"annee": 2026})), [])
 
     def _archiver_alpha_en_2026(self):
         Client.objects.filter(pk=self.alpha.pk).update(archive=True, date_archivage=date(2026, 3, 15))
 
     def _clients_affiches(self, url, annee):
-        rows = self.client.get(url, {"annee": annee}).context["table_rows"]
+        rows = lignes(self.client.get(url, {"annee": annee}))
         return {row["client"]: row["archive"] for row in rows}
 
     def test_archive_visible_jusqu_a_son_annee_d_archivage(self):
@@ -410,12 +429,14 @@ class AnciennesPagesTests(TestCase):
         self.client.force_login(User.objects.create_user("cabinet", is_staff=True))
         ClotureAnnee.objects.create(annee=2026)
 
-    def test_menu_avec_suivi_cloture_et_juridique_seulement(self):
+    def test_menu_suivi_cloture_juridique_ecf(self):
         page = self.client.get(reverse("cloture_home"))
         self.assertContains(page, f'href="{reverse("tableau_experimental_cloture")}?annee=2026"')
         self.assertContains(page, f'href="{reverse("suivi_juridique")}?annee=2026"')
-        # La gestion des années reste (choix des clients)
-        self.assertContains(page, f'href="{reverse("cloture_create")}"')
+        self.assertContains(page, f'href="{reverse("suivi_ecf")}?annee=2026"')
+        # « Inscriptions clôture » mène à la page unique des années
+        self.assertContains(page, f'href="{reverse("cloture_home")}"')
+        self.assertNotContains(page, f'href="{reverse("cloture_create")}"')
 
     def test_anciennes_adresses_supprimees(self):
         for chemin in self.ANCIENNES_ADRESSES:
@@ -486,7 +507,7 @@ class InscriptionClotureJuridiqueTests(TestCase):
     def test_page_ajout_ne_propose_pas_les_clients_inscrits(self):
         self._inscrire()
         response = self.client.get(self.add_url)
-        self.assertEqual(list(response.context["clients"]), [self.beta])
+        self.assertEqual([l["client"] for l in response.context["lignes"]], [self.beta])
 
         # Un envoi forcé pour un client déjà inscrit n'ajoute rien
         self._inscrire(juridique=True)
@@ -524,7 +545,7 @@ class InscriptionClotureJuridiqueTests(TestCase):
 
     def test_confirmation_signale_une_ligne_renseignee(self):
         self._inscrire(juridique=True)
-        alerte = "le tableau Juridique contient déjà des informations"
+        alerte = "sa ligne contient des données"
         self.assertNotContains(self.client.get(self.detail_url), alerte)
 
         cellule = ClotureExperimentaleCellule.objects.create(
@@ -559,7 +580,7 @@ class InscriptionClotureJuridiqueTests(TestCase):
 
     def test_inscription_visible_dans_le_tableau_juridique(self):
         self._inscrire(juridique=True)
-        rows = self.client.get(reverse("suivi_juridique"), {"annee": 2026}).context["table_rows"]
+        rows = lignes(self.client.get(reverse("suivi_juridique"), {"annee": 2026}))
         self.assertEqual([r["client"] for r in rows], ["Alpha"])
 
 

@@ -11,24 +11,27 @@ class ClotureAnnee(models.Model):
         return str(self.annee)
 
 
-# Stockage des tableaux « Suivi Clôture » et « Juridique » (anciennement
+# Stockage des tableaux « Suivi Clôture », « Juridique » et « ECF » (anciennement
 # « tableau expérimental » : les noms de modèles et de tables sont gardés).
 class ClotureExperimentaleLigne(models.Model):
     STATUT_NON_COMMENCE = "non_commence"
     STATUT_EN_COURS = "en_cours"
     STATUT_TERMINE = "termine"
     STATUT_CHOICES = (
-        (STATUT_NON_COMMENCE, "Non commencé"),
+        # Code en base inchangé ; affiché « À faire » (vocabulaire du thème).
+        (STATUT_NON_COMMENCE, "À faire"),
         (STATUT_EN_COURS, "En cours"),
         (STATUT_TERMINE, "Terminé"),
     )
 
-    # Un même moteur sert à deux tableaux : Suivi Clôture et Juridique.
+    # Un même moteur sert à trois tableaux : Suivi Clôture, Juridique et ECF.
     TABLEAU_CLOTURE = "cloture"
     TABLEAU_JURIDIQUE = "juridique"
+    TABLEAU_ECF = "ecf"
     TABLEAU_CHOICES = (
         (TABLEAU_CLOTURE, "Suivi Clôture"),
         (TABLEAU_JURIDIQUE, "Juridique"),
+        (TABLEAU_ECF, "ECF"),
     )
 
     tableau = models.CharField(

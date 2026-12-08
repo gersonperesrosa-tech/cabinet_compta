@@ -52,16 +52,9 @@ from dossiers.statut_suivi import (
     statut_affiche,
 )
 
-from ..models import Client, SuiviComptable, TVAClientAnnee
+from dossiers.regime_tva import regimes_tva
 
-# Régime TVA affiché : module du dernier TVAClientAnnee du client.
-LIBELLES_REGIME_TVA = {
-    "CA3M": "Mensuel",
-    "CA3T": "Trimestriel",
-    "CA12": "Annuel",
-    "FR": "Franchise",
-    "EXO": "Exo",
-}
+from ..models import Client, SuiviComptable
 
 # Ordre des statuts : palette, cartes-filtres.
 ORDRE_STATUTS = (A_FAIRE, EN_COURS, TERMINE)
@@ -70,19 +63,6 @@ ORDRE_STATUTS = (A_FAIRE, EN_COURS, TERMINE)
 def clients_suivis():
     """Clients de la page : non archivés, module « saisie comptable » activé."""
     return Client.objects.filter(archive=False, module_saisie=True)
-
-
-def regimes_tva(ids):
-    """{id du client: libellé du régime TVA} d'après son dernier TVAClientAnnee, en une requête."""
-    regimes = {}
-    inscriptions = (TVAClientAnnee.objects.filter(client_id__in=ids)
-                    .select_related("module")
-                    .order_by("client_id", "-annee__annee", "-pk")
-                    .only("client_id", "module__type"))
-    for tca in inscriptions:
-        if tca.client_id not in regimes:
-            regimes[tca.client_id] = LIBELLES_REGIME_TVA.get(tca.module.type, "—")
-    return regimes
 
 
 def indicateurs_suivi(statuts):

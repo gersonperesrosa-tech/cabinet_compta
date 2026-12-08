@@ -107,19 +107,20 @@ MENU_CABINET = (
                   "facturation_sociale:modifier_tarif_prestataire")),
         )),
     )),
-    # Deux pages seulement : la section suffit, pas de groupe.
+    # Trois pages seulement : la section suffit, pas de groupe.
     Section("Clôture", (
         Lien("Suivi Clôture", "tableau_experimental_cloture", icone="grille",
              parametre=ANNEE_CLOTURE),
         Lien("Juridique", "suivi_juridique", icone="balance", parametre=ANNEE_CLOTURE),
+        Lien("ECF", "suivi_ecf", icone="bouclier", parametre=ANNEE_CLOTURE),
     )),
     Section("Gestion", (
         Groupe("Gestion annuelle", "calques", (
             Lien("Modules TVA", "tva_annees",
                  ("tva_modules_annee", "tva_clients_module", "tva_historique_client")),
             Lien("Modules fiscaux", "fiscal_annees", ("fiscal_modules", "fiscal_clients_module")),
-            Lien("Inscriptions clôture", "cloture_create",
-                 ("cloture_home", "cloture_detail", "cloture_add_clients")),
+            Lien("Inscriptions clôture", "cloture_home",
+                 ("cloture_create", "cloture_detail", "cloture_add_clients")),
         )),
         Lien("Administration", "admin_dashboard",
              ("admin_users_list", "admin_user_add", "admin_user_edit",

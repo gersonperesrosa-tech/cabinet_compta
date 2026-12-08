@@ -11,6 +11,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from cabinet_compta.tests import BaseAcces
+from cloture.models import ClotureAnnee, ClotureExperimentaleLigne
 from dossiers.models import (
     AnneeFiscale,
     AuditLog,
@@ -79,6 +80,14 @@ class BaseActions(BaseAcces):
         cls.sous_tache = SubTask.objects.create(todo=cls.todo, title="S")
         cls.notif = NotificationPaie.objects.create(client=cls.fiche_a, paie_mois=cls.mois_a)
 
+        # Clôture : une année, le client inscrit au Juridique (pas à l'ECF)
+        cls.cloture = ClotureAnnee.objects.create(annee=2026)
+        cls.cloture.clients.add(cls.fiche_a)
+        ClotureExperimentaleLigne.objects.create(
+            cloture=cls.cloture, client=cls.fiche_a, tableau=ClotureExperimentaleLigne.TABLEAU_JURIDIQUE)
+        page_annee = reverse("cloture_detail", args=[cls.cloture.pk])
+        annee_client = [cls.cloture.pk, cls.fiche_a.pk]
+
         # (qui, action, page qui porte le bouton, confirmation attendue)
         liste_mois = reverse("paie:liste_mois_client", args=[cls.fiche_a.pk])
         cls.boutons = [
@@ -119,6 +128,9 @@ class BaseActions(BaseAcces):
              reverse("paie:partenaire_dashboard"), False),
             (cls.staff, reverse("tvs_vehicule_ajouter", args=[cls.cm_tvs.pk]), page_tvs, False),
             (cls.staff, reverse("tvs_vehicule_supprimer", args=[cls.vehicule.pk]), page_tvs, True),
+            (cls.staff, reverse("cloture_remove_client", args=annee_client), page_annee, True),
+            (cls.staff, reverse("cloture_remove_juridique", args=annee_client), page_annee, True),
+            (cls.staff, reverse("cloture_add_ecf", args=annee_client), page_annee, False),
         ]
         for regime in ("ca3m", "ca3t", "ca12"):
             TVAModule.objects.get_or_create(annee=cls.tva_annee, type=regime.upper())
@@ -135,6 +147,10 @@ class BaseActions(BaseAcces):
             (cls.staff, reverse("tva_cellule")),
             (cls.staff, reverse("fiscal_cellule")),
             (cls.staff, reverse("suivi_cellule")),
+            # Clôture : boutons absents dans l'état de départ, et cellule (Tabulator)
+            (cls.staff, reverse("cloture_add_juridique", args=annee_client)),
+            (cls.staff, reverse("cloture_remove_ecf", args=annee_client)),
+            (cls.staff, reverse("sauvegarder_cellule_experimentale")),
         ]
         cls.actions = {(u, a) for u, a, _, _ in cls.boutons} | set(cls.autres)
 
