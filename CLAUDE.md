@@ -101,6 +101,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-08 · Refonte phase 4.4 : Suivi comptable, page unique modifiable
+- **Une seule page, plus de fiche** (`liste_suivi_comptable`, `suivi/liste.html`) ; anciennes adresses de la fiche en 301. Données du **dernier suivi** du client, sans sélecteur d'année ; la ligne n'est créée (année en cours) qu'au premier enregistrement qui change une valeur.
+- **« Le dernier suivi » = une seule règle** : `derniers_suivis` / `dernier_suivi` (`dossiers/statut_suivi.py`). Le statut et le CA actuel se lisent toujours sur le dernier suivi, quelle que soit l'année de la page (TVA, fiscalité, Franchise et exonérés, hub, tableau de bord).
+- Point d'entrée `suivi_cellule` (`CELLULES_SUIVI`). Nouveaux types de cellule : **`Mois`** (enregistré « MM/AAAA », anciennes valeurs affichées telles quelles), **`Case`** (un clic enregistre) ; option **`Montant(centimes=True)`** (centimes enregistrés, affichage en euros entiers) : la règle des euros entiers de la TVA et de la fiscalité ne change pas. « Saisi par » n'est jamais rempli automatiquement.
+- **Cartes-filtres = composant commun** (`filtres.js`, `data-filtre-carte`), nombres par une seule fonction pour la page et la réponse ; à reprendre pour le Suivi Clôture. Tri : sorte `mois`.
+- Statut modifiable : palette des 3 icônes, qui déborde sur le N° le temps du choix (`z-index: 2`, jamais plus).
+
 ### 2026-12-08 · Refonte phase 4.3d : finitions de la phase 4.3 (phase 4.3 terminée)
 - **Dossier permanent** : section Clients du menu, sous Archives (ce n'est pas un module fiscal).
 - **Tri des colonnes = composant commun** `tri.js` + `gestion/_tri.html` (`th[data-tri-type]`, cases `data-tri`). Une seule règle de valeur de tri : `valeur_tri` (`gestion_periodes.py`), recopiée dans `tri.js`. Simple clic (le double-clic reste à la saisie) ; **texte libre après les nombres et cases vides en dernier, dans les deux sens** (décision de Gerson) ; rien de mémorisé. Le statut du suivi comptable n'est jamais triable. Toute nouvelle page de gestion : `ajouter_tri` sur ses cellules et `tri` sur ses en-têtes.

@@ -30,6 +30,15 @@
 //   Date (jj/mm/aaaa ; data-valeur au format AAAA-MM-JJ, champ envoyé « date ») :
 //     <span class="cell-texte" data-cell-texte-zone data-saisie="date" data-valeur="2026-03-15"
 //           data-indication="…" tabindex="0"><span data-cell-texte>15/03/2026</span></span>
+//   Mois (« MM/AAAA » ; data-valeur = le texte enregistré, champ envoyé « mois ») :
+//     <span class="cell-texte" data-cell-texte-zone data-saisie="mois" data-valeur="10/2026"
+//           data-indication="…" tabindex="0"><span data-cell-texte>10/2026</span></span>
+//   Case à cocher (champ envoyé « case », valeur « 1 » ou « ») :
+//     <input type="checkbox" class="cell-case" data-cell-case data-cell-nav data-valeur="1" checked
+//            aria-label="…" title="…">
+//   Élément ajouté aux flèches et à Tab de la ligne : data-cell-nav (case à
+//   cocher, statut du suivi comptable). Sans cet attribut, une pastille n'est
+//   pas une étape des flèches (TVA, fiscalité).
 //   Ligne d'un détail déplié (véhicule de la TVS) : data-sous-ligne="id" sur la
 //   cellule, envoyé en « sous_ligne ». Les flèches restent dans le même tableau.
 //   Valeur dépendante (recalculée par le serveur après un enregistrement de la ligne) :
@@ -49,10 +58,10 @@
 // Tab enregistre et passe à la cellule suivante (Maj+Tab : précédente), un clic
 // ailleurs enregistre. Flèches : se déplacer entre les cellules modifiables.
 // Pastille : clic → palette ; un clic sur une couleur enregistre ; flèches et
-// Échap dans la palette.
+// Échap dans la palette. Case à cocher : un clic (ou Espace, Entrée) enregistre.
 //
 // Envoi : POST JSON {ligne, colonne, champ, valeur, avant} avec le jeton CSRF ;
-// (+ sous_ligne) ; champ = "montant", "texte", "date" ou "statut".
+// (+ sous_ligne) ; champ = "montant", "texte", "date", "mois", "case" ou "statut".
 // « avant » = la valeur affichée : le serveur refuse si elle a changé entre-temps.
 // Réponse : {ok: true, valeur, affichage | classe + libelle, initiales,
 //            dependants: {nom: {valeur, affichage}} (facultatif),
@@ -68,6 +77,8 @@
 
     // Zones qui s'ouvrent en champ de saisie (montant ou texte)
     var ZONES = "[data-cell] [data-cell-montant], [data-cell] [data-cell-texte-zone]";
+    // Étapes des flèches et de Tab : les zones, et les éléments data-cell-nav
+    var NAVIGABLES = ZONES + ", [data-cell] [data-cell-nav]";
 
     function estTexte(zone) {
         return zone.hasAttribute("data-cell-texte-zone");
@@ -76,6 +87,11 @@
     // Date : zone texte, saisie jj/mm/aaaa, data-valeur au format AAAA-MM-JJ.
     function estDate(zone) {
         return zone.dataset.saisie === "date";
+    }
+
+    // Mois : zone texte, saisie mm/aaaa, data-valeur = le texte enregistré.
+    function estMois(zone) {
+        return zone.dataset.saisie === "mois";
     }
 
     // Montant enregistré en texte : le champ montre le texte tel qu'enregistré.
@@ -262,7 +278,7 @@
     // détail placé dans la ligne).
     function zonesDe(ligne) {
         var table = ligne.closest("table");
-        return Array.prototype.filter.call(ligne.querySelectorAll(ZONES), function (zone) {
+        return Array.prototype.filter.call(ligne.querySelectorAll(NAVIGABLES), function (zone) {
             return zone.closest("table") === table;
         });
     }
@@ -390,7 +406,7 @@
                 var precedent = texte.textContent;
                 texte.textContent = saisie;
                 zone.classList.remove("cell-calcule");
-                var nomChamp = estDate(zone) ? "date" : enTexte ? "texte" : "montant";
+                var nomChamp = estDate(zone) ? "date" : estMois(zone) ? "mois" : enTexte ? "texte" : "montant";
                 envoyer(cellule, nomChamp, saisie, zone.dataset.valeur).then(function (resultat) {
                     if (resultat.ok) {
                         zone.dataset.valeur = resultat.valeur;
@@ -545,6 +561,21 @@
     }
 
     // ------------------------------------------------------------------
+    // Case à cocher : un clic enregistre
+    // ------------------------------------------------------------------
+
+    function enregistrerCase(caseACocher) {
+        var cellule = caseACocher.closest("[data-cell]");
+        var avant = caseACocher.dataset.valeur || "";
+        var valeur = caseACocher.checked ? "1" : "";
+        envoyer(cellule, "case", valeur, avant).then(function (resultat) {
+            var finale = resultat.ok ? (resultat.valeur || "") : avant;
+            caseACocher.dataset.valeur = finale;
+            caseACocher.checked = finale === "1";
+        });
+    }
+
+    // ------------------------------------------------------------------
     // Écoute (délégation : fonctionne pour toutes les cellules de la page)
     // ------------------------------------------------------------------
 
@@ -555,7 +586,20 @@
         }
     });
 
+    document.addEventListener("change", function (evenement) {
+        var caseACocher = evenement.target.closest("[data-cell] [data-cell-case]");
+        if (caseACocher) {
+            enregistrerCase(caseACocher);
+        }
+    });
+
     document.addEventListener("click", function (evenement) {
+        // Case à cocher : pas de second clic pendant l'enregistrement
+        var caseACocher = evenement.target.closest("[data-cell] [data-cell-case]");
+        if (caseACocher && occupee(caseACocher.closest("[data-cell]"))) {
+            evenement.preventDefault();
+            return;
+        }
         var pastille = evenement.target.closest("[data-cell] [data-cell-statut]");
         if (pastille) {
             ouvrirPalette(pastille);
@@ -568,7 +612,7 @@
     document.addEventListener("focusin", function (evenement) {
         var cible = evenement.target;
         if (cible.matches && cible.matches(":focus-visible") &&
-                (cible.matches(ZONES) || cible.matches("[data-cell] [data-cell-statut]"))) {
+                (cible.matches(NAVIGABLES) || cible.matches("[data-cell] [data-cell-statut]"))) {
             rendreVisible(cible);
         }
     });
@@ -577,15 +621,27 @@
 
     document.addEventListener("keydown", function (evenement) {
         var zone = evenement.target;
-        if (!zone.matches || !zone.matches(ZONES)) {
+        if (!zone.matches || !zone.matches(NAVIGABLES)) {
             return;
         }
         if (evenement.ctrlKey || evenement.metaKey || evenement.altKey) {
             return;
         }
+        // Case à cocher, statut : flèches ; Entrée coche ou décoche la case
+        // (Espace : comportement du navigateur ; Entrée sur un bouton : palette).
+        if (!zone.matches(ZONES)) {
+            if (FLECHES[evenement.key]) {
+                evenement.preventDefault();
+                voisine(zone, FLECHES[evenement.key]);
+            } else if (evenement.key === "Enter" && zone.matches("[data-cell-case]")) {
+                evenement.preventDefault();
+                zone.click();
+            }
+            return;
+        }
         // Caractère qui ouvre le champ directement : chiffre (montant), lettre
         // (texte), tout caractère visible (montant enregistré en texte)
-        var ouvreAvec = estMontantTexte(zone) ? /^\S$/u : estDate(zone) ? /^[0-9]$/ :
+        var ouvreAvec = estMontantTexte(zone) ? /^\S$/u : estDate(zone) || estMois(zone) ? /^[0-9]$/ :
             estTexte(zone) ? /^\p{L}$/u : /^[0-9-]$/;
         if (evenement.key === "Enter" || evenement.key === "F2") {
             evenement.preventDefault();

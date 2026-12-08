@@ -1697,6 +1697,58 @@ button.cell-dot:hover {
   box-shadow: var(--marine-ring);
 }
 
+/* Cellule centrée et étroite (statut du suivi comptable, case à cocher) :
+   la largeur est celle de la colonne (--w), pas le minimum des montants. */
+.table td.cell-edit.cell-centre {
+  min-width: var(--w, 0px);
+  padding: 2px 6px;
+  text-align: center;
+}
+
+/* Palette ouverte dans une cellule étroite (statut, 44 px) : elle déborde à
+   droite de la cellule (sur le N°) le temps du choix, au-dessus des autres
+   colonnes fixes (même niveau que leurs en-têtes, jamais plus). */
+.table td.cell-centre:has(> .cell-palette) {
+  overflow: visible;
+  z-index: 2;
+}
+
+.table td.cell-centre > .cell-palette {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+}
+
+/* Statut du suivi comptable modifiable : l'icône .status est un <button>
+   (palette des 3 icônes, nom au survol). */
+.cell-status {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+button.cell-status:hover,
+.theme button.cell-status:focus-visible {
+  outline: none;
+  box-shadow: var(--marine-ring);
+}
+
+/* Case à cocher modifiable (ex. Vérif. du suivi comptable) : 18 px, marine */
+.cell-case {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--marine);
+  cursor: pointer;
+}
+
+.theme .cell-case:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 1px;
+}
+
 .cell-ini {
   min-width: 18px;
   font-size: var(--table-ini-size);

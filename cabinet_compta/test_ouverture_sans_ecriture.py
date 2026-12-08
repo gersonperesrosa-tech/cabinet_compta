@@ -202,24 +202,34 @@ class DPTests(BaseOuverture):
 
 
 class SuiviComptableTests(BaseOuverture):
-    def test_parcourir_les_annees_ne_cree_rien(self):
-        for annee in (2025, 2026, 2030):
-            self.ouvrir(reverse("suivi_comptable", args=[self.fiche_a.pk, annee]))
+    """Page unique modifiable (4.4) : la ligne est créée au premier
+    enregistrement d'une cellule (suivi_cellule), jamais à l'ouverture."""
+
+    def test_ouvrir_ne_cree_rien(self):
+        Client.objects.filter(pk=self.fiche_a.pk).update(module_saisie=True)
+        self.assertContains(self.ouvrir(reverse("liste_suivi_comptable")), self.fiche_a.nom)
         self.assertFalse(SuiviComptable.objects.exists())
 
     def test_enregistrer(self):
         Client.objects.filter(pk=self.fiche_a.pk).update(module_saisie=True)
-        url = reverse("suivi_comptable", args=[self.fiche_a.pk, 2026])
-        self.assertEqual(
-            self.client.post(url, {"annee": "2026", "dernier_mois_traite": "Mars-9"}).status_code, 302)
-        self.assertEqual(SuiviComptable.objects.get().annee, 2026)
-        self.assertContains(self.ouvrir(reverse("liste_suivi_comptable")), "Mars-9")
-        self.client.post(url, {"annee": "2026", "dernier_mois_traite": "Avril-9"})
-        self.assertEqual(SuiviComptable.objects.get().dernier_mois_traite, "Avril-9")
 
-    def test_formulaire_invalide_ne_cree_rien(self):
-        url = reverse("suivi_comptable", args=[self.fiche_a.pk, 2026])
-        self.assertEqual(self.client.post(url, {"date_maj_compta": "pas une date"}).status_code, 200)
+        def poster(valeur, avant):
+            return self.client.post(reverse("suivi_cellule"), json.dumps(
+                {"ligne": self.fiche_a.pk, "colonne": "saisi_par", "champ": "texte",
+                 "valeur": valeur, "avant": avant}), content_type="application/json")
+
+        self.assertEqual(poster("Mars-9", "").status_code, 200)
+        self.assertEqual(SuiviComptable.objects.get().saisi_par, "Mars-9")
+        self.assertContains(self.ouvrir(reverse("liste_suivi_comptable")), "Mars-9")
+        poster("Avril-9", "Mars-9")
+        self.assertEqual(SuiviComptable.objects.get().saisi_par, "Avril-9")
+
+    def test_valeur_invalide_ne_cree_rien(self):
+        Client.objects.filter(pk=self.fiche_a.pk).update(module_saisie=True)
+        reponse = self.client.post(reverse("suivi_cellule"), json.dumps(
+            {"ligne": self.fiche_a.pk, "colonne": "maj", "champ": "date",
+             "valeur": "pas une date", "avant": ""}), content_type="application/json")
+        self.assertEqual(reponse.status_code, 400)
         self.assertFalse(SuiviComptable.objects.exists())
 
 

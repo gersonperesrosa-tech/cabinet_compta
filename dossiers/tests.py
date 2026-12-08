@@ -269,16 +269,12 @@ class AffichageSansNoneTests(TestCase):
     def setUp(self):
         self.client.force_login(self.staff)
 
-    def test_commentaire_d_un_nouveau_suivi_comptable(self):
-        url = reverse("suivi_comptable", args=[self.fiche.pk, 2026])
-        page = self.client.get(url).content.decode()
-        saisi = re.search(r'<textarea name="commentaire"[^>]*>(.*?)</textarea>', page, re.S).group(1)
-        self.assertEqual(saisi, "")
-        # Enregistrement du formulaire tel qu'il est affiché
-        self.client.post(url, {"annee": "2026", "commentaire": saisi})
-        suivi = SuiviComptable.objects.get()
-        self.assertIn(suivi.commentaire, ("", None))
-        self.assertNotContains(self.client.get(url), ">None</textarea>")
+    def test_suivi_comptable_sans_valeurs(self):
+        Client.objects.filter(pk=self.fiche.pk).update(module_saisie=True)
+        SuiviComptable.objects.create(client=self.fiche, annee=2026)
+        page = self.client.get(reverse("liste_suivi_comptable")).content.decode()
+        self.assertIn("Alpha", page)
+        self.assertNotRegex(page, r'>\s*None\s*<|data-valeur="None"')
 
     def test_n_1_dans_les_pages_de_gestion(self):
         annee = AnneeFiscale.objects.create(annee=2026)

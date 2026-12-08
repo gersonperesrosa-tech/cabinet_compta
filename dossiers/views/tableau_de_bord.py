@@ -5,12 +5,11 @@ from datetime import date
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-from dossiers.statut_suivi import EN_COURS, TERMINE, compter_statuts
+from dossiers.statut_suivi import EN_COURS, TERMINE, compter_statuts, derniers_suivis
 
 from ..models import (
     Client,
     NotificationPaie,
-    SuiviComptable,
     TVAAnnee,
     TVAClientAnnee,
     TVADeclaration,
@@ -63,12 +62,10 @@ def user_space(request):
     )
     kpi_total_clients = clients_concernes_qs.count()
     
-    # Suivi comptable pour l'année en cours
-    suivis_qs = SuiviComptable.objects.filter(
-        annee=current_year,
-        client__in=clients_concernes_qs
-    )
-    
+    # Statut lu sur le dernier suivi de chaque client (dossiers/statut_suivi.py)
+    suivis_qs = derniers_suivis(clients_concernes_qs.values_list("pk", flat=True),
+                                champs=("statut", "statut_mois")).values()
+
     compte = compter_statuts(suivis_qs)
     kpi_terminees = compte[TERMINE]
     kpi_en_cours = compte[EN_COURS]
@@ -104,10 +101,8 @@ def user_space(request):
 
         total_ca3m = clients_ca3m_qs.count()
 
-        suivis_ca3m = SuiviComptable.objects.filter(
-            annee=current_year,
-            client__in=clients_ca3m_qs.values("client")
-        )
+        suivis_ca3m = derniers_suivis(clients_ca3m_qs.values_list("client_id", flat=True),
+                                      champs=("statut", "statut_mois")).values()
 
         compte_ca3m = compter_statuts(suivis_ca3m)
         ca3m_terminees = compte_ca3m[TERMINE]

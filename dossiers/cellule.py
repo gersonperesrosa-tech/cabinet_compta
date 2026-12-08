@@ -10,7 +10,7 @@ Chaque page (ou famille de pages) a son point d'entrée (ex. tva_cellule pour
 toute la TVA) qui vérifie ce qui lui est propre (inscription au module), puis
 déclare ses colonnes : {colonne: (libellé, {champ: description})}, chaque
 description étant un Montant, un MontantTexte (montant enregistré en texte),
-un Statut, un Texte ou une Date (ci-dessous). La fonction
+un Statut, un Texte, une Date, un Mois ou une Case (ci-dessous). La fonction
 enregistrer() fait le reste. Réponse : {"ok": true, …} ou {"ok": false, "erreur": …}.
 
 Valeurs dépendantes : enregistrer(..., dependants=fonction(ligne)) ajoute à la
@@ -37,11 +37,13 @@ MESSAGE_CONFLIT = (
 MESSAGE_LIGNE_DISPARUE = "Cette ligne n'existe plus (supprimée entre-temps). Rechargez la page."
 MESSAGE_DATE = "Date invalide : jj/mm/aaaa (ex. 15/03/2026)."
 MESSAGE_ENTIERS = "Montant en euros entiers : pas de centimes (ex. 1 240)."
+MESSAGE_MOIS = "Mois invalide : mm/aaaa (ex. 10/2026)."
 
 # Plus grand montant d'un DecimalField(max_digits=10, decimal_places=2)
 MONTANT_MAXIMUM = Decimal("99999999")
 
 _ENTIER = re.compile(r"^-?\d+$")
+_DECIMAL = re.compile(r"^-?\d+(?:[.,]\d{1,2})?$")
 _ESPACES = (" ", " ", " ")
 
 
@@ -123,6 +125,26 @@ def analyser_montant_entier(saisie):
     if not _ENTIER.match(brut):
         raise CelluleRefusee("Montant invalide : chiffres uniquement (ex. 1 240).")
     valeur = Decimal(brut)
+    if abs(valeur) > MONTANT_MAXIMUM:
+        raise CelluleRefusee("Montant trop grand.")
+    return valeur
+
+
+def analyser_montant_centimes(saisie):
+    """Montant saisi à la française, centimes permis → Decimal, ou None si vide.
+
+    Accepte « 12 345,50 », « 12345.5 », « 12 345 € », « -350 » ; refuse plus de
+    deux décimales et tout le reste. La valeur est enregistrée telle quelle
+    (ex. CA actuel du suivi comptable, affiché en euros entiers).
+    """
+    brut = saisie.replace("€", "")
+    for espace in _ESPACES:
+        brut = brut.replace(espace, "")
+    if brut == "":
+        return None
+    if not _DECIMAL.match(brut):
+        raise CelluleRefusee("Montant invalide : chiffres, virgule et 2 décimales au plus (ex. 12 345,50).")
+    valeur = Decimal(brut.replace(",", "."))
     if abs(valeur) > MONTANT_MAXIMUM:
         raise CelluleRefusee("Montant trop grand.")
     return valeur
@@ -244,7 +266,8 @@ def message_seuil(seuil):
 
 def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client,
                         normaliser=lambda v: v, afficher=str, champ_initiales=None,
-                        verrou=None, app="dossiers", libelle="", creer=True):
+                        verrou=None, app="dossiers", libelle="", creer=True,
+                        lire_ligne=None, ecrire_ligne=None):
     """Enregistre une cellule et renvoie {"ancienne", "nouvelle", "initiales", "change"}.
 
     - modele, cles : la ligne visée (modele.objects.filter(**cles)). Elle est
@@ -257,6 +280,10 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
       (évite deux créations simultanées de la même ligne).
     - creer=False : la ligne doit exister (ex. un véhicule de la TVS, créé par
       son propre bouton) ; supprimée entre-temps → refus 404, jamais recréée.
+    - lire_ligne(ligne ou None) : valeur comparée à « avant » quand elle n'est
+      pas le champ lui-même (ex. statut AFFICHÉ du suivi comptable) ;
+      ecrire_ligne(ligne, nouvelle) : écrit la valeur et renvoie la liste des
+      champs modifiés (ex. statut + statut_mois). Par défaut : le champ seul.
     Conflit : CelluleRefusee 409, rien n'est écrit. Toute modification est
     inscrite dans le journal d'audit, avec l'ancienne et la nouvelle valeur.
     """
@@ -267,7 +294,10 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
         ligne = modele.objects.select_for_update().filter(**cles).order_by("pk").first()
         if ligne is None and not creer:
             raise CelluleRefusee(MESSAGE_LIGNE_DISPARUE, 404)
-        actuelle = getattr(ligne, champ) if ligne is not None else None
+        if lire_ligne is not None:
+            actuelle = lire_ligne(ligne)
+        else:
+            actuelle = getattr(ligne, champ) if ligne is not None else None
 
         if normaliser(actuelle) != normaliser(avant):
             raise CelluleRefusee(MESSAGE_CONFLIT, 409)
@@ -278,10 +308,13 @@ def enregistrer_cellule(*, request, modele, cles, champ, nouvelle, avant, client
                 "initiales": getattr(ligne, champ_initiales, "") if champ_initiales and ligne else "",
             }
 
-        modifies = [champ]
         if ligne is None:
             ligne = modele(**cles)
-        setattr(ligne, champ, nouvelle)
+        if ecrire_ligne is not None:
+            modifies = list(ecrire_ligne(ligne, nouvelle))
+        else:
+            modifies = [champ]
+            setattr(ligne, champ, nouvelle)
         if champ_initiales:
             setattr(ligne, champ_initiales, initiales_user)
             modifies.append(champ_initiales)
@@ -326,12 +359,18 @@ class Montant:
     vide_en_base : valeur enregistrée quand la saisie est vide, pour un champ
     qui ne peut pas être vide en base (ex. montant des Dividendes : 0, avec
     zero_vide). None par défaut (champ vidé).
+    centimes : la saisie accepte les centimes (« 12 345,50 »), enregistrés tels
+    quels ; l'affichage est en euros entiers (0,50 vers le haut). Ex. CA actuel
+    du suivi comptable. Sans cette option (TVA, fiscalité), les centimes sont
+    refusés.
     """
 
-    def __init__(self, champ, *, initiales=None, nom="montant", zero_vide=False, vide_en_base=None):
+    def __init__(self, champ, *, initiales=None, nom="montant", zero_vide=False, vide_en_base=None,
+                 centimes=False):
         self.champ, self.initiales, self.nom = champ, initiales, nom
         self.zero_vide = zero_vide
         self.vide_en_base = vide_en_base
+        self.centimes = centimes
 
     def _vide_si_zero(self, valeur):
         if self.zero_vide and valeur is not None and Decimal(valeur) == 0:
@@ -339,7 +378,7 @@ class Montant:
         return valeur
 
     def lire(self, saisie):
-        valeur = analyser_montant_entier(saisie)
+        valeur = analyser_montant_centimes(saisie) if self.centimes else analyser_montant_entier(saisie)
         return self.vide_en_base if valeur is None else valeur
 
     def lire_avant(self, avant):
@@ -351,9 +390,15 @@ class Montant:
     def afficher(self, valeur):
         return format_montant(valeur)
 
+    def affichage(self, valeur):
+        """Texte affiché dans la page (euros entiers avec l'option centimes)."""
+        if self.centimes and valeur is not None:
+            return format_montant(arrondi_euro(valeur))
+        return format_montant(valeur)
+
     def reponse(self, valeur):
         valeur = self._vide_si_zero(valeur)
-        return {"valeur": montant_brut(valeur), "affichage": format_montant(valeur)}
+        return {"valeur": montant_brut(valeur), "affichage": self.affichage(valeur)}
 
 
 class Statut:
@@ -427,7 +472,8 @@ class Texte:
         return avant
 
     def normaliser(self, valeur):
-        return valeur or ""
+        # Retours à la ligne Windows (ancien formulaire) = ceux de la page.
+        return (valeur or "").replace("\r\n", "\n").replace("\r", "\n")
 
     def afficher(self, valeur):
         return valeur or ""
@@ -538,6 +584,86 @@ class Date:
         return {"valeur": date_brute(valeur), "affichage": format_date(valeur)}
 
 
+_MOIS = re.compile(r"^(\d{1,2})[/.-](\d{2}|\d{4})$")
+_MOIS_COLLE = re.compile(r"^(\d{2})(\d{4})$")
+
+
+def analyser_mois(saisie):
+    """Mois saisi → texte « MM/AAAA », ou "" si vide (effacé).
+
+    Accepte « 10/2026 », « 10/26 », « 1/2026 », « 102026 », « 10-2026 »,
+    « 10.2026 », « 10-26 », « 10.26 ». Refuse un mois impossible (13/2026)
+    et tout le reste.
+    """
+    brut = saisie.strip()
+    if brut == "":
+        return ""
+    trouve = _MOIS.match(brut) or _MOIS_COLLE.match(brut)
+    if not trouve:
+        raise CelluleRefusee(MESSAGE_MOIS)
+    mois, annee = int(trouve.group(1)), int(trouve.group(2))
+    if len(trouve.group(2)) == 2:
+        annee += 2000
+    if not 1 <= mois <= 12 or not 1900 <= annee <= 2999:
+        raise CelluleRefusee(MESSAGE_MOIS)
+    return f"{mois:02d}/{annee}"
+
+
+class Mois:
+    """Mois (CharField) : saisie analyser_mois, enregistré « MM/AAAA », vide permis.
+
+    Le conflit se contrôle sur le texte enregistré : une ancienne valeur écrite
+    autrement (« 062026 », « 11/26 ») est affichée et comparée telle quelle.
+    """
+
+    def __init__(self, champ, *, initiales=None, nom=None):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+
+    def lire(self, saisie):
+        return analyser_mois(saisie)
+
+    def lire_avant(self, avant):
+        return avant
+
+    def normaliser(self, valeur):
+        return valeur or ""
+
+    def afficher(self, valeur):
+        return valeur or ""
+
+    def reponse(self, valeur):
+        return {"valeur": valeur or "", "affichage": valeur or ""}
+
+
+class Case:
+    """Case à cocher (BooleanField) : « 1 » = cochée, « » = décochée.
+
+    La page envoie la nouvelle valeur et celle qu'elle affichait (« avant »).
+    """
+
+    VRAI, FAUX = "1", ""
+
+    def __init__(self, champ, *, initiales=None, nom=None):
+        self.champ, self.initiales, self.nom = champ, initiales, nom
+
+    def lire(self, saisie):
+        if saisie not in (self.VRAI, self.FAUX):
+            raise CelluleRefusee("Requête illisible. Rechargez la page.")
+        return saisie == self.VRAI
+
+    def lire_avant(self, avant):
+        return self.lire(avant)
+
+    def normaliser(self, valeur):
+        return bool(valeur)
+
+    def afficher(self, valeur):
+        return "cochée" if valeur else "décochée"
+
+    def reponse(self, valeur):
+        return {"valeur": self.VRAI if valeur else self.FAUX}
+
+
 def description_declaree(colonnes, colonne, champ):
     """(libellé de la colonne, description) d'après la déclaration d'une page.
 
@@ -574,6 +700,8 @@ def enregistrer(*, request, donnees, description, modele, cles, client, verrou=N
         app=app,
         libelle=", ".join(p for p in (libelle, description.nom) if p),
         creer=creer,
+        lire_ligne=getattr(description, "lire_ligne", None),
+        ecrire_ligne=getattr(description, "ecrire_ligne", None),
     )
     reponse = {"ok": True, "initiales": resultat["initiales"] or "",
                **description.reponse(resultat["nouvelle"])}

@@ -86,11 +86,14 @@ urlpatterns = [
     path("clients/<int:client_id>/restaurer/", views.restaurer_client, name="restaurer_client"),
     path("client/<int:client_id>/", views.fiche_client, name="fiche_client"),
 
-    # ---- Suivi comptable (suivi_comptable a deux chemins) ----
+    # ---- Suivi comptable : une seule page (4.4) ----
     path('suivi-comptable/', views.liste_suivi_comptable, name='liste_suivi_comptable'),
-    path("suivi-comptable/<int:client_id>/<int:annee>/", views.suivi_comptable, name="suivi_comptable"),
+    path('suivi-comptable/cellule/', views.suivi_cellule, name='suivi_cellule'),
+    # Anciennes adresses de la fiche (supprimée en 4.4) : 301 vers la page.
+    path("suivi-comptable/<int:client_id>/<int:annee>/", views.suivi_comptable_ancienne_adresse,
+         name="suivi_comptable"),
     path('client/<int:client_id>/suivi-comptable/<int:annee>/',
-         views.suivi_comptable,
+         views.suivi_comptable_ancienne_adresse,
          name='suivi_comptable'),
 
     # ---- Seuils fiscaux ----

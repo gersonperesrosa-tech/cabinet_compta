@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from dossiers.audit import audit
+from dossiers.statut_suivi import dernier_suivi
 
 from ..forms import ClientForm
 from ..models import (
@@ -17,7 +18,6 @@ from ..models import (
     Client,
     ClientModuleFiscal,
     ModuleFiscal,
-    SuiviComptable,
     TVAAnnee,
     TVAClientAnnee,
     TVADeclaration,
@@ -281,10 +281,8 @@ def client_hub(request, client_id):
     # -------------------------
     # SUIVI COMPTABLE
     # -------------------------
-    suivi_comptable = SuiviComptable.objects.filter(
-        client=client,
-        annee=annee
-    ).first()
+    # Dernier suivi du client, quelle que soit l'année (dossiers/statut_suivi.py)
+    suivi_comptable = dernier_suivi(client)
 
     # -------------------------
     # TVA — MODULES

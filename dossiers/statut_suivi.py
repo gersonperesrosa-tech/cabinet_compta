@@ -1,7 +1,8 @@
 """Statut du suivi comptable d'un client : une seule règle pour tout le logiciel.
 
 Le statut (À faire / En cours / Terminé) est choisi dans la fiche du suivi
-comptable. Il est MENSUEL : il ne vaut que pour le mois où il a été posé
+comptable. Il se lit sur le DERNIER suivi du client (année la plus récente,
+derniers_suivis), quelle que soit l'année affichée par la page (4.4). Il est MENSUEL : il ne vaut que pour le mois où il a été posé
 (SuiviComptable.statut_mois). Dès le mois suivant, il s'affiche « À faire »,
 quelle que soit l'année du suivi (décision du cabinet, 03/12/2026 : en janvier,
 on continue parfois le suivi de l'année précédente). Aucune tâche programmée :
@@ -39,23 +40,43 @@ def statut_affiche(suivi, aujourd_hui=None):
     return suivi.statut
 
 
-def statut_suivi_comptable(client, annee, aujourd_hui=None):
-    """« a_faire », « en_cours » ou « termine » pour un client et une année."""
-    suivi = SuiviComptable.objects.filter(client=client, annee=annee).first()
-    return statut_affiche(suivi, aujourd_hui)
+def derniers_suivis(clients, champs=None):
+    """Dernier suivi de chaque client (année la plus récente), en une requête :
+    {id du client: SuiviComptable}. Un client sans suivi est absent du résultat.
+
+    `clients` : des Client, des identifiants, ou un QuerySet de l'un ou l'autre.
+    champs : liste de champs à charger (only), tous par défaut.
+    Seule règle du logiciel pour « le dernier suivi » (statut, CA actuel, page
+    du suivi comptable, hub client, tableau de bord).
+    """
+    ids = [getattr(c, "pk", c) for c in clients]
+    suivis = SuiviComptable.objects.filter(client_id__in=ids).order_by("client_id", "-annee", "-pk")
+    if champs:
+        suivis = suivis.only("client_id", "annee", *champs)
+    resultat = {}
+    for suivi in suivis:
+        resultat.setdefault(suivi.client_id, suivi)
+    return resultat
 
 
-def statuts_suivi_comptable(clients, annee, aujourd_hui=None):
+def dernier_suivi(client):
+    """Dernier suivi d'un client (année la plus récente), ou None."""
+    return SuiviComptable.objects.filter(client=client).order_by("-annee", "-pk").first()
+
+
+def statut_suivi_comptable(client, aujourd_hui=None):
+    """« a_faire », « en_cours » ou « termine » pour un client (dernier suivi)."""
+    return statut_affiche(dernier_suivi(client), aujourd_hui)
+
+
+def statuts_suivi_comptable(clients, aujourd_hui=None):
     """Version groupée, en une requête : {id du client: statut}.
 
     `clients` : des Client, des identifiants, ou un QuerySet de l'un ou l'autre.
-    Un client sans suivi pour l'année est « a_faire ».
+    Un client sans suivi est « a_faire ».
     """
     ids = [getattr(c, "pk", c) for c in clients]
-    suivis = SuiviComptable.objects.filter(client_id__in=ids, annee=annee).only(
-        "client_id", "statut", "statut_mois",
-    )
-    par_client = {s.client_id: s for s in suivis}
+    par_client = derniers_suivis(ids, champs=("statut", "statut_mois"))
     return {i: statut_affiche(par_client.get(i), aujourd_hui) for i in ids}
 
 

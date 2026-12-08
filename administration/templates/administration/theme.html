@@ -409,6 +409,26 @@
     <div class="table-wrap">
         <table class="table">
             <thead>
+                <tr><th class="col-fixe center" style="--w: 44px; --left: 0px">Statut</th><th class="col-largeur" style="--w: 110px">Mois</th><th class="col-largeur center" style="--w: 56px">Case</th><th class="col-largeur" style="--w: 110px">Palette</th><th>Suivi comptable (4.4) : statut modifiable (.cell-status), Mois, case à cocher (.cell-case), palette des icônes de statut</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="col-fixe cell-edit cell-centre" style="--w: 44px; --left: 0px"><span class="cell-content"><button type="button" class="status cell-status is-doing" title="En cours" aria-label="Exemple de statut : En cours"></button></span></td>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 110px"><span class="cell-texte" title="10/2026">10/2026</span></td>
+                    <td class="cell-edit cell-centre col-largeur" style="--w: 56px"><input type="checkbox" class="cell-case" checked aria-label="Exemple de case cochée" title="Vérification effectuée"></td>
+                    <td class="cell-edit col-largeur" style="--w: 110px">
+                        <div class="cell-palette" role="group" aria-label="Exemple de palette des statuts">
+                            <button type="button" class="cell-palette-choix" title="À faire" aria-label="À faire" aria-pressed="false"><span class="status is-todo"></span></button><button type="button" class="cell-palette-choix" title="En cours" aria-label="En cours" aria-pressed="true"><span class="status is-doing"></span></button><button type="button" class="cell-palette-choix" title="Terminé" aria-label="Terminé" aria-pressed="false"><span class="status is-done"></span></button>
+                        </div>
+                    </td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
                 <tr><th class="num col-largeur" style="--w: 120px">Seuil (saisi)</th><th class="num col-largeur" style="--w: 120px">Seuil (calculé)</th><th class="num">Calcul</th><th class="num">Texte libre</th><th class="col-largeur" style="--w: 170px">Texte + pastille</th><th>Montants enregistrés en texte (IS, CFE, CVAE), marque de seuil, texte + pastille</th></tr>
             </thead>
             <tbody>

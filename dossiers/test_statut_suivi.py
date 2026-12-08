@@ -109,14 +109,25 @@ class RegleMensuelleTests(TestCase):
         # Suivi 2025 continué en décembre 2026 : posé ce mois-ci, il est conservé ;
         # posé un mois précédent, il s'affiche « À faire ».
         suivi = self.suivi("termine", CE_MOIS, annee=2025)
-        self.assertEqual(regle.statut_suivi_comptable(self.alpha, 2025, AUJOURDHUI), "termine")
+        self.assertEqual(regle.statut_suivi_comptable(self.alpha, AUJOURDHUI), "termine")
         suivi.statut_mois = MOIS_DERNIER
         suivi.save()
-        self.assertEqual(regle.statut_suivi_comptable(self.alpha, 2025, AUJOURDHUI), "a_faire")
+        self.assertEqual(regle.statut_suivi_comptable(self.alpha, AUJOURDHUI), "a_faire")
+
+    def test_lu_sur_le_dernier_suivi(self):
+        # 4.4 : le statut se lit sur le suivi de l'année la plus récente.
+        self.suivi("termine", CE_MOIS, annee=2025)
+        self.suivi("en_cours", CE_MOIS, annee=2026)
+        self.assertEqual(regle.statut_suivi_comptable(self.alpha, AUJOURDHUI), "en_cours")
+        self.assertEqual(regle.statuts_suivi_comptable([self.alpha], AUJOURDHUI),
+                         {self.alpha.pk: "en_cours"})
+        self.assertEqual(regle.dernier_suivi(self.alpha).annee, 2026)
+        self.assertEqual({k: v.annee for k, v in regle.derniers_suivis([self.alpha, self.beta]).items()},
+                         {self.alpha.pk: 2026})
 
     def test_sans_suivi_ou_sans_mois(self):
         self.assertEqual(regle.statut_affiche(None, AUJOURDHUI), "a_faire")
-        self.assertEqual(regle.statut_suivi_comptable(self.alpha, 2026, AUJOURDHUI), "a_faire")
+        self.assertEqual(regle.statut_suivi_comptable(self.alpha, AUJOURDHUI), "a_faire")
         self.assertEqual(regle.statut_affiche(self.suivi("termine", None), AUJOURDHUI), "a_faire")
 
     def test_date_du_jour_par_defaut(self):
@@ -132,7 +143,7 @@ class RegleMensuelleTests(TestCase):
         gamma = Client.objects.create(nom="Gamma", forme_juridique="SCI")
         with CaptureQueriesContext(connection) as requetes:
             statuts = regle.statuts_suivi_comptable(
-                [self.alpha, self.beta.pk, gamma], 2026, AUJOURDHUI)
+                [self.alpha, self.beta.pk, gamma], AUJOURDHUI)
         self.assertEqual(len(requetes), 1)
         self.assertEqual(statuts, {self.alpha.pk: "termine", self.beta.pk: "a_faire",
                                    gamma.pk: "a_faire"})
@@ -176,64 +187,18 @@ class AffichageTests(TestCase):
         patch = aujourd_hui()
         patch.start()
         self.addCleanup(patch.stop)
-        self.url = reverse("suivi_comptable", args=[self.fiche.pk, 2026])
-
-    def enregistrer(self, statut):
-        donnees = {"annee": "2026"}
-        if statut is not None:
-            donnees["statut"] = statut
-        self.assertEqual(self.client.post(self.url, donnees).status_code, 302)
-        return SuiviComptable.objects.get(client=self.fiche, annee=2026)
-
-    def test_fiche_trois_choix_a_la_place_des_cases(self):
-        html = self.client.get(self.url).content.decode()
-        for valeur, libelle in (("a_faire", "À faire"), ("en_cours", "En cours"),
-                                ("termine", "Terminé")):
-            self.assertRegex(html, rf'type="radio"[^>]*name="statut"\s+'
-                                   rf'id="statut_{valeur}" value="{valeur}"')
-            self.assertIn(f'>{libelle}</label>', html)
-        self.assertRegex(html, r'value="a_faire" autocomplete="off"\s+checked')
-        self.assertNotIn("saisie_en_cours", html)
-        self.assertNotIn("saisie_terminee", html)
-
-    def test_fiche_enregistre_statut_et_mois(self):
-        suivi = self.enregistrer("en_cours")
-        self.assertEqual((suivi.statut, suivi.statut_mois), ("en_cours", CE_MOIS))
-        # Anciennes cases : plus écrites.
-        self.assertEqual((suivi.saisie_en_cours, suivi.saisie_terminee), (False, False))
-        html = self.client.get(self.url).content.decode()
-        self.assertRegex(html, r'value="en_cours" autocomplete="off"\s+checked')
-
-    def test_fiche_statut_inchange_ne_touche_pas_au_mois(self):
-        SuiviComptable.objects.create(client=self.fiche, annee=2026, statut="termine",
-                                      statut_mois=CE_MOIS)
-        # Même statut, formulaire sans statut ou valeur inconnue : rien n'est
-        # reposé (le détail est vérifié par RegleMensuelleTests.test_nouveau_statut).
-        for statut in ("termine", None, "fini"):
-            with self.subTest(statut=statut):
-                suivi = self.enregistrer(statut)
-                self.assertEqual((suivi.statut, suivi.statut_mois), ("termine", CE_MOIS))
-
-    def test_fiche_repose_un_statut_du_mois_dernier(self):
-        SuiviComptable.objects.create(client=self.fiche, annee=2026, statut="termine",
-                                      statut_mois=MOIS_DERNIER)
-        html = self.client.get(self.url).content.decode()
-        self.assertRegex(html, r'value="a_faire" autocomplete="off"\s+checked')
-        suivi = self.enregistrer("termine")
-        self.assertEqual((suivi.statut, suivi.statut_mois), ("termine", CE_MOIS))
 
     def test_liste_du_suivi_comptable(self):
         suivi = SuiviComptable.objects.create(client=self.fiche, annee=2026, statut="termine",
                                               statut_mois=CE_MOIS)
         html = self.client.get(reverse("liste_suivi_comptable")).content.decode()
-        self.assertIn('<td class="statut-saisie d-none">termine</td>', html)
-        self.assertIn('<span class="badge bg-success">Terminé</span>', html)
+        self.assertIn('class="status cell-status is-done"', html)
+        self.assertIn('title="Terminé"', html)
         suivi.statut_mois = MOIS_DERNIER
         suivi.save()
         html = self.client.get(reverse("liste_suivi_comptable")).content.decode()
-        self.assertIn('<td class="statut-saisie d-none">a_faire</td>', html)
-        self.assertIn('<span class="badge bg-secondary">À faire</span>', html)
-        self.assertIn('id="filterAFaire">À faire</button>', html)
+        self.assertIn('class="status cell-status is-todo"', html)
+        self.assertIn('<span class="kpi-label">À faire</span>', html)
         self.assertNotIn("Non commencé", html)
 
     def test_composant_icone(self):

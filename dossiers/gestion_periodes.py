@@ -240,10 +240,11 @@ def colonnes_periodes(periodes, courante, defiler=None, tri=None):
 # -------------------------
 
 # Sorte de tri d'une colonne (attribut data-tri-type de l'en-tête).
-TRI_NOMBRE, TRI_DATE, TRI_TEXTE = "nombre", "date", "texte"
+TRI_NOMBRE, TRI_DATE, TRI_TEXTE, TRI_MOIS = "nombre", "date", "texte", "mois"
 
 _NOMBRE = re.compile(r"^-?\d+(\.\d+)?$")
 _DATE = re.compile(r"^(\d{1,2})/(\d{1,2})(?:/(\d{4}))?$")
+_MOIS_AFFICHE = re.compile(r"^(\d{1,2})/(\d{4})$")
 
 
 def valeur_tri(affichage, sorte):
@@ -254,6 +255,8 @@ def valeur_tri(affichage, sorte):
     - nombre : « 1 240 » → "1240", « 1 240,50 » → "1240.50" ; un texte libre
       (« N/A ») est gardé tel quel (trié après les nombres) ;
     - date : « 15/03/2026 » → "2026-03-15" ; « 31/12 » (date de clôture) → "12-31" ;
+    - mois : « 10/2026 » (dernier mois du suivi comptable) → "2026-10" ; tout
+      autre texte (« 062026 », « 11/26 ») est gardé tel quel (trié après les mois) ;
     - texte : le texte, espaces de début et de fin retirés.
     Vide → "" (toujours en dernier).
     """
@@ -263,6 +266,9 @@ def valeur_tri(affichage, sorte):
     if sorte == TRI_NOMBRE:
         nombre = re.sub(r"[\s\u00a0\u202f€]", "", texte).replace(",", ".")
         return nombre if _NOMBRE.match(nombre) else texte
+    if sorte == TRI_MOIS:
+        mois = _MOIS_AFFICHE.match(texte)
+        return f"{mois.group(2)}-{int(mois.group(1)):02d}" if mois else texte
     if sorte == TRI_DATE:
         date = _DATE.match(texte)
         if date:

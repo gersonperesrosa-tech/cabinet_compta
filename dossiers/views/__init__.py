@@ -81,7 +81,8 @@ from .seuils import (
 )
 from .suivi import (
     liste_suivi_comptable,
-    suivi_comptable,
+    suivi_cellule,
+    suivi_comptable_ancienne_adresse,
 )
 from .tableau_de_bord import (
     dashboard,
@@ -185,7 +186,8 @@ __all__ = [
     "seuils_list",
     "subtask_add",
     "subtask_toggle",
-    "suivi_comptable",
+    "suivi_cellule",
+    "suivi_comptable_ancienne_adresse",
     "todo_add",
     "todo_completed",
     "todo_delete",

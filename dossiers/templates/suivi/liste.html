@@ -1,0 +1,139 @@
+{% extends "layout/app.html" %}
+{% load static theme %}
+{% comment %}
+  Suivi comptable : une seule page, tableau modifiable (phase 4.4, docs/theme.md § 7).
+  Construit par liste_suivi_comptable (dossiers/views/suivi.py). Une ligne par client
+  non archivé avec le module « saisie comptable » ; valeurs du DERNIER suivi du client.
+  Cartes-filtres (filtres.js, data-filtre-carte) : nombres mis à jour par cellule.js
+  (data-indicateur). Tri (tri.js, gestion/_tri.html), filtre par nom (filtres.js).
+  Cellules (cellule.js, point d'entrée suivi_cellule, data-ligne = id du client) :
+  statut (palette des 3 icônes), MAJ compta (Date), Dernier mois (Mois), Saisi par
+  et Commentaire (Texte), Vérif. (Case), CA actuel (Montant, euros entiers à l'affichage).
+  Colonnes fixes : 44 + 64 + 260 px (--left = somme des précédentes).
+{% endcomment %}
+
+{% block titre_onglet %}Suivi comptable · Gestion Expertea{% endblock %}
+{% block surtitre %}Comptabilité{% endblock %}
+{% block titre %}Suivi comptable{% endblock %}
+
+{% block contenu %}
+{% url 'suivi_cellule' as url_cellule %}
+
+<div class="grid-4">
+    {% for carte in cartes %}
+    <button type="button" class="kpi kpi-filter" data-filtre-carte="tableau-suivi" data-filtre-colonne="statut"
+            data-filtre-valeur="{{ carte.valeur }}" aria-pressed="{% if carte.valeur %}false{% else %}true{% endif %}">
+        {% if carte.valeur %}
+        <span class="kpi-icon {{ carte.fond }}">{% include "composants/statut_suivi.html" with statut=carte.valeur %}</span>
+        {% else %}
+        <span class="kpi-icon info">{% icone "utilisateurs" %}</span>
+        {% endif %}
+        <span><span class="kpi-value num" data-indicateur="{{ carte.cle }}">{{ carte.nombre }}</span><span class="kpi-label">{{ carte.libelle }}</span></span>
+    </button>
+    {% endfor %}
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">Clients</h2>
+        <p class="cell-annonce" data-cell-annonce role="status" aria-live="polite"></p>
+        <div class="field field-filtre">
+            <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
+            <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
+                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-suivi">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="tableau-suivi">
+            <thead>
+                <tr>
+                    <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="col-fixe num" style="--w: 64px; --left: 44px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
+                    <th class="col-fixe col-fixe-fin" style="--w: 260px; --left: 108px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    <th class="col-largeur" style="--w: 100px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Périodicité" %}</th>
+                    <th class="col-largeur" style="--w: 100px" data-tri-type="texte" title="Forme juridique">{% include "gestion/_tri.html" with libelle="Forme jur." %}</th>
+                    <th class="col-largeur" style="--w: 80px" data-tri-type="date" title="Date de clôture">{% include "gestion/_tri.html" with libelle="Clôture" %}</th>
+                    <th class="col-largeur" style="--w: 100px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Régime TVA" %}</th>
+                    <th class="col-largeur num" style="--w: 80px" data-tri-type="nombre" title="Jour d'échéance de la TVA">{% include "gestion/_tri.html" with libelle="Éch. TVA" %}</th>
+                    <th class="col-largeur" style="--w: 110px" data-tri-type="date">{% include "gestion/_tri.html" with libelle="MAJ compta" %}</th>
+                    <th class="col-largeur" style="--w: 110px" data-tri-type="mois">{% include "gestion/_tri.html" with libelle="Dernier mois" %}</th>
+                    <th class="col-largeur" style="--w: 120px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Saisi par" %}</th>
+                    <th class="col-largeur center" style="--w: 56px" title="Vérification effectuée">Vérif.</th>
+                    <th class="col-largeur num" style="--w: 120px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="CA actuel" %}</th>
+                    <th class="col-souple" style="--w: 240px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Commentaire" %}</th>
+                    <th class="col-largeur center" style="--w: 56px">Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in lignes %}
+                {% with client=l.client %}
+                <tr data-recherche="{{ l.recherche }}">
+                    <td class="col-fixe cell-edit cell-centre" style="--w: 44px; --left: 0px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="statut">
+                        <span class="cell-content">
+                            <button type="button" class="status cell-status {{ l.statut_classe }}" data-cell-statut data-cell-nav data-valeur="{{ l.statut }}"
+                                    data-classe="{{ l.statut_classe }}" data-palette="palette-suivi" data-prefixe="Suivi comptable"
+                                    title="{{ l.statut_libelle }}" aria-label="Suivi comptable : {{ l.statut_libelle }}"></button>
+                        </span>
+                    </td>
+                    <td class="col-fixe num" style="--w: 64px; --left: 44px" data-tri="{{ l.numero }}">{{ l.numero }}</td>
+                    <td class="col-fixe col-fixe-fin strong" style="--w: 260px; --left: 108px" data-tri="{{ client.nom }}" title="{{ client.nom }}"><a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a></td>
+                    <td class="col-largeur" style="--w: 100px" data-tri="{{ l.tri.periodicite }}" title="{{ l.periodicite }}">{{ l.periodicite }}</td>
+                    <td class="col-largeur" style="--w: 100px" data-tri="{{ l.tri.forme }}" title="{{ l.forme }}">{{ l.forme }}</td>
+                    <td class="col-largeur" style="--w: 80px" data-tri="{{ l.tri.cloture }}">{{ l.cloture }}</td>
+                    <td class="col-largeur" style="--w: 100px" data-tri="{{ l.tri.regime }}">{{ l.regime }}</td>
+                    <td class="col-largeur num" style="--w: 80px" data-tri="{{ l.tri.echeance }}">{{ l.echeance }}</td>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 110px" data-tri="{{ l.tri.maj }}" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="maj">
+                        <span class="cell-texte" data-cell-texte-zone data-saisie="date" data-valeur="{{ l.maj_brut }}" data-indication="Date de la mise à jour comptable (jj/mm/aaaa) : double-clic ou Entrée pour modifier"
+                              tabindex="0" title="{% if l.maj %}{{ l.maj }}{% else %}Date de la mise à jour comptable (jj/mm/aaaa) : double-clic ou Entrée pour modifier{% endif %}"><span data-cell-texte>{{ l.maj }}</span></span>
+                    </td>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 110px" data-tri="{{ l.tri.mois }}" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="dernier_mois">
+                        <span class="cell-texte" data-cell-texte-zone data-saisie="mois" data-valeur="{{ l.mois }}" data-indication="Dernier mois saisi (mm/aaaa) : double-clic ou Entrée pour modifier"
+                              tabindex="0" title="{% if l.mois %}{{ l.mois }}{% else %}Dernier mois saisi (mm/aaaa) : double-clic ou Entrée pour modifier{% endif %}"><span data-cell-texte>{{ l.mois }}</span></span>
+                    </td>
+                    <td class="cell-edit is-texte col-largeur" style="--w: 120px" data-tri="{{ l.saisi_par }}" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="saisi_par">
+                        <span class="cell-texte" data-cell-texte-zone data-valeur="{{ l.saisi_par }}" data-indication="Saisi par : double-clic ou Entrée pour modifier"
+                              tabindex="0" title="{% if l.saisi_par %}{{ l.saisi_par }}{% else %}Saisi par : double-clic ou Entrée pour modifier{% endif %}"><span data-cell-texte>{{ l.saisi_par }}</span></span>
+                    </td>
+                    <td class="cell-edit cell-centre col-largeur" style="--w: 56px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="verifie">
+                        <input type="checkbox" class="cell-case" data-cell-case data-cell-nav data-valeur="{% if l.verifie %}1{% endif %}"{% if l.verifie %} checked{% endif %}
+                               aria-label="Vérification effectuée" title="Vérification effectuée">
+                    </td>
+                    <td class="cell-edit col-largeur" style="--w: 120px" data-tri="{{ l.tri.ca }}" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="ca">
+                        <span class="cell-content">
+                            <span class="cell-montant num" data-cell-montant data-valeur="{{ l.ca_brut }}" tabindex="0"
+                                  title="CA actuel (centimes permis, affiché en euros entiers) : double-clic ou Entrée pour modifier"><span data-cell-texte>{{ l.ca }}</span></span>
+                        </span>
+                    </td>
+                    <td class="cell-edit is-texte col-souple" style="--w: 240px" data-tri="{{ l.commentaire }}" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="commentaire">
+                        <span class="cell-texte" data-cell-texte-zone data-valeur="{{ l.commentaire }}" data-indication="Commentaire (visible par tout le cabinet) : double-clic ou Entrée pour modifier"
+                              tabindex="0" title="{% if l.commentaire %}{{ l.commentaire }}{% else %}Commentaire (visible par tout le cabinet) : double-clic ou Entrée pour modifier{% endif %}"><span data-cell-texte>{{ l.commentaire }}</span></span>
+                    </td>
+                    <td class="col-largeur center" style="--w: 56px">
+                        <a class="btn-icone" href="{% url 'client_notes' client.pk %}" title="Notes privées du client" aria-label="Notes privées du client : {{ client.nom }}">{% icone "note" %}</a>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr><td class="muted" colspan="15">Aucun client avec le module « saisie comptable ».</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="tableau-suivi" hidden>Aucun client ne correspond au filtre.</p>
+    </div>
+    <div class="card-foot">
+        Clients affichés : <span class="num" data-filtre-compte="tableau-suivi">{{ lignes|length }}</span>
+    </div>
+</section>
+
+<div class="cell-palette" id="palette-suivi" hidden>
+    {% for code, classe, libelle in palette_statuts %}
+    <button type="button" class="cell-palette-choix" data-valeur="{{ code }}" data-classe="{{ classe }}" title="{{ libelle }}" aria-label="{{ libelle }}"><span class="status {{ classe }}"></span></button>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/filtres.js' %}"></script>
+<script src="{% static 'js/tri.js' %}"></script>
+<script src="{% static 'js/cellule.js' %}"></script>
+{% endblock %}

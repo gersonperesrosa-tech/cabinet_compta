@@ -54,9 +54,9 @@ from dossiers.gestion_periodes import (  # noqa: F401 (dernier_*_echu : importé
     periodes_mensuelles,
     periodes_trimestrielles,
 )
-from dossiers.statut_suivi import statuts_suivi_comptable
+from dossiers.statut_suivi import derniers_suivis, statuts_suivi_comptable
 
-from ..models import SuiviComptable, TVAAnnee, TVAClientAnnee, TVADeclaration
+from ..models import TVAAnnee, TVAClientAnnee, TVADeclaration
 
 
 # -------------------------
@@ -283,7 +283,7 @@ def _page_gestion(request, regime):
 
         # Clients archivés compris (grisés, lecture seule).
         tcas, declarations = _inscriptions(regime, annee)
-        statuts = statuts_suivi_comptable([tca.client_id for tca in tcas], annee.annee)
+        statuts = statuts_suivi_comptable([tca.client_id for tca in tcas])
         preparation = regime.preparer(tcas, annee) if regime.preparer else None
 
         for tca in tcas:
@@ -525,11 +525,12 @@ def tva_gestion_fr_exo(request):
         )
         tcas.sort(key=lambda tca: (tca.client.nom.lower(), tca.pk))
         ids = [tca.client_id for tca in tcas]
-        statuts = statuts_suivi_comptable(ids, annee.annee)
-        ca_actuels = dict(
-            SuiviComptable.objects.filter(client_id__in=ids, annee=annee.annee)
-            .values_list("client_id", "ca_actuel")
-        )
+        statuts = statuts_suivi_comptable(ids)
+        # CA actuel : celui du dernier suivi du client (dossiers/statut_suivi.py).
+        ca_actuels = {
+            client_id: suivi.ca_actuel
+            for client_id, suivi in derniers_suivis(ids, champs=("ca_actuel",)).items()
+        }
         for code, titre, qualificatif, avec_ca in LISTES_INFORMATIVES:
             listes.append({
                 "id": f"tableau-{code.lower()}",

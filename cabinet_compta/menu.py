@@ -56,8 +56,7 @@ MENU_CABINET = (
         Lien("Tableau de bord", "user_space", ("dashboard",), icone="accueil"),
     )),
     Section("Comptabilité", (
-        Lien("Suivi comptable", "liste_suivi_comptable",
-             ("suivi_comptable",), icone="livre"),
+        Lien("Suivi comptable", "liste_suivi_comptable", icone="livre"),
     )),
     Section("Clients", (
         Lien("Clients", "liste_clients",

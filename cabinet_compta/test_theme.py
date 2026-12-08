@@ -193,9 +193,6 @@ class LayoutTests(TestCase):
         self.assertNotIn("bootstrap", html.lower())
 
     def test_element_actif_sur_une_page_fille(self):
-        self.assert_actif(
-            self.staff, reverse("suivi_comptable", args=[self.fiche.pk, 2026]), "Suivi comptable",
-        )
         self.assert_actif(self.staff, reverse("fiche_client", args=[self.fiche.pk]), "Clients")
         html = self.assert_actif(
             self.staff, reverse("facturation_sociale:prestations_par_client"), "Saisie",

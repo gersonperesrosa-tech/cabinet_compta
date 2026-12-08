@@ -18,6 +18,18 @@
 //                                             relue à chaque clic ou changement du filtre : une
 //                                             ligne modifiée entre-temps ne disparaît pas sous
 //                                             le curseur.
+//   <button class="kpi kpi-filter" data-filtre-carte="id-tableau" data-filtre-colonne="statut"
+//           data-filtre-valeur="termine" aria-pressed="false">…</button>
+//                                             cartes-filtres (4.4) : les cartes d'un même tableau
+//                                             forment un groupe, une seule est active
+//                                             (aria-pressed). Active, une carte garde les lignes
+//                                             dont l'élément [data-cell-statut] de la colonne
+//                                             (td[data-colonne]) a cette valeur ; valeur vide
+//                                             (« Tous ») : toutes. Valeur relue à chaque clic ou
+//                                             changement du filtre : une ligne dont le statut
+//                                             change reste visible jusqu'au clic suivant. Se
+//                                             combine avec le filtre par nom et le tri.
+//   <span data-filtre-compte="id-tableau">    nombre de lignes affichées (pied de carte)
 //   <button data-deplier="id-ligne" aria-controls="id-ligne" aria-expanded="false">Détail</button>
 //   <tr class="ligne-detail" id="id-ligne" hidden>
 //                                             ouvre ou ferme la ligne de détail placée sous la
@@ -58,7 +70,9 @@
             lignes: lignes,
             vide: document.querySelector('[data-filtre-vide="' + id + '"]'),
             cherche: "",
-            masquer: null  // fonction(ligne) → vrai si la ligne est masquée
+            masquer: null,  // fonction(ligne) → vrai si la ligne est masquée
+            carte: null,    // fonction(ligne) → vrai si la ligne est gardée (carte-filtre)
+            compte: document.querySelector('[data-filtre-compte="' + id + '"]')
         };
         return tableaux[id];
     }
@@ -93,7 +107,7 @@
         var visibles = 0;
         t.lignes.forEach(function (ligne) {
             var garde = (!t.cherche || ligne.dataset.rechercheSimple.indexOf(t.cherche) !== -1) &&
-                !(t.masquer && t.masquer(ligne));
+                !(t.masquer && t.masquer(ligne)) && !(t.carte && !t.carte(ligne));
             ligne.hidden = !garde;
             majDetail(ligne);
             if (garde) {
@@ -102,6 +116,9 @@
         });
         if (t.vide) {
             t.vide.hidden = visibles > 0 || t.lignes.length === 0;
+        }
+        if (t.compte) {
+            t.compte.textContent = String(visibles);
         }
     }
 
@@ -118,6 +135,27 @@
 
         champ.addEventListener("input", filtrer);
         filtrer();  // valeur gardée par le navigateur après « Précédent »
+    });
+
+    // Cartes-filtres : un groupe par tableau, une seule carte active.
+    document.querySelectorAll("button[data-filtre-carte]").forEach(function (carte) {
+        var t = tableau(carte.dataset.filtreCarte);
+        if (!t) {
+            return;
+        }
+        carte.addEventListener("click", function () {
+            var valeur = carte.dataset.filtreValeur || "";
+            var colonne = carte.dataset.filtreColonne;
+            document.querySelectorAll('button[data-filtre-carte="' + carte.dataset.filtreCarte + '"]')
+                .forEach(function (autre) {
+                    autre.setAttribute("aria-pressed", autre === carte ? "true" : "false");
+                });
+            t.carte = valeur ? function (ligne) {
+                var element = ligne.querySelector('td[data-colonne="' + colonne + '"] [data-cell-statut]');
+                return Boolean(element) && element.dataset.valeur === valeur;
+            } : null;
+            appliquer(t);
+        });
     });
 
     document.querySelectorAll("button[data-masquer-lignes]").forEach(function (bouton) {

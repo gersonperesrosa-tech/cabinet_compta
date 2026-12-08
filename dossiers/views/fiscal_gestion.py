@@ -723,7 +723,7 @@ def page_gestion_fiscale(request, gestion):
 
         # Clients archivés compris (grisés, lecture seule).
         cms, declarations = _inscriptions(gestion, annee)
-        statuts = statuts_suivi_comptable([cm.client_id for cm in cms], annee.annee)
+        statuts = statuts_suivi_comptable([cm.client_id for cm in cms])
         en_plus = bool(gestion.avant or gestion.apres or gestion.total)
         if en_plus:
             totaux = totaux_annees_precedentes(gestion, annee, cms)

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Client, SuiviComptable, User
+from .models import Client, User
 
 
 class ClientForm(forms.ModelForm):
@@ -72,38 +72,6 @@ class ClientForm(forms.ModelForm):
             "module_suivi_mission": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "module_paie": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
-
-class SuiviComptableForm(forms.ModelForm):
-    class Meta:
-        model = SuiviComptable
-        fields = [
-            "date_maj_compta",
-            "dernier_mois_traite",
-            "saisi_par",
-            "verifie",
-	    "commentaire",
-        ]
-
-        widgets = {
-            "date_maj_compta": forms.DateInput(attrs={
-                "type": "date",
-                "class": "form-control"
-            }),
-            "dernier_mois_traite": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "Ex : Janvier 2025"
-            }),
-            "saisi_par": forms.TextInput(attrs={
-                "class": "form-control",
-                "placeholder": "Nom de la personne"
-            }),
-            "verifie": forms.CheckboxInput(attrs={
-                "class": "form-check-input"
-            }),
-        }
-
-
-
 
 
 from django import forms

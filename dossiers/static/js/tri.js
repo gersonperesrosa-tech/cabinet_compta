@@ -2,7 +2,7 @@
 // des tableaux au nouveau thème (docs/theme.md § 5, phase 4.3d).
 //
 // Tri (simple clic sur l'en-tête) :
-//   <th data-tri-type="nombre|date|texte">
+//   <th data-tri-type="nombre|date|mois|texte">
 //     <button type="button" class="th-tri">N°<span class="tri-fleche" aria-hidden="true"></span></button>
 //   </th>
 //   <td data-tri="1240">1 240</td>   valeur de tri de la case, posée par le serveur
@@ -12,6 +12,8 @@
 //   - nombre : trié comme nombre ; un texte libre (« N/A ») vient après les
 //     nombres, dans les deux sens ;
 //   - date : AAAA-MM-JJ (ou MM-JJ pour une date de clôture « 31/12 ») ;
+//   - mois : « 10/2026 » → AAAA-MM ; un autre texte (« 11/26 ») vient après
+//     les mois, dans les deux sens ;
 //   - texte : ordre alphabétique français, sans accents ni majuscules.
 //   Les cases vides sont toujours en dernier ; à égalité, l'ordre normal de la
 //   page est gardé. Seules les lignes <tr data-recherche> sont triées ; les
@@ -34,7 +36,9 @@
     var COMPARER = new Intl.Collator("fr", {sensitivity: "base", numeric: true}).compare;
     var NOMBRE = /^-?\d+(\.\d+)?$/;
     var DATE_TRI = /^(\d{4}-)?\d{2}-\d{2}$/;
+    var MOIS_TRI = /^\d{4}-\d{2}$/;
     var DATE_AFFICHEE = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/;
+    var MOIS_AFFICHE = /^(\d{1,2})\/(\d{4})$/;
 
     function deuxChiffres(n) {
         return (n.length < 2 ? "0" : "") + n;
@@ -49,6 +53,10 @@
         if (sorte === "nombre") {
             var nombre = texte.replace(/[\s  €]/g, "").replace(/,/g, ".");
             return NOMBRE.test(nombre) ? nombre : texte;
+        }
+        if (sorte === "mois") {
+            var mois = MOIS_AFFICHE.exec(texte);
+            return mois ? mois[2] + "-" + deuxChiffres(mois[1]) : texte;
         }
         if (sorte === "date") {
             var date = DATE_AFFICHEE.exec(texte);
@@ -72,6 +80,9 @@
         if (sorte === "date") {
             return DATE_TRI.test(valeur) ? {groupe: 0, valeur: valeur} : {groupe: 1, valeur: valeur};
         }
+        if (sorte === "mois") {
+            return MOIS_TRI.test(valeur) ? {groupe: 0, valeur: valeur} : {groupe: 1, valeur: valeur};
+        }
         return {groupe: 0, valeur: valeur};
     }
 
@@ -82,7 +93,7 @@
         if (a.groupe === 0 && sorte === "nombre") {
             return a.valeur - b.valeur;
         }
-        if (a.groupe === 0 && sorte === "date") {
+        if (a.groupe === 0 && (sorte === "date" || sorte === "mois")) {
             return a.valeur < b.valeur ? -1 : (a.valeur > b.valeur ? 1 : 0);
         }
         return COMPARER(a.valeur, b.valeur);

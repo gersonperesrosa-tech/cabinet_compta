@@ -84,13 +84,15 @@ class FranchiseExoneresTests(TestCase):
         for tableau in ("tableau-fr", "tableau-exo"):
             self.assertIn(f'data-filtre-vide="{tableau}" hidden>Aucun client ne correspond au filtre.', html)
 
-    def test_ca_actuel_de_l_annee_en_euros_entiers(self):
+    def test_ca_actuel_du_dernier_suivi_en_euros_entiers(self):
+        # 4.4 : CA du dernier suivi du client, quelle que soit l'année affichée.
+        SuiviComptable.objects.create(client=self.alpha, annee=2025, ca_actuel=Decimal("1"))
         SuiviComptable.objects.create(client=self.alpha, annee=2026, ca_actuel=Decimal("12345.00"))
         SuiviComptable.objects.create(client=self.zoe, annee=2025, ca_actuel=Decimal("999"))
         reponse = self.ouvrir()
         cas = {l["client"].nom: l["ca"] for l in self.liste(reponse, 0)["lignes"]}
         self.assertEqual({nom: re.sub(r"\s", "", ca) for nom, ca in cas.items()},
-                         {"alpha": "12345", "Beta": "", "Zoé": ""})
+                         {"alpha": "12345", "Beta": "", "Zoé": "999"})
         self.assertTrue(self.liste(reponse, 0)["avec_ca"])
         self.assertFalse(self.liste(reponse, 1)["avec_ca"])
 
