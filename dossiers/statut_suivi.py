@@ -21,7 +21,7 @@ TERMINE = SuiviComptable.TERMINE
 
 LIBELLES = dict(SuiviComptable.STATUTS)
 
-# Classe de l'icône .status du thème (docs/theme.md § 5)
+# Classe d'état de l'icône .suivi-doc du thème (docs/theme.md § 5, 4.5c)
 CLASSES_ICONE = {A_FAIRE: "is-todo", EN_COURS: "is-doing", TERMINE: "is-done"}
 
 

@@ -2,6 +2,22 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-10 · Refonte, phase 4.5c (icône du statut du suivi comptable)
+
+**Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée ni aucun texte modifié. `settings.py` inchangé.
+
+**Fait** (branche `refonte-phase-4-5c`, partie de `refonte-phase-4-5b` : la 4.4, la 4.5a et la 4.5b ne sont pas encore sur `origin/main`)
+1. **Nouvelle icône du statut du SUIVI COMPTABLE** : document au coin plié, 3 lignes, sans coche. Un seul dessin, `{% icone_suivi %}` (`DOCUMENT_SUIVI`, `dossiers/templatetags/theme.py`), SVG `aria-hidden="true" focusable="false"` sans couleur ; variante `.suivi-doc` dans `theme.css` § 8 (variables existantes : À faire `--card` / `--empty-line` ; En cours `--wait-strong`, contour et pli `--doing-line`, lignes `--wait-text` foncées, choix de Gerson ; Terminé `--ok-strong`, pli `--ok-text`, lignes blanches), 18 px dans `.kpi-icon`. Mêmes classes d'état (`is-todo`, `is-doing`, `is-done`) : `CLASSES_ICONE`, `cellule.js` et `filtres.js` inchangés (aucun sélecteur ne vise `.status` ; la palette et les cartes passent par `data-cell-statut`, `data-classe`, `data-valeur`).
+2. Appliquée par `composants/statut_suivi.html` (TVA CA3M, CA3T, CA12, Franchise et exonérés, URSSAF, IS, CFE, CVAE, TVS, DES/DEB, Dividendes, avec et sans lien, archivés compris) et sur la page du Suivi comptable (bouton de la colonne Statut, palette des 3 choix, 3 cartes-filtres). Nom accessible et texte au survol inchangés, sur l'élément parent. Hub client (statut en texte) et tableau de bord (pas d'icône) : rien à changer.
+3. **Inchangés** : rond `.status` du statut de la clôture (Suivi Clôture, Juridique, ECF, cartes comprises, `suivi_cloture.js`), pastilles `.dot`, cellule vide `.status-absent`.
+4. **Trouvé pendant l'essai** : dans la colonne Statut du Suivi comptable, l'icône était calée à droite (décalage de 8 px, déjà là avec le rond depuis la 4.4, à cause de `.cell-content` qui aligne les montants à droite). Corrigé dans le composant : `td.cell-centre > .cell-content` centré.
+5. Planche du thème : section 5 avec les deux icônes côte à côte (16 et 18 px) ; exemples du suivi comptable passés au document. `docs/theme.md` § 5 (deux dessins, deux usages) et § 7 ; `docs/refonte.md` (4.5c, phase 4.5 terminée) ; `CLAUDE.md` (décision).
+6. Tests : `dossiers/test_icone_suivi.py` (SVG caché et sans couleur, nom sur le parent, pas de coche, cellule vide inchangée, dessin défini une seule fois dans le projet, couleurs par variables, Suivi comptable colonne / palette / cartes, clôture : ronds gardés et aucun document, `suivi_cloture.js` inchangé) ; assertions `status is-…` du suivi comptable passées à `suivi-doc is-…` dans 5 fichiers de tests ; planche dans `test_theme.py`. **616 tests, tous passés** ; `check` et `makemigrations --check` propres.
+7. **Avant / après** (HTML des 17 pages, même base) : Suivi Clôture, Juridique, ECF **identiques** ; TVA, URSSAF, fiscalité, Suivi comptable identiques une fois l'icône remise (seule l'icône change) ; planche modifiée volontairement.
+8. **Essai réel dans Chrome sans interface** (1366 px, menu déplié et replié, base jetable de la 4.5b) : 68 vérifications, toutes bonnes, aucune erreur JavaScript. Icônes de 16 px (18 dans les cartes), centrées dans la cellule de 44 px (écart < 1 px), sans débordement, couleurs de chaque état ; les 3 états sur CA3M ; palette ouverte (3 documents), choix Terminé : document vert, « Terminé » au survol, Terminés +1 et À faire −1 aussitôt, enregistré au rechargement ; choix En cours puis carte « En cours » ; tri par Client ; lien du statut vers le Suivi comptable `?client=` avec ligne signalée ; cellule vide « Pas de suivi comptable » ; Suivi Clôture, Juridique, ECF : ronds gardés (cellules et 3 cartes), aucun document.
+
+**Suite** : 4.6 Paie cabinet.
+
 ## 2026-12-10 · Refonte, phase 4.5b (clients archivés à part, statut du suivi comptable cliquable)
 
 **Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée modifiée. `settings.py` inchangé.

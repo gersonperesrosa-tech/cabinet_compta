@@ -121,10 +121,23 @@
 <div class="grid-2">
     <section class="card card-pad">
         <h2 class="card-title">5. Icônes de statut</h2>
+        <p class="muted">Suivi comptable : document .suivi-doc ({% verbatim %}{% icone_suivi %}{% endverbatim %})</p>
+        <div class="legend">
+            <span class="legend-item"><span class="suivi-doc is-todo" role="img" aria-label="Suivi comptable : À faire" title="Suivi comptable : À faire">{% icone_suivi %}</span>À faire</span>
+            <span class="legend-item"><span class="suivi-doc is-doing" role="img" aria-label="Suivi comptable : En cours" title="Suivi comptable : En cours">{% icone_suivi %}</span>En cours</span>
+            <span class="legend-item"><span class="suivi-doc is-done" role="img" aria-label="Suivi comptable : Terminé" title="Suivi comptable : Terminé">{% icone_suivi %}</span>Terminé</span>
+            <span class="legend-item"><span class="kpi-icon neutral"><span class="suivi-doc is-todo" role="img" aria-label="À faire (18 px)" title="À faire (18 px)">{% icone_suivi %}</span></span></span>
+            <span class="legend-item"><span class="kpi-icon wait"><span class="suivi-doc is-doing" role="img" aria-label="En cours (18 px)" title="En cours (18 px)">{% icone_suivi %}</span></span></span>
+            <span class="legend-item"><span class="kpi-icon ok"><span class="suivi-doc is-done" role="img" aria-label="Terminé (18 px)" title="Terminé (18 px)">{% icone_suivi %}</span></span></span>
+        </div>
+        <p class="muted">Statut de la clôture (Suivi Clôture, Juridique, ECF) : rond .status</p>
         <div class="legend">
             <span class="legend-item"><span class="status is-todo" role="img" aria-label="À faire" title="À faire"></span>À faire</span>
             <span class="legend-item"><span class="status is-doing" role="img" aria-label="En cours" title="En cours"></span>En cours</span>
             <span class="legend-item"><span class="status is-done" role="img" aria-label="Terminé" title="Terminé"></span>Terminé</span>
+            <span class="legend-item"><span class="kpi-icon neutral"><span class="status is-todo" role="img" aria-label="À faire (18 px)" title="À faire (18 px)"></span></span></span>
+            <span class="legend-item"><span class="kpi-icon wait"><span class="status is-doing" role="img" aria-label="En cours (18 px)" title="En cours (18 px)"></span></span></span>
+            <span class="legend-item"><span class="kpi-icon ok"><span class="status is-done" role="img" aria-label="Terminé (18 px)" title="Terminé (18 px)"></span></span></span>
         </div>
     </section>
 
@@ -209,7 +222,7 @@
             <tbody>
                 {% for ligne in lignes %}
                 <tr data-recherche="{{ ligne.nom }}"{% if ligne.archive %} class="is-archived"{% endif %}>
-                    <td class="col-fixe center" style="--w: 44px; --left: 0px"><span class="status {{ ligne.statut }}" role="img" aria-label="{{ ligne.statut_libelle }}" title="{{ ligne.statut_libelle }}"></span></td>
+                    <td class="col-fixe center" style="--w: 44px; --left: 0px"><span class="suivi-doc {{ ligne.statut }}" role="img" aria-label="{{ ligne.statut_libelle }}" title="{{ ligne.statut_libelle }}">{% icone_suivi %}</span></td>
                     <td class="col-fixe" style="--w: 64px; --left: 44px" data-tri="{{ ligne.resp }}">{{ ligne.resp }}</td>
                     <td class="col-fixe num" style="--w: 72px; --left: 108px" data-tri="{{ ligne.numero }}">{{ ligne.numero }}</td>
                     <td class="col-fixe strong" style="--w: 220px; --left: 180px" data-tri="{{ ligne.nom }}" title="{{ ligne.nom }}">{{ ligne.nom }}</td>
@@ -413,12 +426,12 @@
             </thead>
             <tbody>
                 <tr>
-                    <td class="col-fixe cell-edit cell-centre" style="--w: 44px; --left: 0px"><span class="cell-content"><button type="button" class="status cell-status is-doing" title="En cours" aria-label="Exemple de statut : En cours"></button></span></td>
+                    <td class="col-fixe cell-edit cell-centre" style="--w: 44px; --left: 0px"><span class="cell-content"><button type="button" class="suivi-doc cell-status is-doing" title="En cours" aria-label="Exemple de statut : En cours">{% icone_suivi %}</button></span></td>
                     <td class="cell-edit is-texte col-largeur" style="--w: 110px"><span class="cell-texte" title="10/2026">10/2026</span></td>
                     <td class="cell-edit cell-centre col-largeur" style="--w: 56px"><input type="checkbox" class="cell-case" checked aria-label="Exemple de case cochée" title="Vérification effectuée"></td>
                     <td class="cell-edit col-largeur" style="--w: 110px">
                         <div class="cell-palette" role="group" aria-label="Exemple de palette des statuts">
-                            <button type="button" class="cell-palette-choix" title="À faire" aria-label="À faire" aria-pressed="false"><span class="status is-todo"></span></button><button type="button" class="cell-palette-choix" title="En cours" aria-label="En cours" aria-pressed="true"><span class="status is-doing"></span></button><button type="button" class="cell-palette-choix" title="Terminé" aria-label="Terminé" aria-pressed="false"><span class="status is-done"></span></button>
+                            <button type="button" class="cell-palette-choix" title="À faire" aria-label="À faire" aria-pressed="false"><span class="suivi-doc is-todo">{% icone_suivi %}</span></button><button type="button" class="cell-palette-choix" title="En cours" aria-label="En cours" aria-pressed="true"><span class="suivi-doc is-doing">{% icone_suivi %}</span></button><button type="button" class="cell-palette-choix" title="Terminé" aria-label="Terminé" aria-pressed="false"><span class="suivi-doc is-done">{% icone_suivi %}</span></button>
                         </div>
                     </td>
                     <td></td>
@@ -520,7 +533,7 @@
             </thead>
             <tbody>
                 <tr data-recherche="Boulangerie Martin">
-                    <td class="center"><a class="status-lien" href="#planche-actifs" aria-label="Suivi comptable : En cours — ouvrir" title="Suivi comptable : En cours — ouvrir"><span class="status is-doing" aria-hidden="true"></span></a></td>
+                    <td class="center"><a class="status-lien" href="#planche-actifs" aria-label="Suivi comptable : En cours — ouvrir" title="Suivi comptable : En cours — ouvrir"><span class="suivi-doc is-doing" aria-hidden="true">{% icone_suivi %}</span></a></td>
                     <td data-tri="Boulangerie Martin">Boulangerie Martin (statut cliquable)</td>
                 </tr>
                 <tr data-recherche="SCI Les Pins">
@@ -543,7 +556,7 @@
                 </thead>
                 <tbody>
                     <tr data-recherche="Garage Durand" class="is-archived">
-                        <td class="center"><span class="status is-done" role="img" aria-label="Suivi comptable : Terminé" title="Suivi comptable : Terminé"></span></td>
+                        <td class="center"><span class="suivi-doc is-done" role="img" aria-label="Suivi comptable : Terminé" title="Suivi comptable : Terminé">{% icone_suivi %}</span></td>
                         <td data-tri="Garage Durand">Garage Durand (icône sans lien)</td>
                     </tr>
                     <tr data-recherche="Atelier Roux" class="is-archived">

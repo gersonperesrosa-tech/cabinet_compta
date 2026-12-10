@@ -324,17 +324,17 @@ class StatutCliquableTests(Base):
         self.assertIn('<a class="status-lien"', actif)
         self.assertIn(lien, actif)
         self.assertIn('title="Suivi comptable : Terminé — ouvrir"', actif)
-        self.assertIn('class="status is-done" aria-hidden="true"', actif)
+        self.assertIn('class="suivi-doc is-done" aria-hidden="true"', actif)
         # Sans saisie comptable : cellule vide, message au survol, pas de lien.
         for recherche in ("Bravo 2", "Delta 4"):   # Delta : archivé ET sans saisie
             cellule = self.premiere_cellule(html, recherche)
             self.assertIn('class="status-absent"', cellule)
             self.assertIn('title="Pas de suivi comptable"', cellule)
             self.assertNotIn("<a ", cellule)
-            self.assertNotIn('class="status ', cellule)
+            self.assertNotIn("suivi-doc", cellule)
         # Archivé avec saisie : icône sans lien.
         archive = self.premiere_cellule(html, "Charlie 3")
-        self.assertIn('class="status is-todo"', archive)
+        self.assertIn('class="suivi-doc is-todo"', archive)
         self.assertIn('title="Suivi comptable : À faire"', archive)
         self.assertNotIn("<a ", archive)
 
@@ -348,7 +348,7 @@ class StatutCliquableTests(Base):
         SuiviComptable.objects.all().delete()
         actif = self.premiere_cellule(self.html("is_gestion"), "Alpha 1")
         self.assertIn('title="Suivi comptable : À faire — ouvrir"', actif)
-        self.assertIn('class="status is-todo"', actif)
+        self.assertIn('class="suivi-doc is-todo"', actif)
 
     def test_colonne_statut_non_triable(self):
         html = self.html("tva_gestion_ca3m")

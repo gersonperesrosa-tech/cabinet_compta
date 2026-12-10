@@ -7,7 +7,7 @@
   Cartes-filtres (filtres.js, data-filtre-carte) : nombres mis à jour par cellule.js
   (data-indicateur). Tri (tri.js, gestion/_tri.html), filtre par nom (filtres.js).
   Cellules (cellule.js, point d'entrée suivi_cellule, data-ligne = id du client) :
-  statut (palette des 3 icônes), MAJ compta (Date), Dernier mois (Mois), Saisi par
+  statut (palette des 3 icônes « document » .suivi-doc, 4.5c), MAJ compta (Date), Dernier mois (Mois), Saisi par
   et Commentaire (Texte), Vérif. (Case), CA actuel (Montant, euros entiers à l'affichage).
   Colonnes fixes : 44 + 64 + 260 px (--left = somme des précédentes).
 {% endcomment %}
@@ -70,9 +70,9 @@
                 <tr data-recherche="{{ l.recherche }}"{% if l.client.pk == client_signale %} data-signaler{% endif %}>
                     <td class="col-fixe cell-edit cell-centre" style="--w: 44px; --left: 0px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="statut">
                         <span class="cell-content">
-                            <button type="button" class="status cell-status {{ l.statut_classe }}" data-cell-statut data-cell-nav data-valeur="{{ l.statut }}"
+                            <button type="button" class="suivi-doc cell-status {{ l.statut_classe }}" data-cell-statut data-cell-nav data-valeur="{{ l.statut }}"
                                     data-classe="{{ l.statut_classe }}" data-palette="palette-suivi" data-prefixe="Suivi comptable"
-                                    title="{{ l.statut_libelle }}" aria-label="Suivi comptable : {{ l.statut_libelle }}"></button>
+                                    title="{{ l.statut_libelle }}" aria-label="Suivi comptable : {{ l.statut_libelle }}">{% icone_suivi %}</button>
                         </span>
                     </td>
                     <td class="col-fixe num" style="--w: 64px; --left: 44px" data-tri="{{ l.numero }}">{{ l.numero }}</td>
@@ -127,7 +127,7 @@
 
 <div class="cell-palette" id="palette-suivi" hidden>
     {% for code, classe, libelle in palette_statuts %}
-    <button type="button" class="cell-palette-choix" data-valeur="{{ code }}" data-classe="{{ classe }}" title="{{ libelle }}" aria-label="{{ libelle }}"><span class="status {{ classe }}"></span></button>
+    <button type="button" class="cell-palette-choix" data-valeur="{{ code }}" data-classe="{{ classe }}" title="{{ libelle }}" aria-label="{{ libelle }}"><span class="suivi-doc {{ classe }}">{% icone_suivi %}</span></button>
     {% endfor %}
 </div>
 {% endblock %}

@@ -21,5 +21,5 @@ def libelle_statut_suivi(statut):
 
 @register.filter
 def classe_statut_suivi(statut):
-    """Classe de l'icône .status du thème : is-todo, is-doing, is-done."""
+    """Classe d'état de l'icône .suivi-doc (document du suivi comptable) : is-todo, is-doing, is-done."""
     return regle.CLASSES_ICONE.get(statut, regle.CLASSES_ICONE[regle.A_FAIRE])

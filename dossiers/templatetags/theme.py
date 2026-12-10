@@ -95,6 +95,29 @@ def icone(nom, classe=""):
     )
 
 
+# Icône du statut du SUIVI COMPTABLE (4.5c) : document au coin plié, 3 lignes
+# de texte, sans coche. Seule définition du dessin : les couleurs viennent de
+# la classe du parent (.suivi-doc + is-todo / is-doing / is-done, theme.css § 8),
+# le nom accessible (aria-label, title) aussi. Le statut de la clôture garde
+# son rond .status.
+DOCUMENT_SUIVI = (
+    '<svg viewBox="0 0 16 16" stroke-width="1" stroke-linejoin="round" '
+    'aria-hidden="true" focusable="false">'
+    '<path class="doc-feuille" d="M2.5 1.5h7.5l3.5 3.5v9.5h-11z"/>'
+    '<path class="doc-pli" d="M10 1.5V5h3.5z"/>'
+    '<path class="doc-lignes" stroke-width="1.2" stroke-linecap="round" '
+    'd="M5 7.5h6M5 10h6M5 12.5h3.5"/>'
+    '</svg>'
+)
+
+
+@register.simple_tag
+def icone_suivi():
+    """{% icone_suivi %} : dessin du statut du suivi comptable, à placer dans
+    un élément .suivi-doc qui porte l'état et le nom accessible."""
+    return mark_safe(DOCUMENT_SUIVI)
+
+
 @register.inclusion_tag("layout/menu_lateral.html", takes_context=True)
 def menu_lateral(context):
     return {"menu": construire_menu(context["request"])}

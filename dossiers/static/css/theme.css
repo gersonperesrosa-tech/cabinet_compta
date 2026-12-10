@@ -13,7 +13,7 @@
       5. Carte                      .card
       6. Boutons                    .btn
       7. Indicateurs                .kpi, .kpi-main, .kpi-filter
-      8. Icônes de statut           .status
+      8. Icônes de statut           .status (clôture), .suivi-doc (suivi comptable)
       9. Badges                     .badge
      10. Pastilles de déclaration   .dot
      11. Étiquettes de paie         .tag-paie
@@ -936,8 +936,8 @@ body.theme {
 
 
 /* =====================================================================
-   8. Icônes de statut — .status (+ .is-todo, .is-doing, .is-done)
-   Toujours avec aria-label et title.
+   8. Icônes de statut — .status (clôture) et .suivi-doc (suivi comptable),
+   chacune + .is-todo, .is-doing, .is-done. Toujours avec aria-label et title.
    ===================================================================== */
 
 .status {
@@ -975,6 +975,77 @@ body.theme {
   border: solid var(--white);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+}
+
+/* Statut du SUIVI COMPTABLE (4.5c) : document au coin plié, 3 lignes, sans
+   coche. Dessin : {% icone_suivi %} (dossiers/templatetags/theme.py) ; ce
+   bloc donne la taille et les couleurs de chaque état. Le rond .status
+   ci-dessus reste celui du statut de la clôture (Suivi Clôture, Juridique, ECF). */
+.suivi-doc {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.suivi-doc > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* À faire (aussi sans modificateur) : document blanc, contour et lignes gris */
+.suivi-doc .doc-feuille,
+.suivi-doc .doc-pli {
+  fill: var(--card);
+  stroke: var(--empty-line);
+}
+
+.suivi-doc .doc-lignes {
+  fill: none;
+  stroke: var(--empty-line);
+}
+
+/* En cours : document jaune, pli et contour plus foncés, lignes brunes */
+.suivi-doc.is-doing .doc-feuille {
+  fill: var(--wait-strong);
+  stroke: var(--doing-line);
+}
+
+.suivi-doc.is-doing .doc-pli {
+  fill: var(--doing-line);
+  stroke: var(--doing-line);
+}
+
+.suivi-doc.is-doing .doc-lignes {
+  stroke: var(--wait-text);
+}
+
+/* Terminé : document vert foncé, lignes blanches */
+.suivi-doc.is-done .doc-feuille {
+  fill: var(--ok-strong);
+  stroke: var(--ok-strong);
+}
+
+.suivi-doc.is-done .doc-pli {
+  fill: var(--ok-text);
+  stroke: var(--ok-text);
+}
+
+.suivi-doc.is-done .doc-lignes {
+  stroke: var(--white);
+}
+
+.kpi-icon .suivi-doc {
+  width: 18px;
+  height: 18px;
 }
 
 /* Statut du suivi comptable cliquable (1re colonne des pages de gestion, 4.5b) :
@@ -1739,6 +1810,12 @@ button.cell-dot:hover {
   min-width: var(--w, 0px);
   padding: 2px 6px;
   text-align: center;
+}
+
+/* Cellule centrée à zone .cell-content (statut du suivi comptable) : le
+   contenu au milieu, pas à droite comme un montant (4.5c). */
+.table td.cell-centre > .cell-content {
+  justify-content: center;
 }
 
 /* Palette ouverte dans une cellule étroite (statut, 44 px) : elle déborde à

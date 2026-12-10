@@ -101,6 +101,12 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-10 · Refonte phase 4.5c : icône propre au statut du suivi comptable
+- **Deux statuts, deux dessins.** Statut du SUIVI COMPTABLE = document au coin plié, 3 lignes, **sans coche** (`.suivi-doc`) ; statut de la CLÔTURE (Suivi Clôture, Juridique, ECF) = rond `.status`, inchangé. Ne jamais remettre `.status` pour le suivi comptable ni modifier `.status` pour lui.
+- **Un seul dessin** : `{% icone_suivi %}` (`DOCUMENT_SUIVI`, `dossiers/templatetags/theme.py`), SVG `aria-hidden="true" focusable="false"`, sans couleur ; couleurs par la classe d'état du parent (`theme.css` § 8, variables du thème). Nom accessible et `title` sur le parent. En cours : lignes foncées `--wait-text` (décision de Gerson).
+- Mêmes classes d'état (`is-todo`, `is-doing`, `is-done`) : `cellule.js` ne change que la classe, le dessin suit. Dans une page : `composants/statut_suivi.html`.
+- Cellule centrée à zone `.cell-content` (`td.cell-centre`) : contenu centré (colonne Statut du Suivi comptable).
+
 ### 2026-12-10 · Refonte phase 4.5b : clients archivés à part, statut cliquable (phase 4.5 terminée)
 - **Clients archivés = second tableau replié** sous le principal, même carte : composant commun `gestion/_archives.html` (clôture : seconde instance Tabulator, même code `creerTableau`). Absent sans archivé. **Mêmes colonnes par le même gabarit** : chaque page a son en-tête et sa ligne en gabarits (`_entete.html`, `_ligne.html`), jamais de copie. Lignes séparées par `separer_archives` (`gestion_periodes.py`). Grisé, sans badge, nom non cliquable, lecture seule sauf clôture (`visible_en_cloture`).
 - Filtre par nom commun ; titre « Clients archivés (2 sur 5) » **dès qu'un filtre est saisi, ouvert ou replié** (décision de Gerson). Tri séparé. Cartes, « Masquer… », indicateurs, défilement : principal seulement ; « Masquer… » ne vise plus les archivés. Franchise et exonérés : le titre des cartes compte **les actifs seulement** (décision de Gerson).

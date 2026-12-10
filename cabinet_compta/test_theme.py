@@ -330,7 +330,7 @@ class PageThemeTests(TestCase):
         )
         self.assertIn(f'href="{reverse("admin_dashboard")}"', html)
         self.assertRegex(html, r"</svg>Retour à l(&#x27;|')administration</a>")
-        for classe in ("btn btn-primary", "kpi kpi-main", "kpi kpi-filter", "status is-doing",
+        for classe in ("btn btn-primary", "kpi kpi-main", "kpi kpi-filter", "status is-doing", "suivi-doc is-doing",
                        "badge neutral", "dot accepte", "tag-paie dsn", "cell-color vert-fonce",
                        "palette-swatch", "col-fixe col-fixe-fin", "is-current", "is-archived",
                        "field-amount", "seg", "notice ok", "cell-edit is-error",

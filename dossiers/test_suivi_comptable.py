@@ -364,12 +364,12 @@ class DernierSuiviTests(BaseSuivi):
         TVAClientAnnee.objects.create(client=self.alpha, annee=tva,
                                       module=TVAModule.objects.create(annee=tva, type="CA3M"))
         html = self.client.get(reverse("tva_gestion_ca3m")).content.decode()
-        self.assertIn('class="status is-done"', html)
+        self.assertIn('class="suivi-doc is-done"', html)
         annee = AnneeFiscale.objects.create(annee=2026)
         ClientModuleFiscal.objects.create(client=self.alpha, annee=annee,
                                           module=ModuleFiscal.objects.create(nom="IS"))
         html = self.client.get(f"{reverse('is_gestion')}?annee={annee.pk}").content.decode()
-        self.assertIn('class="status is-done"', html)
+        self.assertIn('class="suivi-doc is-done"', html)
 
     def test_hub_client(self):
         SuiviComptable.objects.create(client=self.alpha, annee=2025, dernier_mois_traite="12/2025")

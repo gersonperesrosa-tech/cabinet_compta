@@ -192,12 +192,12 @@ class AffichageTests(TestCase):
         suivi = SuiviComptable.objects.create(client=self.fiche, annee=2026, statut="termine",
                                               statut_mois=CE_MOIS)
         html = self.client.get(reverse("liste_suivi_comptable")).content.decode()
-        self.assertIn('class="status cell-status is-done"', html)
+        self.assertIn('class="suivi-doc cell-status is-done"', html)
         self.assertIn('title="Terminé"', html)
         suivi.statut_mois = MOIS_DERNIER
         suivi.save()
         html = self.client.get(reverse("liste_suivi_comptable")).content.decode()
-        self.assertIn('class="status cell-status is-todo"', html)
+        self.assertIn('class="suivi-doc cell-status is-todo"', html)
         self.assertIn('<span class="kpi-label">À faire</span>', html)
         self.assertNotIn("Non commencé", html)
 
@@ -207,7 +207,7 @@ class AffichageTests(TestCase):
                                         ("termine", "is-done", "Terminé")):
             with self.subTest(statut=statut):
                 html = render_to_string("composants/statut_suivi.html", {"statut": statut})
-                self.assertIn(f'class="status {classe}"', html)
+                self.assertIn(f'class="suivi-doc {classe}"', html)
                 self.assertIn(f'aria-label="Suivi comptable : {libelle}"', html)
                 self.assertIn(f'title="Suivi comptable : {libelle}"', html)
 

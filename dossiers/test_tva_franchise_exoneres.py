@@ -122,9 +122,9 @@ class FranchiseExoneresTests(TestCase):
         Client.objects.filter(pk__in=[self.alpha.pk, self.exo.pk]).update(module_saisie=True)
         reponse = self.ouvrir()
         premiere = self.ligne(reponse, self.alpha).split("</td>")[0]
-        self.assertIn('class="status is-done"', premiere)
+        self.assertIn('class="suivi-doc is-done"', premiere)
         self.assertIn(f'href="{reverse("liste_suivi_comptable")}?client={self.alpha.pk}"', premiere)
-        self.assertIn('class="status is-todo"', self.ligne(reponse, self.exo))
+        self.assertIn('class="suivi-doc is-todo"', self.ligne(reponse, self.exo))
         # Sans saisie comptable : cellule vide.
         self.assertIn('class="status-absent"', self.ligne(reponse, self.zoe).split("</td>")[0])
 

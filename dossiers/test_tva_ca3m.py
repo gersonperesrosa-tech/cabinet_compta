@@ -147,12 +147,12 @@ class PageGestionTests(BaseCA3M):
             .update(module_saisie=True)
         html = self.ouvrir().content.decode()
         premiere = [re.search(r"<td[^>]*>(.*?)</td>", l, re.S).group(1) for l in self.lignes(html)]
-        self.assertIn('class="status is-todo"', premiere[0])   # beta, posé le mois dernier
-        self.assertIn('class="status is-done"', premiere[1])   # Alpha
+        self.assertIn('class="suivi-doc is-todo"', premiere[0])   # beta, posé le mois dernier
+        self.assertIn('class="suivi-doc is-done"', premiere[1])   # Alpha
         self.assertIn('title="Suivi comptable : Terminé — ouvrir"', premiere[1])
         self.assertIn('class="status-absent"', premiere[2])    # Gamma, sans saisie comptable
         archive = re.search(r"<td[^>]*>(.*?)</td>", self.lignes(html, 2)[0], re.S).group(1)
-        self.assertIn('class="status is-todo"', archive)        # Delta, sans suivi, sans lien
+        self.assertIn('class="suivi-doc is-todo"', archive)        # Delta, sans suivi, sans lien
         self.assertNotIn("<a ", archive)
 
     def test_cellules(self):
