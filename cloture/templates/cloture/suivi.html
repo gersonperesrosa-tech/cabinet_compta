@@ -10,6 +10,10 @@
   json_script ; tout texte saisi est posé par textContent.
   filtres.js n'est chargé que pour le sélecteur d'année (data-envoi-auto) :
   il ignore les cartes et le filtre d'un tableau qui n'est pas un <table>.
+  Clients archivés encore visibles (4.5b) : second tableau Tabulator dans un
+  <details> replié (composant « Clients archivés », docs/theme.md § 5), créé à
+  la première ouverture, redessiné ensuite à chaque ouverture ; saisie
+  permise ; hors cartes-filtres ; filtre par nom commun (« 2 sur 5 »).
 {% endcomment %}
 
 {% block head %}
@@ -72,6 +76,15 @@
         <div id="tableau-cloture" aria-label="{{ titre }} {{ cloture.annee }}"></div>
     </div>
     <p class="table-empty" id="tableau-vide" hidden>Aucun client ne correspond aux filtres.</p>
+    {% if donnees.archives %}
+    <details class="archives" id="archives-cloture">
+        <summary class="archives-titre">{% icone "chevron" %}<span>Clients archivés (<span id="compte-archives">{{ donnees.archives|length }}</span>)</span></summary>
+        <div class="tab-cadre">
+            <div id="tableau-cloture-archives" aria-label="{{ titre }} {{ cloture.annee }} : clients archivés"></div>
+        </div>
+        <p class="table-empty" id="tableau-archives-vide" hidden>Aucun client archivé ne correspond au filtre.</p>
+    </details>
+    {% endif %}
     <div class="card-foot">
         Clients affichés : <span class="num" id="compte-clients">{{ donnees.lignes|length }}</span>
     </div>

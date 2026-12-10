@@ -1,0 +1,7 @@
+{% comment %}En-tête d'une carte de Franchise et exonérés (tableau principal et clients archivés, 4.5b).{% endcomment %}
+                <tr>
+                    <th class="center"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="num" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
+                    <th class="col-souple" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    {% if liste.avec_ca %}<th class="num" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="CA actuel" %}</th>{% endif %}
+                </tr>

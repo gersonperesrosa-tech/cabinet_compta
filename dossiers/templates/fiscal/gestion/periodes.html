@@ -13,8 +13,10 @@
   TVS : détail déplié sous le client (fiscal/gestion/_detail.html, filtres.js data-deplier).
   Colonnes fixes : 44 + 64 + 260 px (--left = somme des précédentes).
   Les cellules des clients non archivés sont modifiables (static/js/cellule.js,
-  point d'entrée fiscal_cellule). Le nom du client mène à la fiche client ;
-  client archivé : nom grisé, badge « Archivé », non cliquable, lecture seule.
+  point d'entrée fiscal_cellule). Le nom du client mène à la fiche client.
+  En-tête et ligne : fiscal/gestion/_entete.html et _ligne.html, communs au
+  tableau principal et au tableau des clients archivés (4.5b,
+  gestion/_archives.html : replié, grisé, lecture seule, nom non cliquable).
 {% endcomment %}
 
 {% block titre_onglet %}{{ gestion.titre }} · Gestion Expertea{% endblock %}
@@ -49,41 +51,26 @@
         <div class="field field-filtre">
             <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
             <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
-                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-fiscal">
+                   placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="tableau-fiscal{% if archives %} tableau-fiscal-archives{% endif %}">
         </div>{% if masquer %}
         {% include "gestion/_masquer.html" with tableau="tableau-fiscal" %}{% endif %}
     </div>
     <div class="table-wrap">
         <table class="table" id="tableau-fiscal">
             <thead>
-                <tr>
-                    <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
-                    <th class="col-fixe num" style="--w: 64px; --left: 44px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
-                    <th class="col-fixe col-fixe-fin" style="--w: 260px; --left: 108px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
-                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% elif m.souple %} style="--w: {{ m.souple }}px"{% endif %} title="{{ m.titre }}"{% if m.tri %} data-tri-type="{{ m.tri }}"{% endif %}{% if m.defiler %} data-defiler{% endif %}>{% if m.tri %}{% include "gestion/_tri.html" with libelle=m.court %}{% else %}{{ m.court }}{% endif %}</th>{% endfor %}
-                </tr>
+                {% include "fiscal/gestion/_entete.html" %}
             </thead>
             <tbody>
                 {% for ligne in lignes %}
-                {% with client=ligne.client %}
-                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
-                    <td class="col-fixe center" style="--w: 44px; --left: 0px">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
-                    <td class="col-fixe num" style="--w: 64px; --left: 44px" data-tri="{{ client.numero|default_if_none:'' }}">{{ client.numero|default_if_none:"" }}</td>
-                    <td class="col-fixe col-fixe-fin strong" style="--w: 260px; --left: 108px" data-tri="{{ client.nom }}" title="{{ client.nom }}">
-                        {% if client.archive %}<span class="nom-badge"><span class="nom-badge-nom">{{ client.nom }}</span><span class="badge neutral">Archivé</span></span>{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
-                    </td>
-                    {% for c in ligne.cellules %}
-                    {% include "gestion/_cellule.html" with archive=client.archive ligne_id=ligne.cm.pk %}
-                    {% endfor %}
-                </tr>{% if ligne.detail %}{% include "fiscal/gestion/_detail.html" %}{% endif %}
-                {% endwith %}
+                {% include "fiscal/gestion/_ligne.html" %}
                 {% empty %}
-                <tr><td class="muted" colspan="{{ nb_colonnes }}">Aucun client inscrit {{ gestion.inscrits }} pour {{ annee.annee }}.</td></tr>
+                <tr><td class="muted" colspan="{{ nb_colonnes }}">{% if archives %}Aucun client actif inscrit {{ gestion.inscrits }} pour {{ annee.annee }}.{% else %}Aucun client inscrit {{ gestion.inscrits }} pour {{ annee.annee }}.{% endif %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
         <p class="table-empty" data-filtre-vide="tableau-fiscal" hidden>Aucun client ne correspond au filtre.</p>
     </div>
+    {% if archives %}{% include "gestion/_archives.html" with tableau="tableau-fiscal-archives" gabarit_entete="fiscal/gestion/_entete.html" gabarit_ligne="fiscal/gestion/_ligne.html" %}{% endif %}
     <div class="card-foot">
         {% include "gestion/_legende.html" %}
     </div>

@@ -1,0 +1,28 @@
+{% load theme %}{% comment %}
+  Tableau des clients archivés (4.5b, docs/theme.md § 5 « Clients archivés ») :
+  second tableau sous le tableau principal, dans la même carte, replié à chaque
+  ouverture (<details>, rien n'est mémorisé). Absent s'il n'y a aucun archivé
+  (la page ne l'inclut pas).
+  Mêmes colonnes que le tableau principal : même en-tête (gabarit_entete) et
+  même ligne (gabarit_ligne) que lui, jamais de copie. Lignes grisées
+  (is-archived), sans badge « Archivé », nom non cliquable, lecture seule.
+  archives : les lignes ; tableau : id du tableau (filtre par nom commun avec le
+  tableau principal : data-filtre-lignes="principal archives" ; tri séparé).
+  Le titre affiche « (2 sur 5) » dès qu'un filtre est saisi (filtres.js).
+{% endcomment %}
+<details class="archives">
+    <summary class="archives-titre">{% icone "chevron" %}<span>Clients archivés (<span data-archives-compte="{{ tableau }}" data-total="{{ archives|length }}">{{ archives|length }}</span>)</span></summary>
+    <div class="table-wrap">
+        <table class="table" id="{{ tableau }}" aria-label="Clients archivés">
+            <thead>
+                {% include gabarit_entete with archives_tableau=True %}
+            </thead>
+            <tbody>
+                {% for ligne in archives %}
+                {% include gabarit_ligne %}
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="{{ tableau }}" hidden>Aucun client archivé ne correspond au filtre.</p>
+    </div>
+</details>

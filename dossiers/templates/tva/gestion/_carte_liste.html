@@ -5,30 +5,17 @@
     <div class="table-wrap">
         <table class="table" id="{{ liste.id }}">
             <thead>
-                <tr>
-                    <th class="center"><span class="sr-only">Statut du suivi comptable</span></th>
-                    <th class="num" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
-                    <th class="col-souple" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
-                    {% if liste.avec_ca %}<th class="num" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="CA actuel" %}</th>{% endif %}
-                </tr>
+                {% include "tva/gestion/_liste_entete.html" %}
             </thead>
             <tbody>
                 {% for ligne in liste.lignes %}
-                {% with client=ligne.client %}
-                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
-                    <td class="center">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi %}</td>
-                    <td class="num" data-tri="{{ client.numero|default_if_none:'' }}">{{ client.numero|default_if_none:"" }}</td>
-                    <td class="col-souple strong" data-tri="{{ client.nom }}" title="{{ client.nom }}">
-                        {% if client.archive %}<span class="nom-badge"><span class="nom-badge-nom">{{ client.nom }}</span><span class="badge neutral">Archivé</span></span>{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
-                    </td>
-                    {% if liste.avec_ca %}<td class="num" data-tri="{{ ligne.tri_ca }}">{{ ligne.ca }}</td>{% endif %}
-                </tr>
-                {% endwith %}
+                {% include "tva/gestion/_liste_ligne.html" %}
                 {% empty %}
-                <tr><td class="muted" colspan="{% if liste.avec_ca %}4{% else %}3{% endif %}">{{ liste.vide }}</td></tr>
+                <tr><td class="muted" colspan="{% if liste.avec_ca %}4{% else %}3{% endif %}">{% if liste.archives %}Aucun client actif.{% else %}{{ liste.vide }}{% endif %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
         <p class="table-empty" data-filtre-vide="{{ liste.id }}" hidden>Aucun client ne correspond au filtre.</p>
     </div>
+    {% if liste.archives %}{% include "gestion/_archives.html" with tableau=liste.id|add:"-archives" archives=liste.archives gabarit_entete="tva/gestion/_liste_entete.html" gabarit_ligne="tva/gestion/_liste_ligne.html" %}{% endif %}
 </section>

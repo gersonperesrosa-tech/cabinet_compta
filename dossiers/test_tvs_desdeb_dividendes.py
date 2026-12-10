@@ -193,7 +193,8 @@ class PagesTests(BaseDeclarations):
         for nom, _ in PAGES:
             with self.subTest(page=nom):
                 html = self.html(nom)
-                self.assertEqual(re.findall(r'data-recherche="(\w+) ', html), ["Alpha", "beta", "Delta", "Éta"])
+                # Delta (archivé) : tableau des archivés, sous le principal (4.5b).
+                self.assertEqual(re.findall(r'data-recherche="(\w+) ', html), ["Alpha", "beta", "Éta", "Delta"])
                 ligne = self.ligne(html, "Alpha")
                 self.assertRegex(ligne, r'^<tr[^>]*> <td class="col-fixe center"[^>]*><span class="status')
                 self.assertIn(f'href="{reverse("fiche_client", args=[self.alpha.pk])}"', ligne)
@@ -215,9 +216,11 @@ class PagesTests(BaseDeclarations):
     def test_client_archive_lecture_seule(self):
         for nom, _ in PAGES:
             with self.subTest(page=nom):
-                ligne = self.ligne(self.html(nom), "Delta")
+                html = self.html(nom)
+                ligne = self.ligne(html, "Delta")
                 self.assertIn('class="is-archived"', ligne)
-                self.assertIn('<span class="badge neutral">Archivé</span>', ligne)
+                self.assertNotIn("Archivé</span>", ligne)   # le titre du tableau le dit (4.5b)
+                self.assertIn(ligne, html.split('<details class="archives">')[1])
                 self.assertNotIn("data-cell ", ligne)
                 self.assertNotIn("<a href", ligne)
 

@@ -1,0 +1,7 @@
+{% comment %}En-tête du tableau de gestion fiscale (tableau principal et clients archivés, 4.5b).{% endcomment %}
+                <tr>
+                    <th class="col-fixe center" style="--w: 44px; --left: 0px"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th class="col-fixe num" style="--w: 64px; --left: 44px" data-tri-type="nombre">{% include "gestion/_tri.html" with libelle="N°" %}</th>
+                    <th class="col-fixe col-fixe-fin" style="--w: 260px; --left: 108px" data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    {% for m in colonnes %}<th class="{{ m.classe }}{% if m.courant %} is-current{% endif %}{% if m.largeur %} col-largeur{% endif %}"{% if m.largeur %} style="--w: {{ m.largeur }}px"{% elif m.souple %} style="--w: {{ m.souple }}px"{% endif %} title="{{ m.titre }}"{% if m.tri %} data-tri-type="{{ m.tri }}"{% endif %}{% if m.defiler and not archives_tableau %} data-defiler{% endif %}>{% if m.tri %}{% include "gestion/_tri.html" with libelle=m.court %}{% else %}{{ m.court }}{% endif %}</th>{% endfor %}
+                </tr>

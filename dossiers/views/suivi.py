@@ -136,7 +136,12 @@ def _ligne(client, suivi, regime):
 
 @login_required
 def liste_suivi_comptable(request):
-    """Page unique du suivi comptable. Nombre de requêtes fixe ; rien n'est écrit."""
+    """Page unique du suivi comptable. Nombre de requêtes fixe ; rien n'est écrit.
+
+    ?client=<id> (4.5b, lien du statut des pages de gestion) : la ligne de ce
+    client est signalée (data-signaler : défilement et mise en évidence,
+    filtres.js). Client inconnu ou absent de la page : rien de particulier.
+    """
     clients = sorted(clients_suivis(), key=lambda c: (cle_alphabetique(c.nom), c.pk))
     ids = [c.pk for c in clients]
     suivis = derniers_suivis(ids)
@@ -151,8 +156,10 @@ def liste_suivi_comptable(request):
     ]
     for carte in cartes:
         carte["nombre"] = indicateurs[carte["cle"]]
+    client_signale = request.GET.get("client", "")
     return render(request, "suivi/liste.html", {
         "lignes": lignes,
+        "client_signale": int(client_signale) if client_signale.isdigit() else None,
         "indicateurs": indicateurs,
         "cartes": cartes,
         "palette_statuts": [(code, CLASSES_ICONE[code], LIBELLES[code]) for code in ORDRE_STATUTS],

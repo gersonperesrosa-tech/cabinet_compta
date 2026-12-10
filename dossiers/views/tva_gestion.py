@@ -53,8 +53,9 @@ from dossiers.gestion_periodes import (  # noqa: F401 (dernier_*_echu : importé
     indicateurs_periodes,
     periodes_mensuelles,
     periodes_trimestrielles,
+    separer_archives,
 )
-from dossiers.statut_suivi import derniers_suivis, statuts_suivi_comptable
+from dossiers.statut_suivi import derniers_suivis, statuts_colonne
 
 from ..models import TVAAnnee, TVAClientAnnee, TVADeclaration
 
@@ -281,9 +282,9 @@ def _page_gestion(request, regime):
         if regime.periode_defilement is not None:
             defiler = regime.periode_defilement(annee.annee, aujourd_hui)
 
-        # Clients archivés compris (grisés, lecture seule).
+        # Clients archivés compris : tableau à part (4.5b), grisés, lecture seule.
         tcas, declarations = _inscriptions(regime, annee)
-        statuts = statuts_suivi_comptable([tca.client_id for tca in tcas])
+        statuts = statuts_colonne([tca.client for tca in tcas])
         preparation = regime.preparer(tcas, annee) if regime.preparer else None
 
         for tca in tcas:
@@ -313,6 +314,7 @@ def _page_gestion(request, regime):
 
     # Indicateurs : clients archivés exclus.
     indicateurs = indicateurs_periodes(lignes, regime.periodes, indicateur)
+    lignes, archives = separer_archives(lignes)
 
     colonnes = colonnes_periodes(regime.periodes, courante, defiler)
     if regime.completer_colonnes:
@@ -323,6 +325,7 @@ def _page_gestion(request, regime):
         "annee": annee,
         "annees": TVAAnnee.objects.all().order_by("-annee"),
         "lignes": lignes,
+        "archives": archives,
         "colonnes": colonnes,
         "nb_colonnes": 5 + len(colonnes),
         "indicateurs": indicateurs,
@@ -525,28 +528,33 @@ def tva_gestion_fr_exo(request):
         )
         tcas.sort(key=lambda tca: (tca.client.nom.lower(), tca.pk))
         ids = [tca.client_id for tca in tcas]
-        statuts = statuts_suivi_comptable(ids)
+        statuts = statuts_colonne([tca.client for tca in tcas])
         # CA actuel : celui du dernier suivi du client (dossiers/statut_suivi.py).
         ca_actuels = {
             client_id: suivi.ca_actuel
             for client_id, suivi in derniers_suivis(ids, champs=("ca_actuel",)).items()
         }
         for code, titre, qualificatif, avec_ca in LISTES_INFORMATIVES:
+            lignes = [
+                {
+                    "client": tca.client,
+                    "statut_suivi": statuts[tca.client_id],
+                    "ca": _euros_entiers(ca_actuels.get(tca.client_id)),
+                    "tri_ca": valeur_tri(_euros_entiers(ca_actuels.get(tca.client_id)), TRI_NOMBRE),
+                    "recherche": f"{tca.client.nom} {tca.client.numero or ''}",
+                }
+                for tca in tcas if tca.module.type == code
+            ]
+            # Clients archivés : tableau à part sous chaque carte (4.5b) ;
+            # le titre de la carte ne compte que les actifs.
+            actives, archives = separer_archives(lignes)
             listes.append({
                 "id": f"tableau-{code.lower()}",
                 "titre": titre,
                 "avec_ca": avec_ca,
                 "vide": f"Aucun client {qualificatif} pour {annee.annee}.",
-                "lignes": [
-                    {
-                        "client": tca.client,
-                        "statut_suivi": statuts[tca.client_id],
-                        "ca": _euros_entiers(ca_actuels.get(tca.client_id)),
-                        "tri_ca": valeur_tri(_euros_entiers(ca_actuels.get(tca.client_id)), TRI_NOMBRE),
-                        "recherche": f"{tca.client.nom} {tca.client.numero or ''}",
-                    }
-                    for tca in tcas if tca.module.type == code
-                ],
+                "lignes": actives,
+                "archives": archives,
             })
 
     return render(request, "tva/gestion/franchise_exoneres.html", {

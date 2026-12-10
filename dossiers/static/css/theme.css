@@ -27,6 +27,7 @@
      19. Échantillons               .swatch (planche Thème)
      20. Détail dépliable           .ligne-detail, .btn-deplier, .btn-icone, .cell-resume
      21. Tableau Tabulator          .tab-cadre, .tab-aide, .tab-editeur, .field-annee
+     22. Clients archivés           .archives, .archives-titre ; ligne signalée .ligne-signalee
    ===================================================================== */
 
 
@@ -974,6 +975,35 @@ body.theme {
   border: solid var(--white);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+}
+
+/* Statut du suivi comptable cliquable (1re colonne des pages de gestion, 4.5b) :
+   l'icône est un lien vers le Suivi comptable (?client=<id>). */
+.status-lien {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.status-lien:hover {
+  background: var(--marine-soft);
+}
+
+.status-lien:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 0;
+}
+
+/* Pas de suivi comptable : cellule vide, message au survol (title) */
+.status-absent {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
 }
 
 
@@ -2219,6 +2249,22 @@ button.cell-status:hover,
   color: var(--marine);
 }
 
+/* Deux tableaux sur la page (principal et clients archivés, 4.5b) : seule la
+   sélection du tableau actif (où l'on a cliqué en dernier) est montrée. */
+.tab-cadre.tab-inactif .tabulator .tabulator-tableholder .tabulator-range-overlay {
+  display: none;
+}
+
+.tab-cadre.tab-inactif .tabulator-row .tabulator-cell.tabulator-range-selected:not(.tabulator-range-only-cell-selected):not(.tabulator-range-row-header) {
+  background-image: none;
+}
+
+.tab-cadre.tab-inactif .tabulator .tabulator-header .tabulator-col.tabulator-range-highlight,
+.tab-cadre.tab-inactif .tabulator .tabulator-header .tabulator-col.tabulator-range-selected {
+  background: var(--head);
+  color: var(--muted);
+}
+
 /* Édition du texte d'une cellule (Entrée enregistre, Maj+Entrée va à la ligne) */
 .tab-cadre .tabulator-row .tabulator-cell.tabulator-editing {
   padding: 0;
@@ -2257,4 +2303,68 @@ button.cell-status:hover,
 /* Indicateur d'enregistrement : masqué tant que rien n'est enregistré */
 .badge[hidden] {
   display: none;
+}
+
+
+/* =====================================================================
+   22. Clients archivés — .archives (<details>, gestion/_archives.html)
+   Second tableau sous le tableau principal, dans la même carte, replié à
+   chaque ouverture : « Clients archivés (n) ». Lignes grisées (is-archived).
+   Ligne signalée — .ligne-signalee : fond --marine-soft qui s'estompe
+   (Suivi comptable ouvert par ?client=, filtres.js data-signaler).
+   ===================================================================== */
+
+.archives {
+  border-top: 1px solid var(--line);
+}
+
+.archives-titre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.archives-titre::-webkit-details-marker {
+  display: none;
+}
+
+.archives-titre:hover {
+  background: var(--hover);
+  color: var(--marine);
+}
+
+.archives-titre:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: -2px;
+}
+
+.archives-titre .icon {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+
+.archives[open] > .archives-titre .icon {
+  transform: rotate(90deg);
+}
+
+.archives > .table-wrap,
+.archives > .tab-cadre {
+  border-top: 1px solid var(--line-soft);
+}
+
+@keyframes ligne-signalee {
+  from { background: var(--marine-soft); }
+  to { background: var(--card); }
+}
+
+.table tr.ligne-signalee td {
+  animation: ligne-signalee 4s ease-in 1;
 }

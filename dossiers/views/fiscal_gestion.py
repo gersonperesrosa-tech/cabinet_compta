@@ -67,9 +67,10 @@ from dossiers.gestion_periodes import (
     Periode,
     periodes_mensuelles,
     periodes_trimestrielles,
+    separer_archives,
     statut_pastille,
 )
-from dossiers.statut_suivi import statuts_suivi_comptable
+from dossiers.statut_suivi import statuts_colonne
 
 from ..models import (
     AnneeFiscale,
@@ -301,7 +302,7 @@ GESTIONS_FISCALES = {
             ColonneEnPlus("texte", "commentaire", "Commentaire", "Commentaire", 240,
                           champ="commentaire_plus_3000", **COMMENTAIRE_FISCAL),
         ),
-        # Même règle qu'avant : solde « Accepté » ou « Non concerné », et clients archivés.
+        # Solde « Accepté » ou « Non concerné » (archivés : tableau à part, 4.5b).
         masquer={"colonne": "solde", "valeurs": "VERT_FONCE NA",
                  "libelle": "Masquer les CFE acceptées", "libelle_actif": "Afficher toutes les CFE"},
     ),
@@ -721,9 +722,9 @@ def page_gestion_fiscale(request, gestion):
         if gestion.periode_defilement is not None:
             defiler = gestion.periode_defilement(annee.annee, aujourd_hui)
 
-        # Clients archivés compris (grisés, lecture seule).
+        # Clients archivés compris : tableau à part (4.5b), grisés, lecture seule.
         cms, declarations = _inscriptions(gestion, annee)
-        statuts = statuts_suivi_comptable([cm.client_id for cm in cms])
+        statuts = statuts_colonne([cm.client for cm in cms])
         en_plus = bool(gestion.avant or gestion.apres or gestion.total)
         if en_plus:
             totaux = totaux_annees_precedentes(gestion, annee, cms)
@@ -761,15 +762,19 @@ def page_gestion_fiscale(request, gestion):
             c.update(classe="", largeur=LARGEUR_TEXTE_PERIODE)
     if gestion.avant or gestion.apres or gestion.total:
         colonnes = _colonnes_page(gestion, colonnes)
+    # Indicateurs : clients archivés exclus (indicateurs_periodes).
+    indicateurs = (indicateurs_periodes(lignes, gestion.periodes, indicateur)
+                   if gestion.periode_indicateur is not None else None)
+    lignes, archives = separer_archives(lignes)
     return render(request, "fiscal/gestion/periodes.html", {
         "gestion": gestion,
         "annee": annee,
         "annees": AnneeFiscale.objects.all().order_by("-annee"),
         "lignes": lignes,
+        "archives": archives,
         "colonnes": colonnes,
         "nb_colonnes": 3 + len(colonnes),
-        "indicateurs": (indicateurs_periodes(lignes, gestion.periodes, indicateur)
-                        if gestion.periode_indicateur is not None else None),
+        "indicateurs": indicateurs,
         "colonnes_detail": [_entete(c, tri=False) for c in gestion.detail.colonnes] if gestion.detail else [],
         "masquer": _bouton_masquer(gestion, annee, indicateur),
         "pastilles": tva_statuts.PASTILLES,

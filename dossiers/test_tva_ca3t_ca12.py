@@ -98,8 +98,9 @@ class BaseTVA(TestCase):
         self.assertEqual(apres, avant)
         return reponse
 
-    def ligne(self, html, nom):
-        (ligne,) = [li for li in re.findall(r"<tr.*?</tr>", html.split("</thead>")[1], re.S)
+    def ligne(self, html, nom, tableau=1):
+        """Ligne d'un client dans le tableau principal (1) ou des archivés (2, 4.5b)."""
+        (ligne,) = [li for li in re.findall(r"<tr.*?</tr>", html.split("</thead>")[tableau], re.S)
                     if f'data-recherche="{nom} ' in li]
         return re.sub(r"\s+", " ", ligne)
 
@@ -144,7 +145,8 @@ class PageCA3TTests(BaseTVA):
     def test_tri_echeance_puis_nom(self):
         html = self.ouvrir("tva_gestion_ca3t").content.decode()
         ordre = re.findall(r'data-recherche="([^"]+?) \d*"', html)
-        self.assertEqual(ordre, ["Delta T", "beta T", "Alpha T", "Gamma T"])
+        # Delta T (archivé) : dans le tableau des archivés, après le principal (4.5b).
+        self.assertEqual(ordre, ["beta T", "Alpha T", "Gamma T", "Delta T"])
         self.assertNotIn("Alpha A", html)
 
     def test_trimestre_en_cours(self):
@@ -177,9 +179,10 @@ class PageCA3TTests(BaseTVA):
     def test_client_archive_lecture_seule_et_nom(self):
         TVADeclaration.objects.create(tva_client_annee=self.t_delta, ca3t_t1=50, user_t1="JB")
         html = self.ouvrir("tva_gestion_ca3t").content.decode()
-        ligne = self.ligne(html, "Delta T")
+        ligne = self.ligne(html, "Delta T", tableau=2)
         self.assertIn('class="is-archived"', ligne)
-        self.assertIn('<span class="badge neutral">Archivé</span>', ligne)
+        self.assertNotIn("Archivé</span>", ligne)
+        self.assertIn('data-tri="10"', ligne)  # échéance affichée à la place du badge
         self.assertNotIn("data-cell", ligne)
         self.assertNotIn("<a ", ligne)
         self.assertIn(">50</span>", ligne)
@@ -343,7 +346,7 @@ class PageCA12Tests(BaseTVA):
     def test_client_archive_lecture_seule(self):
         TVADeclaration.objects.create(tva_client_annee=self.a_delta, commentaire_tva_plus_1000="Note")
         self.precedente(self.a_delta, tva_solde=10)
-        ligne = self.ligne(self.ouvrir("tva_gestion_ca12").content.decode(), "Delta A")
+        ligne = self.ligne(self.ouvrir("tva_gestion_ca12").content.decode(), "Delta A", tableau=2)
         self.assertNotIn("data-cell", ligne.replace("data-cell-dependant", ""))
         self.assertNotIn("<a ", ligne)
         self.assertIn('title="Note">Note</td>', ligne)

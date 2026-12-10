@@ -1,0 +1,17 @@
+{% comment %}
+  Une ligne du tableau de gestion fiscale, avec son détail déplié (TVS), pour le
+  tableau principal et celui des clients archivés (4.5b). Client archivé :
+  grisé, lecture seule, nom non cliquable, détail en lecture seule.
+{% endcomment %}
+                {% with client=ligne.client %}
+                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
+                    <td class="col-fixe center" style="--w: 44px; --left: 0px">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi client=client %}</td>
+                    <td class="col-fixe num" style="--w: 64px; --left: 44px" data-tri="{{ client.numero|default_if_none:'' }}">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-fixe col-fixe-fin strong" style="--w: 260px; --left: 108px" data-tri="{{ client.nom }}" title="{{ client.nom }}">
+                        {% if client.archive %}{{ client.nom }}{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
+                    </td>
+                    {% for c in ligne.cellules %}
+                    {% include "gestion/_cellule.html" with archive=client.archive ligne_id=ligne.cm.pk %}
+                    {% endfor %}
+                </tr>{% if ligne.detail %}{% include "fiscal/gestion/_detail.html" %}{% endif %}
+                {% endwith %}

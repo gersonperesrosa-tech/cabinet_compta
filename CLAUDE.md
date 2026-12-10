@@ -101,6 +101,13 @@ Trois types de connexion (redirection dans `CustomLoginView`, `dossiers/views/co
 
 Format : `AAAA-MM-JJ · sujet` puis la décision et ses règles. Ajouter les nouvelles entrées en haut.
 
+### 2026-12-10 · Refonte phase 4.5b : clients archivés à part, statut cliquable (phase 4.5 terminée)
+- **Clients archivés = second tableau replié** sous le principal, même carte : composant commun `gestion/_archives.html` (clôture : seconde instance Tabulator, même code `creerTableau`). Absent sans archivé. **Mêmes colonnes par le même gabarit** : chaque page a son en-tête et sa ligne en gabarits (`_entete.html`, `_ligne.html`), jamais de copie. Lignes séparées par `separer_archives` (`gestion_periodes.py`). Grisé, sans badge, nom non cliquable, lecture seule sauf clôture (`visible_en_cloture`).
+- Filtre par nom commun ; titre « Clients archivés (2 sur 5) » **dès qu'un filtre est saisi, ouvert ou replié** (décision de Gerson). Tri séparé. Cartes, « Masquer… », indicateurs, défilement : principal seulement ; « Masquer… » ne vise plus les archivés. Franchise et exonérés : le titre des cartes compte **les actifs seulement** (décision de Gerson).
+- Clôture : la palette agit sur le tableau où l'on a cliqué en dernier ; l'autre cache sa sélection (`.tab-inactif`) — Tabulator garde toujours une plage, on ne la retire pas.
+- **Statut du suivi comptable cliquable** : un seul composant, `composants/statut_suivi.html` avec `client=` ; statut par `statuts_colonne` (`dossiers/statut_suivi.py`), **seule règle de « sans suivi comptable »** (`module_saisie` décoché → cellule vide, **avant** la règle d'archivage). Actif → lien `?client=<id>` ; archivé → sans lien. Suivi comptable `?client=` : ligne `data-signaler` (filtre vidé, carte « Tous », défilement, `.ligne-signalee`).
+- Tableau de bord, hub client et `Client.module_cloture` : hors de la phase.
+
 ### 2026-12-08 · Refonte phase 4.5a : Clôture (Suivi Clôture, Juridique, ECF, années)
 - Migration `cloture/0016` (accord de Gerson) : listes de choix seulement (`ecf` ; `non_commence` affiché « À faire »). Aucune donnée touchée.
 - **Trois tableaux, un moteur, une page** : `TABLEAUX` (`cloture/views.py`) décrit titre, adresse, colonnes d'identité, colonnes de suivi (clé, en-tête, survol) et inscription ; page `cloture/suivi.html` + `static/js/suivi_cloture.js`. Un tableau de plus = une entrée.

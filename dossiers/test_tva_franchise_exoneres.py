@@ -49,8 +49,9 @@ class FranchiseExoneresTests(TestCase):
     def liste(self, reponse, rang):
         return reponse.context["listes"][rang]
 
-    def noms(self, reponse, rang):
-        return [l["client"].nom for l in self.liste(reponse, rang)["lignes"]]
+    def noms(self, reponse, rang, cle="lignes"):
+        """Noms du tableau principal (« lignes ») ou des archivés (« archives », 4.5b)."""
+        return [l["client"].nom for l in self.liste(reponse, rang)[cle]]
 
     def ligne(self, reponse, client):
         for ligne in re.findall(r"<tr data-recherche.*?</tr>", reponse.content.decode(), flags=re.S):
@@ -61,7 +62,9 @@ class FranchiseExoneresTests(TestCase):
     def test_annee_la_plus_recente_et_tri_alphabetique(self):
         reponse = self.ouvrir()
         self.assertEqual(reponse.context["annee"], self.annee)
-        self.assertEqual(self.noms(reponse, 0), ["alpha", "Beta", "Zoé"])
+        self.assertEqual(self.noms(reponse, 0), ["alpha", "Zoé"])
+        self.assertEqual(self.noms(reponse, 0, "archives"), ["Beta"])
+        self.assertEqual(self.noms(reponse, 1, "archives"), [])
         self.assertEqual(self.noms(reponse, 1), ["Omega"])
         self.assertContains(reponse, "Fiscal · Déclarations TVA · 2026")
 
@@ -74,15 +77,19 @@ class FranchiseExoneresTests(TestCase):
 
     def test_nombre_de_clients_singulier_et_pluriel(self):
         reponse = self.ouvrir()
-        self.assertContains(reponse, "Franchise · 3 clients</h2>")
+        # Le titre ne compte que les actifs (4.5b) : Beta, archivé, est à part.
+        self.assertContains(reponse, "Franchise · 2 clients</h2>")
         self.assertContains(reponse, "Exonérés · 1 client</h2>")
 
     def test_filtre_commun_et_message_par_carte(self):
         html = self.ouvrir().content.decode()
         self.assertEqual(html.count("data-filtre-lignes="), 1)
-        self.assertIn('data-filtre-lignes="tableau-fr tableau-exo"', html)
+        self.assertIn('data-filtre-lignes="tableau-fr tableau-fr-archives tableau-exo"', html)
         for tableau in ("tableau-fr", "tableau-exo"):
             self.assertIn(f'data-filtre-vide="{tableau}" hidden>Aucun client ne correspond au filtre.', html)
+        # Archivés de chaque carte sous elle, repliés ; Exonérés n'en a pas.
+        self.assertEqual(html.count('<details class="archives">'), 1)
+        self.assertIn('data-archives-compte="tableau-fr-archives" data-total="1">1</span>', html)
 
     def test_ca_actuel_du_dernier_suivi_en_euros_entiers(self):
         # 4.4 : CA du dernier suivi du client, quelle que soit l'année affichée.
@@ -90,7 +97,8 @@ class FranchiseExoneresTests(TestCase):
         SuiviComptable.objects.create(client=self.alpha, annee=2026, ca_actuel=Decimal("12345.00"))
         SuiviComptable.objects.create(client=self.zoe, annee=2025, ca_actuel=Decimal("999"))
         reponse = self.ouvrir()
-        cas = {l["client"].nom: l["ca"] for l in self.liste(reponse, 0)["lignes"]}
+        liste = self.liste(reponse, 0)
+        cas = {l["client"].nom: l["ca"] for l in liste["lignes"] + liste["archives"]}
         self.assertEqual({nom: re.sub(r"\s", "", ca) for nom, ca in cas.items()},
                          {"alpha": "12345", "Beta": "", "Zoé": "999"})
         self.assertTrue(self.liste(reponse, 0)["avec_ca"])
@@ -111,10 +119,14 @@ class FranchiseExoneresTests(TestCase):
     def test_statut_du_suivi_en_premiere_colonne(self):
         SuiviComptable.objects.create(client=self.alpha, annee=2026, statut="termine",
                                       statut_mois=statut_suivi.mois_courant())
+        Client.objects.filter(pk__in=[self.alpha.pk, self.exo.pk]).update(module_saisie=True)
         reponse = self.ouvrir()
         premiere = self.ligne(reponse, self.alpha).split("</td>")[0]
         self.assertIn('class="status is-done"', premiere)
+        self.assertIn(f'href="{reverse("liste_suivi_comptable")}?client={self.alpha.pk}"', premiere)
         self.assertIn('class="status is-todo"', self.ligne(reponse, self.exo))
+        # Sans saisie comptable : cellule vide.
+        self.assertIn('class="status-absent"', self.ligne(reponse, self.zoe).split("</td>")[0])
 
     def test_lien_fiche_client_et_client_archive(self):
         reponse = self.ouvrir()
@@ -123,7 +135,7 @@ class FranchiseExoneresTests(TestCase):
                           self.ligne(reponse, client))
         ligne = self.ligne(reponse, self.beta)
         self.assertIn('class="is-archived"', ligne)
-        self.assertIn("Archivé</span>", ligne)
+        self.assertNotIn("Archivé</span>", ligne)   # le titre du tableau le dit (4.5b)
         self.assertNotIn("<a ", ligne)
 
     def test_ouvrir_n_ecrit_rien(self):

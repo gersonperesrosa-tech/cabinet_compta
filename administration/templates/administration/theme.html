@@ -500,6 +500,64 @@
     <div class="card-foot">Le tableau lui-même est dessiné par Tabulator (static/vendor/tabulator) sur les pages Suivi Clôture, Juridique et ECF : lignes de 34 px, colonnes fixes opaques, cellules .cell-color, sélection de plage en marine, texte coupé par « … ». Champ court .field-annee (page des années) ; case dépendante data-coche-si (filtres.js). docs/theme.md § 5.</div>
 </section>
 
+{# ---------------------------------------------------------------- #}
+<section class="card">
+    <div class="card-head">
+        <h2 class="card-title">17. Clients archivés à part, statut du suivi comptable cliquable</h2>
+        <div class="field field-filtre">
+            <label class="sr-only" for="planche-filtre-archives">Filtrer les clients</label>
+            <input class="field-input" id="planche-filtre-archives" type="search" autocomplete="off"
+                   placeholder="Filtrer : nom" data-filtre-lignes="planche-actifs planche-archives">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="table" id="planche-actifs">
+            <thead>
+                <tr>
+                    <th class="center"><span class="sr-only">Statut du suivi comptable</span></th>
+                    <th data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-recherche="Boulangerie Martin">
+                    <td class="center"><a class="status-lien" href="#planche-actifs" aria-label="Suivi comptable : En cours — ouvrir" title="Suivi comptable : En cours — ouvrir"><span class="status is-doing" aria-hidden="true"></span></a></td>
+                    <td data-tri="Boulangerie Martin">Boulangerie Martin (statut cliquable)</td>
+                </tr>
+                <tr data-recherche="SCI Les Pins">
+                    <td class="center"><span class="status-absent" role="img" aria-label="Pas de suivi comptable" title="Pas de suivi comptable"></span></td>
+                    <td data-tri="SCI Les Pins">SCI Les Pins (pas de suivi comptable : cellule vide)</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="table-empty" data-filtre-vide="planche-actifs" hidden>Aucun client ne correspond au filtre.</p>
+    </div>
+    <details class="archives">
+        <summary class="archives-titre">{% icone "chevron" %}<span>Clients archivés (<span data-archives-compte="planche-archives" data-total="2">2</span>)</span></summary>
+        <div class="table-wrap">
+            <table class="table" id="planche-archives" aria-label="Clients archivés">
+                <thead>
+                    <tr>
+                        <th class="center"><span class="sr-only">Statut du suivi comptable</span></th>
+                        <th data-tri-type="texte">{% include "gestion/_tri.html" with libelle="Client" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr data-recherche="Garage Durand" class="is-archived">
+                        <td class="center"><span class="status is-done" role="img" aria-label="Suivi comptable : Terminé" title="Suivi comptable : Terminé"></span></td>
+                        <td data-tri="Garage Durand">Garage Durand (icône sans lien)</td>
+                    </tr>
+                    <tr data-recherche="Atelier Roux" class="is-archived">
+                        <td class="center"><span class="status-absent" role="img" aria-label="Pas de suivi comptable" title="Pas de suivi comptable"></span></td>
+                        <td data-tri="Atelier Roux">Atelier Roux</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="table-empty" data-filtre-vide="planche-archives" hidden>Aucun client archivé ne correspond au filtre.</p>
+        </div>
+    </details>
+    <div class="card-foot">Second tableau replié sous le tableau principal (gestion/_archives.html ; clôture : seconde instance Tabulator), même gabarit de ligne, grisé, lecture seule (sauf clôture) ; titre « (2 sur 5) » dès qu'un filtre est saisi. Statut : composants/statut_suivi.html. Ligne signalée .ligne-signalee (Suivi comptable ?client=). docs/theme.md § 5.</div>
+</section>
+
 {% endblock %}
 
 {% block scripts %}

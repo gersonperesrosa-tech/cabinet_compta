@@ -168,12 +168,17 @@ class BaseImpots(TestCase):
     def html(self, nom, annee=None):
         return self.ouvrir(nom, annee).content.decode()
 
-    def lignes(self, html):
+    def lignes(self, html, tableau=1):
+        """Lignes du tableau principal (1) ou des clients archivés (2, 4.5b)."""
+        parties = html.split("</thead>")
+        if len(parties) <= tableau:
+            return []
         return [re.sub(r"\s+", " ", li)
-                for li in re.findall(r"<tr.*?</tr>", html.split("</thead>")[1], re.S)]
+                for li in re.findall(r"<tr.*?</tr>", parties[tableau].split("</tbody>")[0], re.S)]
 
     def ligne(self, html, nom):
-        (ligne,) = [li for li in self.lignes(html) if f'data-recherche="{nom} ' in li]
+        """Ligne d'un client, dans le tableau principal ou celui des archivés."""
+        (ligne,) = [li for li in self.lignes(html) + self.lignes(html, 2) if f'data-recherche="{nom} ' in li]
         return ligne
 
     def cellule(self, ligne, colonne):
@@ -225,7 +230,8 @@ class PagesTests(BaseImpots):
     def test_tri_sans_accents_statut_et_nom(self):
         html = self.html("is_gestion")
         noms = re.findall(r'data-recherche="(\w+) ', html)
-        self.assertEqual(noms, ["Alpha", "beta", "Delta", "Éta"])
+        # Delta (archivé) : tableau des archivés, sous le principal (4.5b).
+        self.assertEqual(noms, ["Alpha", "beta", "Éta", "Delta"])
         ligne = self.ligne(html, "Alpha")
         self.assertRegex(ligne, r'^<tr[^>]*> <td class="col-fixe center"[^>]*><span class="status')
         self.assertIn(f'href="{reverse("fiche_client", args=[self.alpha.pk])}"', ligne)
@@ -254,12 +260,14 @@ class PagesTests(BaseImpots):
     def test_client_archive_lecture_seule(self):
         ISDeclaration.objects.create(client_module=self.cms["IS", "Delta"], acompte_1="N/A",
                                      commentaire_plus_3000="Ancien")
-        ligne = self.ligne(self.html("is_gestion"), "Delta")
+        html = self.html("is_gestion")
+        ligne = self.ligne(html, "Delta")
+        self.assertIn(ligne, self.lignes(html, 2))   # tableau des archivés (4.5b)
         self.assertNotIn("data-cell ", ligne)
         self.assertNotIn("tabindex", ligne)
         self.assertNotIn("<button", ligne)
         self.assertNotIn("<a ", ligne)
-        self.assertIn('badge neutral">Archivé', ligne)
+        self.assertNotIn('badge neutral">Archivé', ligne)   # le titre le dit
         self.assertIn("cell-libre", ligne)
         self.assertIn("Ancien", ligne)
 
@@ -290,8 +298,9 @@ class PagesTests(BaseImpots):
         for nom in ("is_gestion", "cfe_gestion", "cvae_gestion"):
             with self.subTest(nom):
                 html = self.html(nom)
-                self.assertEqual(len(re.findall(r'<th class="num col-total col-largeur"[^>]*><button type="button" class="th-tri">Total<', html)), 1)
-                for ligne in self.lignes(html):
+                # Même en-tête pour le tableau principal et celui des archivés (4.5b).
+                self.assertEqual(len(re.findall(r'<th class="num col-total col-largeur"[^>]*><button type="button" class="th-tri">Total<', html)), 2)
+                for ligne in self.lignes(html) + self.lignes(html, 2):
                     self.assertEqual(ligne.count('class="num col-largeur col-total"'), 1)
                     self.assertIn('class="num col-largeur col-total" style="--w: 110px" data-cell-dependant="total">', ligne)
 

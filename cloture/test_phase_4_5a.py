@@ -44,8 +44,9 @@ class Base(TestCase):
         return self.client.post(reverse("sauvegarder_cellule_experimentale"),
                                 data=json.dumps(donnees), content_type="application/json")
 
-    def lignes(self, nom, annee=2026):
-        return self.client.get(reverse(nom), {"annee": annee}).context["donnees"]["lignes"]
+    def lignes(self, nom, annee=2026, cle="lignes"):
+        """Lignes du tableau principal (« lignes ») ou des archivés (« archives », 4.5b)."""
+        return self.client.get(reverse(nom), {"annee": annee}).context["donnees"][cle]
 
 
 class EcfTests(Base):
@@ -266,7 +267,8 @@ class PageCommuneTests(Base):
         gamma.save()
         Client.objects.filter(pk=gamma.pk).update(date_archivage=date(2026, 5, 1))
         page = self.client.get(reverse("tableau_experimental_cloture"))
-        self.assertEqual(len(page.context["donnees"]["lignes"]), 3)  # archivé visible
+        self.assertEqual(len(page.context["donnees"]["lignes"]), 2)
+        self.assertEqual(len(page.context["donnees"]["archives"]), 1)  # archivé visible, à part (4.5b)
         nombres = {c["cle"]: c["nombre"] for c in page.context["cartes"]}
         self.assertEqual(nombres, {"tous": 2, "termine": 0, "en_cours": 0, "non_commence": 2})
         reponse = self.sauver(tableau="cloture", column="liasse", color="yellow")
@@ -275,7 +277,7 @@ class PageCommuneTests(Base):
 
     def test_archive_grise_non_cliquable_saisie_permise(self):
         Client.objects.filter(pk=self.alpha.pk).update(archive=True, date_archivage=date(2026, 3, 1))
-        alpha = {l["client"]: l for l in self.lignes("tableau_experimental_cloture")}["Alpha"]
+        alpha = {l["client"]: l for l in self.lignes("tableau_experimental_cloture", cle="archives")}["Alpha"]
         self.assertTrue(alpha["archive"])
         self.assertEqual(alpha["url"], "")
         self.assertEqual(self.sauver(tableau="cloture", column="liasse").status_code, 200)

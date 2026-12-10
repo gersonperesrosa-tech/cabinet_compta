@@ -348,8 +348,9 @@ class DeuxTableauxTests(TestCase):
         Client.objects.filter(pk=self.alpha.pk).update(archive=True, date_archivage=date(2026, 3, 15))
 
     def _clients_affiches(self, url, annee):
-        rows = lignes(self.client.get(url, {"annee": annee}))
-        return {row["client"]: row["archive"] for row in rows}
+        # Tableau principal et tableau des clients archivés (4.5b).
+        donnees = self.client.get(url, {"annee": annee}).context["donnees"]
+        return {row["client"]: row["archive"] for row in donnees["lignes"] + donnees["archives"]}
 
     def test_archive_visible_jusqu_a_son_annee_d_archivage(self):
         annees = {annee: ClotureAnnee.objects.create(annee=annee) for annee in (2025, 2027)}

@@ -1,5 +1,11 @@
 {% comment %}
 Icône du statut du suivi comptable (pages au nouveau thème, docs/theme.md § 5).
-Paramètre : statut = « a_faire », « en_cours » ou « termine », donné par
-dossiers/statut_suivi.py (ou le filtre statut_suivi sur une ligne SuiviComptable).
-{% endcomment %}{% load suivi_tags %}{% with libelle=statut|libelle_statut_suivi %}<span class="status {{ statut|classe_statut_suivi }}" role="img" aria-label="Suivi comptable : {{ libelle }}" title="Suivi comptable : {{ libelle }}"></span>{% endwith %}
+Paramètres :
+  statut = « a_faire », « en_cours » ou « termine », donné par dossiers/statut_suivi.py
+           (ou le filtre statut_suivi sur une ligne SuiviComptable) ;
+           None (statuts_colonne) = pas de suivi comptable : cellule vide,
+           « Pas de suivi comptable » au survol, pas de lien ;
+  client = facultatif (1re colonne des pages de gestion, 4.5b) : client actif →
+           l'icône est un lien vers le Suivi comptable (?client=<id>) ; client
+           archivé → icône sans lien. Sans client (cartes-filtres) : icône seule.
+{% endcomment %}{% load suivi_tags %}{% if statut is None %}<span class="status-absent" role="img" aria-label="Pas de suivi comptable" title="Pas de suivi comptable"></span>{% else %}{% with libelle=statut|libelle_statut_suivi %}{% if client and not client.archive %}<a class="status-lien" href="{% url 'liste_suivi_comptable' %}?client={{ client.pk }}" aria-label="Suivi comptable : {{ libelle }} — ouvrir" title="Suivi comptable : {{ libelle }} — ouvrir"><span class="status {{ statut|classe_statut_suivi }}" aria-hidden="true"></span></a>{% else %}<span class="status {{ statut|classe_statut_suivi }}" role="img" aria-label="Suivi comptable : {{ libelle }}" title="Suivi comptable : {{ libelle }}"></span>{% endif %}{% endwith %}{% endif %}

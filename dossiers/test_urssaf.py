@@ -78,12 +78,17 @@ class BaseURSSAF(TestCase):
     def html(self, nom, params=None):
         return self.ouvrir(nom, params).content.decode()
 
-    def lignes(self, html):
+    def lignes(self, html, tableau=1):
+        """Lignes du tableau principal (1) ou des clients archivés (2, 4.5b)."""
+        parties = html.split("</thead>")
+        if len(parties) <= tableau:
+            return []
         return [re.sub(r"\s+", " ", li)
-                for li in re.findall(r"<tr.*?</tr>", html.split("</thead>")[1], re.S)]
+                for li in re.findall(r"<tr.*?</tr>", parties[tableau].split("</tbody>")[0], re.S)]
 
     def ligne(self, html, nom):
-        (ligne,) = [li for li in self.lignes(html) if f'data-recherche="{nom} ' in li]
+        """Ligne d'un client, dans le tableau principal ou celui des archivés."""
+        (ligne,) = [li for li in self.lignes(html) + self.lignes(html, 2) if f'data-recherche="{nom} ' in li]
         return ligne
 
     def entetes(self, html):
@@ -132,8 +137,11 @@ class PageMensuelleTests(BaseURSSAF):
     def test_tri_alphabetique_archives_compris(self):
         html = self.html("urssaf_mensuel_gestion")
         noms = [re.search(r'data-recherche="(.*?) \d', li).group(1) for li in self.lignes(html)]
-        # Accents ignorés : « Éta » entre Delta et Gamma, pas après Z.
-        self.assertEqual(noms, ["Alpha M", "beta M", "Delta M", "Éta M", "Gamma M"])
+        # Accents ignorés : « Éta » avant Gamma, pas après Z. Delta M (archivé) :
+        # tableau des archivés (4.5b).
+        self.assertEqual(noms, ["Alpha M", "beta M", "Éta M", "Gamma M"])
+        self.assertEqual([re.search(r'data-recherche="(.*?) \d', li).group(1) for li in self.lignes(html, 2)],
+                         ["Delta M"])
 
     def test_mois_en_cours_mis_en_avant(self):
         html = self.html("urssaf_mensuel_gestion")
@@ -168,7 +176,7 @@ class PageMensuelleTests(BaseURSSAF):
         URSSAFMensuelle.objects.create(client_module=self.m_delta, urssaf_janvier=5)
         ligne = self.ligne(self.html("urssaf_mensuel_gestion"), "Delta M")
         self.assertIn('class="is-archived"', ligne)
-        self.assertIn('<span class="badge neutral">Archivé</span>', ligne)
+        self.assertNotIn("Archivé</span>", ligne)   # le titre du tableau le dit (4.5b)
         self.assertNotIn("<a ", ligne)
         for attribut in ("data-cell ", "tabindex", "<button"):
             self.assertNotIn(attribut, ligne)
@@ -176,7 +184,7 @@ class PageMensuelleTests(BaseURSSAF):
 
     def test_filtre_par_nom_archives_compris(self):
         html = self.html("urssaf_mensuel_gestion")
-        self.assertIn('data-filtre-lignes="tableau-fiscal"', html)
+        self.assertIn('data-filtre-lignes="tableau-fiscal tableau-fiscal-archives"', html)
         self.assertIn('data-filtre-vide="tableau-fiscal"', html)
         self.assertEqual(len(re.findall(r'<tr data-recherche="', html)), 5)
         self.assertIn('<tr data-recherche="Delta M 104" class="is-archived">', html)
@@ -184,6 +192,7 @@ class PageMensuelleTests(BaseURSSAF):
     def test_statut_du_suivi_comptable_en_premiere_colonne(self):
         SuiviComptable.objects.create(client=self.m_alpha.client, annee=2026,
                                       statut="termine", statut_mois=date(2026, 12, 1))
+        Client.objects.filter(pk=self.m_alpha.client.pk).update(module_saisie=True)
         ligne = self.ligne(self.html("urssaf_mensuel_gestion"), "Alpha M")
         premiere = re.findall(r"<td.*?</td>", ligne)[0]
         self.assertIn("is-done", premiere)

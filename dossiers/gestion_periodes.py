@@ -224,6 +224,17 @@ def indicateurs_periodes(lignes, periodes, index):
     return indicateurs
 
 
+def separer_archives(lignes):
+    """Lignes du tableau principal et lignes du tableau des clients archivés
+    (4.5b, gestion/_archives.html), dans le même ordre que `lignes`.
+
+    lignes : [{"client", …}]. Renvoie (actives, archives).
+    """
+    actives = [l for l in lignes if not l["client"].archive]
+    archives = [l for l in lignes if l["client"].archive]
+    return actives, archives
+
+
 def colonnes_periodes(periodes, courante, defiler=None, tri=None):
     """En-têtes des colonnes de périodes. defiler : index de la colonne vers
     laquelle le tableau défile à l'ouverture (data-defiler), ou None.
@@ -307,8 +318,9 @@ def ajouter_tri(cellules):
 def bouton_masquer_traitees(periodes, index):
     """Bouton « Masquer… » (filtres.js, data-masquer-lignes) sur la période des
     indicateurs (index, le même que la page) : masque les lignes dont la
-    pastille de cette période est Télétransmis, Accepté ou Non concerné, et les
-    clients archivés. None sans période d'indicateurs : pas de bouton."""
+    pastille de cette période est Télétransmis, Accepté ou Non concerné (les
+    clients archivés sont dans leur propre tableau depuis la 4.5b). None sans
+    période d'indicateurs : pas de bouton."""
     if index is None:
         return None
     periode = periodes[index]

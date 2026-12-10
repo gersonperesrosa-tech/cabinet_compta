@@ -78,8 +78,9 @@ class PageGestionTests(BaseCA3M):
         self.assertEqual(reponse.status_code, 200)
         return reponse
 
-    def lignes(self, html):
-        corps = html.split("<tbody>")[1].split("</tbody>")[0]
+    def lignes(self, html, tableau=1):
+        """Lignes du tableau principal (1) ou des clients archivés (2, 4.5b)."""
+        corps = html.split("<tbody>")[tableau].split("</tbody>")[0]
         return re.findall(r"<tr.*?</tr>", corps, re.S)
 
     def test_nouveau_theme(self):
@@ -108,14 +109,15 @@ class PageGestionTests(BaseCA3M):
     def test_clients_et_tri(self):
         lignes = self.lignes(self.ouvrir().content.decode())
         noms = [re.search(r'title="([^"]+)"', l.split('--left: 164px"')[1]).group(1) for l in lignes]
-        # Échéance croissante (10, 15, 19), puis sans échéance ; Epsilon (CA3T) absent.
-        self.assertEqual(noms, ["Delta", "beta", "Alpha", "Gamma"])
+        # Échéance croissante (15, 19), puis sans échéance ; Epsilon (CA3T) absent ;
+        # Delta (archivé) dans le tableau des archivés (4.5b).
+        self.assertEqual(noms, ["beta", "Alpha", "Gamma"])
 
     def test_meme_echeance_ordre_alphabetique(self):
         Client.objects.filter(pk=self.beta.client_id).update(jour_echeance_tva=19)
         lignes = self.lignes(self.ouvrir().content.decode())
-        self.assertIn("Alpha", lignes[1])
-        self.assertIn("beta", lignes[2])
+        self.assertIn("Alpha", lignes[0])
+        self.assertIn("beta", lignes[1])
 
     def test_colonnes(self):
         html = self.ouvrir().content.decode()
@@ -141,12 +143,17 @@ class PageGestionTests(BaseCA3M):
                                       statut_mois=date(2026, 12, 1))
         SuiviComptable.objects.create(client=self.beta.client, annee=2026, statut="en_cours",
                                       statut_mois=date(2026, 11, 1))
-        lignes = self.lignes(self.ouvrir().content.decode())
-        premiere = [re.search(r"<td[^>]*>(.*?)</td>", l, re.S).group(1) for l in lignes]
-        self.assertIn('class="status is-todo"', premiere[0])   # Delta, sans suivi
-        self.assertIn('class="status is-todo"', premiere[1])   # beta, posé le mois dernier
-        self.assertIn('class="status is-done"', premiere[2])   # Alpha
-        self.assertIn('title="Suivi comptable : Terminé"', premiere[2])
+        Client.objects.filter(pk__in=[self.alpha.client_id, self.beta.client_id, self.delta.client_id]) \
+            .update(module_saisie=True)
+        html = self.ouvrir().content.decode()
+        premiere = [re.search(r"<td[^>]*>(.*?)</td>", l, re.S).group(1) for l in self.lignes(html)]
+        self.assertIn('class="status is-todo"', premiere[0])   # beta, posé le mois dernier
+        self.assertIn('class="status is-done"', premiere[1])   # Alpha
+        self.assertIn('title="Suivi comptable : Terminé — ouvrir"', premiere[1])
+        self.assertIn('class="status-absent"', premiere[2])    # Gamma, sans saisie comptable
+        archive = re.search(r"<td[^>]*>(.*?)</td>", self.lignes(html, 2)[0], re.S).group(1)
+        self.assertIn('class="status is-todo"', archive)        # Delta, sans suivi, sans lien
+        self.assertNotIn("<a ", archive)
 
     def test_cellules(self):
         TVADeclaration.objects.create(
@@ -193,9 +200,11 @@ class PageGestionTests(BaseCA3M):
     def test_client_archive(self):
         TVADeclaration.objects.create(tva_client_annee=self.delta, tva_mars=Decimal("50"),
                                       responsable_declaration="ZZ")
-        ligne = [l for l in self.lignes(self.ouvrir().content.decode()) if "Delta" in l][0]
+        html = self.ouvrir().content.decode()
+        self.assertFalse([l for l in self.lignes(html) if "Delta" in l])
+        ligne = [l for l in self.lignes(html, 2) if "Delta" in l][0]
         self.assertIn('class="is-archived"', ligne)
-        self.assertIn('<span class="badge neutral">Archivé</span>', ligne)
+        self.assertNotIn("Archivé</span>", ligne)   # le titre du tableau le dit (4.5b)
         self.assertNotIn("data-cell", ligne)
         self.assertNotIn("tabindex", ligne)
         self.assertNotIn("<a ", ligne)
@@ -263,7 +272,7 @@ class PageGestionTests(BaseCA3M):
 
     def test_filtre_en_direct(self):
         html = self.ouvrir().content.decode()
-        self.assertIn('data-filtre-lignes="tableau-ca3m"', html)
+        self.assertIn('data-filtre-lignes="tableau-ca3m tableau-ca3m-archives"', html)
         self.assertIn('<tr data-recherche="Alpha 101">', html)
         self.assertIn("js/filtres.js", html)
 

@@ -13,7 +13,8 @@
 //                                             bouton à bascule : masque les lignes dont la
 //                                             pastille de la colonne (td[data-colonne] →
 //                                             [data-cell-statut]) a l'une de ces
-//                                             valeurs, et les clients archivés (tr.is-archived).
+//                                             valeurs (les clients archivés sont dans
+//                                             leur propre tableau depuis la 4.5b).
 //                                             Se combine avec le filtre par nom. La règle est
 //                                             relue à chaque clic ou changement du filtre : une
 //                                             ligne modifiée entre-temps ne disparaît pas sous
@@ -30,6 +31,15 @@
 //                                             change reste visible jusqu'au clic suivant. Se
 //                                             combine avec le filtre par nom et le tri.
 //   <span data-filtre-compte="id-tableau">    nombre de lignes affichées (pied de carte)
+//   <span data-archives-compte="id-tableau" data-total="5">5</span>
+//                                             titre du tableau des clients archivés
+//                                             (4.5b, gestion/_archives.html) : « 2 sur 5 »
+//                                             dès qu'un filtre par nom est saisi (tableau
+//                                             ouvert ou replié), sinon le total
+//   <tr data-signaler>                        ligne signalée à l'ouverture (4.5b, Suivi
+//                                             comptable ?client=) : filtre par nom vidé,
+//                                             la page défile jusqu'à elle et elle est mise
+//                                             en évidence quelques secondes (.ligne-signalee)
 //   <button data-deplier="id-ligne" aria-controls="id-ligne" aria-expanded="false">Détail</button>
 //   <tr class="ligne-detail" id="id-ligne" hidden>
 //                                             ouvre ou ferme la ligne de détail placée sous la
@@ -82,7 +92,8 @@
             cherche: "",
             masquer: null,  // fonction(ligne) → vrai si la ligne est masquée
             carte: null,    // fonction(ligne) → vrai si la ligne est gardée (carte-filtre)
-            compte: document.querySelector('[data-filtre-compte="' + id + '"]')
+            compte: document.querySelector('[data-filtre-compte="' + id + '"]'),
+            archives: document.querySelector('[data-archives-compte="' + id + '"]')
         };
         return tableaux[id];
     }
@@ -147,6 +158,19 @@
         if (t.compte) {
             t.compte.textContent = String(visibles);
         }
+        if (t.archives) {
+            t.archives.textContent = t.cherche ? visibles + " sur " + t.archives.dataset.total : t.archives.dataset.total;
+        }
+    }
+
+    // Ligne signalée (Suivi comptable ouvert par ?client=) : toujours visible,
+    // donc filtre par nom vidé (le navigateur peut l'avoir gardé après
+    // « Précédent ») ; les cartes-filtres sont sur « Tous » à l'ouverture.
+    var signalee = document.querySelector("tr[data-signaler]");
+    if (signalee) {
+        document.querySelectorAll("input[data-filtre-lignes]").forEach(function (champ) {
+            champ.value = "";
+        });
     }
 
     document.querySelectorAll("input[data-filtre-lignes]").forEach(function (champ) {
@@ -196,9 +220,6 @@
 
         // Valeur actuelle de la pastille de la colonne (lue au moment du filtrage).
         function aMasquer(ligne) {
-            if (ligne.classList.contains("is-archived")) {
-                return true;
-            }
             var pastille = ligne.querySelector('td[data-colonne="' + colonne + '"] [data-cell-statut]');
             return Boolean(pastille) && valeurs.indexOf(pastille.dataset.valeur) !== -1;
         }
@@ -211,4 +232,12 @@
             appliquer(t);
         });
     });
+
+    if (signalee) {
+        signalee.scrollIntoView({block: "center", inline: "nearest"});
+        signalee.classList.add("ligne-signalee");
+        signalee.addEventListener("animationend", function () {
+            signalee.classList.remove("ligne-signalee");
+        }, {once: true});
+    }
 })();

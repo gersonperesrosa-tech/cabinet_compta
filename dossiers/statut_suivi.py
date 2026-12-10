@@ -80,6 +80,22 @@ def statuts_suivi_comptable(clients, aujourd_hui=None):
     return {i: statut_affiche(par_client.get(i), aujourd_hui) for i in ids}
 
 
+def statuts_colonne(clients, aujourd_hui=None):
+    """Statut de la 1re colonne des pages de gestion (4.5b) : {id du client: statut ou None}.
+
+    None = pas de suivi comptable : la case « Saisie comptable » (module_saisie)
+    du client est décochée ; la cellule reste vide (composants/statut_suivi.html).
+    Cette règle passe avant celle de l'archivage. Seule règle du logiciel pour
+    « sans suivi comptable ».
+
+    `clients` : des Client déjà chargés (module_saisie lu sur l'objet) : une
+    seule requête pour tout le tableau, comme statuts_suivi_comptable.
+    """
+    clients = list(clients)
+    statuts = statuts_suivi_comptable([c for c in clients if c.module_saisie], aujourd_hui)
+    return {c.pk: statuts.get(c.pk) for c in clients}
+
+
 def compter_statuts(suivis, aujourd_hui=None):
     """Nombre de suivis par statut affiché : {a_faire: n, en_cours: n, termine: n}."""
     compte = {A_FAIRE: 0, EN_COURS: 0, TERMINE: 0}

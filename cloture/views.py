@@ -320,7 +320,10 @@ def _afficher_tableau(request, tableau):
             "classes": {code: classe for code, classe, _nom in PALETTE},
             "statuts": {code: {"classe": CLASSES_STATUT[code], "libelle": LIBELLES_STATUT[code]}
                         for code in CLASSES_STATUT},
-            "lignes": [_serialiser(l, regimes.get(l.client_id, "—")) for l in lignes],
+            # Clients archivés (encore visibles cette année) : second tableau,
+            # replié, saisie permise (4.5b) ; hors cartes-filtres.
+            "lignes": [_serialiser(l, regimes.get(l.client_id, "—")) for l in lignes if not l.client.archive],
+            "archives": [_serialiser(l, regimes.get(l.client_id, "—")) for l in lignes if l.client.archive],
         },
     })
 

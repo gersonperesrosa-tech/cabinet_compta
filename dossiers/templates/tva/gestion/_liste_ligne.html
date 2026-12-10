@@ -1,0 +1,11 @@
+{% comment %}Une ligne d'une carte de Franchise et exonérés (tableau principal et clients archivés, 4.5b) ; archivé : grisé, nom non cliquable.{% endcomment %}
+                {% with client=ligne.client %}
+                <tr data-recherche="{{ ligne.recherche }}"{% if client.archive %} class="is-archived"{% endif %}>
+                    <td class="center">{% include "composants/statut_suivi.html" with statut=ligne.statut_suivi client=client %}</td>
+                    <td class="num" data-tri="{{ client.numero|default_if_none:'' }}">{{ client.numero|default_if_none:"" }}</td>
+                    <td class="col-souple strong" data-tri="{{ client.nom }}" title="{{ client.nom }}">
+                        {% if client.archive %}{{ client.nom }}{% else %}<a href="{% url 'fiche_client' client.pk %}">{{ client.nom }}</a>{% endif %}
+                    </td>
+                    {% if liste.avec_ca %}<td class="num" data-tri="{{ ligne.tri_ca }}">{{ ligne.ca }}</td>{% endif %}
+                </tr>
+                {% endwith %}

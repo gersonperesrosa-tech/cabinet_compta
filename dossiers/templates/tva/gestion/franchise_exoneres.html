@@ -32,7 +32,7 @@
 <div class="field field-filtre">
     <label class="sr-only" for="filtre-clients">Filtrer les clients</label>
     <input class="field-input" id="filtre-clients" type="search" autocomplete="off"
-           placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="{% for liste in listes %}{{ liste.id }}{% if not forloop.last %} {% endif %}{% endfor %}">
+           placeholder="Filtrer : nom ou n° du client" data-filtre-lignes="{% for liste in listes %}{{ liste.id }}{% if liste.archives %} {{ liste.id }}-archives{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}">
 </div>
 
 <div class="grid-cartes">

@@ -2,6 +2,22 @@
 
 Ce qui a été fait à chaque session, la plus récente en haut. Les décisions et règles sont dans `CLAUDE.md`.
 
+## 2026-12-10 · Refonte, phase 4.5b (clients archivés à part, statut du suivi comptable cliquable)
+
+**Migration** : aucune (`makemigrations --check` : « No changes detected »). Aucun paquet. Aucune donnée modifiée. `settings.py` inchangé.
+
+**Fait** (branche `refonte-phase-4-5b`, partie de `refonte-phase-4-5a` : la 4.4 et la 4.5a ne sont pas encore sur `origin/main`)
+1. **Tableau des clients archivés** (composant commun `gestion/_archives.html`, CSS `theme.css` § 22) : second tableau replié sous le principal, même carte, absent sans archivé. En-tête et ligne de chaque page sortis en gabarits communs aux deux tableaux (`tva/gestion/_entete.html` + `_ligne.html`, `fiscal/gestion/_entete.html` + `_ligne.html`, `tva/gestion/_liste_entete.html` + `_liste_ligne.html`) ; lignes séparées par `separer_archives`. Lignes grisées sans badge, nom non cliquable, lecture seule (TVA : échéance affichée ; TVS : détail déplié en lecture seule). Pages : CA3M, CA3T, CA12, Franchise et exonérés (une par carte, titre sur les actifs), URSSAF, IS, CFE, CVAE, TVS, DES/DEB, Dividendes.
+2. **`filtres.js`** : compteur « Clients archivés (2 sur 5) » dès qu'un filtre est saisi ; « Masquer… » ne vise plus les archivés ; ligne signalée `tr[data-signaler]` (filtre vidé, défilement, `.ligne-signalee`). Tri séparé par tableau (`tri.js` inchangé) ; défilement vers la période sur le principal seulement.
+3. **Clôture** : archivés dans `donnees.archives` ; `suivi_cloture.js` réorganisé (`creerTableau` : une instance par tableau, mêmes colonnes, formatteurs, version, file, collage) ; tableau des archivés créé à la première ouverture puis redessiné ; palette sur le tableau actif, sélection de l'autre cachée (`.tab-inactif`) ; cartes et « Clients affichés » sur le principal ; saisie permise.
+4. **Statut cliquable** : `statuts_colonne` (`dossiers/statut_suivi.py`, une requête) et `composants/statut_suivi.html` (`client=`) : lien `.status-lien` vers `/suivi-comptable/?client=<id>` ; sans saisie comptable : cellule vide `.status-absent` (avant la règle d'archivage) ; archivé : sans lien. Suivi comptable : `data-signaler` sur la ligne du client (inconnu ou absent : rien).
+5. Planche du thème : section 17. `docs/theme.md` § 5 (Clients archivés, Statut cliquable, Ligne signalée ; Masquer, Tabulator, tableau) et § 7 ; `docs/refonte.md` (4.5b faite, phase 4.5 terminée) ; `CLAUDE.md` (décisions).
+6. Tests : `dossiers/test_archives_statut.py` (24 tests : archivés à part sur chaque page, absent sans archivé, mêmes en-têtes, lecture seule et refus serveur, indicateurs inchangés, TVS, Franchise, clôture, statut lien / vide / sans lien, règle en une requête, `?client=`, ouverture sans écriture) ; tests CA3M, CA3T/CA12, Franchise, URSSAF, IS/CFE/CVAE, TVS/DES-DEB/Dividendes et clôture adaptés. **609 tests, tous passés** ; `check` et `makemigrations --check` propres.
+7. **Pages inchangées hors de la demande** : HTML des 20 pages (concernées et non concernées) comparé avant/après sur la même base : identique, hors du bloc des archivés, de la colonne Statut, du titre des cartes Franchise et de « Clients affichés » de la clôture (principal seulement). Données JSON de la clôture identiques, réparties entre principal et archivés.
+8. **Essai réel dans Chrome sans interface** (1366 px, menu déplié et replié, base jetable, faux clients dont archivés et sans saisie comptable) : 114 vérifications, toutes bonnes, aucune erreur JavaScript. Trouvé et corrigé : lien du statut de 24 px qui faisait apparaître « … » dans la colonne de 44 px (ramené à 20 px) ; Tabulator recrée une plage quand on retire la dernière (remplacé par `.tab-inactif`).
+
+**Suite** : 4.6 Paie cabinet.
+
 ## 2026-12-08 · Refonte, phase 4.5a (Clôture : Suivi Clôture, Juridique, ECF, années)
 
 **Migration** : `cloture/0016_tableau_ecf.py`, deux `AlterField` qui ne changent que des listes de choix (SQL : « no-op ») : choix `ecf` du champ `tableau`, libellé « À faire » du code `non_commence`. Aucune donnée, aucune colonne touchée. Aucun paquet Python.

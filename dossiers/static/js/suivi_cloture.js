@@ -14,6 +14,17 @@
 //   après l'autre, chacun avec la version rendue par le précédent.
 // - Retour arrière : en cas d'erreur, la cellule reprend sa valeur précédente
 //   (si aucune modification plus récente ne l'a remplacée entre-temps).
+//
+// Clients archivés (4.5b) : second tableau Tabulator (D.archives), dans le
+// <details> « Clients archivés » sous le tableau principal. Même code pour les
+// deux (creerTableau) : colonnes, formatteurs, version, file, collage. Il est
+// créé à la première ouverture (un tableau créé caché aurait une largeur de 0)
+// et redessiné à chaque ouverture suivante. La palette s'applique au tableau
+// où l'on a cliqué en dernier, seul à montrer sa sélection (.tab-inactif sur
+// l'autre) ; Ctrl+C / Ctrl+V suivent le tableau qui a le clavier : jamais de
+// couleur ni de collage d'un tableau à l'autre. Les
+// cartes-filtres ne comptent et ne filtrent que le tableau principal ; le
+// filtre par nom vise les deux (titre « Clients archivés (2 sur 5) »).
 (function () {
     "use strict";
 
@@ -23,6 +34,7 @@
         return;
     }
     var D = JSON.parse(source.textContent);
+    D.archives = D.archives || [];
     var CLES_SUIVI = D.colonnes.map(function (c) { return c.cle; });
     var EST_SUIVI = {};
     CLES_SUIVI.forEach(function (cle) { EST_SUIVI[cle] = true; });
@@ -36,6 +48,10 @@
     var compte = document.getElementById("compte-clients");
     var vide = document.getElementById("tableau-vide");
     var champFiltre = document.getElementById("filtre-clients");
+    var blocArchives = document.getElementById("archives-cloture");
+    var elementArchives = document.getElementById("tableau-cloture-archives");
+    var compteArchives = document.getElementById("compte-archives");
+    var videArchives = document.getElementById("tableau-archives-vide");
     var cartes = Array.prototype.slice.call(
         document.querySelectorAll('button[data-filtre-carte="tableau-cloture"]'));
 
@@ -101,9 +117,6 @@
         nom.className = "nom-badge-nom";
         nom.textContent = data.client;
         bloc.appendChild(nom);
-        if (data.archive) {
-            bloc.appendChild(texteSeul("Archivé", "badge neutral"));
-        }
         cell.getElement().title = data.client;
         return bloc;
     }
@@ -231,65 +244,41 @@
     var SURVOLS = {};
     D.identite.concat(D.colonnes).forEach(function (c) { SURVOLS[c.cle] = c.survol; });
 
-    var colonnes = D.identite.map(function (c) {
-        var colonne = {
-            title: c.libelle, field: c.cle, frozen: true, width: c.largeur,
-            resizable: false, cssClass: "tab-identite tab-" + c.cle,
-            formatter: formatIdentite, headerSort: Boolean(c.tri),
-            clipboard: true,
-        };
-        if (c.cle === "statut") {
-            colonne.formatter = formatStatut;
-            colonne.hozAlign = "center";
-            colonne.title = "";
-        } else if (c.cle === "client") {
-            colonne.formatter = formatClient;
-        } else if (c.cle === "numero") {
-            colonne.hozAlign = "right";
-        }
-        if (c.tri) {
-            colonne.sorter = trieurIdentite(c.cle, c.tri);
-        }
-        return colonne;
-    });
-    var derniere = colonnes[colonnes.length - 1];
-    derniere.cssClass += " tab-identite-fin";
-
-    D.colonnes.forEach(function (c) {
-        colonnes.push({
-            title: c.libelle, field: c.cle, minWidth: 110, maxInitialWidth: 180,
-            cssClass: "tab-suivi", formatter: formatSuivi, editor: editeurTexte,
-            sorter: trieurCouleur(c.cle), headerSortStartingDir: "asc",
+    // Colonnes d'un tableau : construites pour chacun (Tabulator garde ses définitions).
+    function construireColonnes() {
+        var colonnes = D.identite.map(function (c) {
+            var colonne = {
+                title: c.libelle, field: c.cle, frozen: true, width: c.largeur,
+                resizable: false, cssClass: "tab-identite tab-" + c.cle,
+                formatter: formatIdentite, headerSort: Boolean(c.tri),
+                clipboard: true,
+            };
+            if (c.cle === "statut") {
+                colonne.formatter = formatStatut;
+                colonne.hozAlign = "center";
+                colonne.title = "";
+            } else if (c.cle === "client") {
+                colonne.formatter = formatClient;
+            } else if (c.cle === "numero") {
+                colonne.hozAlign = "right";
+            }
+            if (c.tri) {
+                colonne.sorter = trieurIdentite(c.cle, c.tri);
+            }
+            return colonne;
         });
-    });
+        var derniere = colonnes[colonnes.length - 1];
+        derniere.cssClass += " tab-identite-fin";
 
-    // Filtre figé au moment du clic (carte, champ) : une ligne qui change de
-    // statut reste visible jusqu'au clic suivant (comme en 4.4).
-    var gardees = null;
-    var carteActive = "";
-
-    var table = new Tabulator(element, {
-        data: D.lignes,
-        index: "id",
-        columns: colonnes,
-        layout: "fitData",
-        maxHeight: getComputedStyle(element.parentNode).getPropertyValue("--tab-hauteur-max").trim() || "70vh",
-        rowHeight: 34,
-        headerSortTristate: false,
-        selectableRange: true,
-        selectableRangeColumns: false,
-        selectableRangeRows: false,
-        editTriggerEvent: "dblclick",
-        clipboard: true,
-        clipboardCopyRowRange: "range",
-        clipboardPasteParser: lirePressePapiers,
-        clipboardPasteAction: collerPlage,
-        clipboardCopyConfig: {columnHeaders: false, columnGroups: false, rowHeaders: false},
-        placeholder: "",
-        rowFormatter: function (row) {
-            row.getElement().classList.toggle("is-archived", Boolean(row.getData().archive));
-        },
-    });
+        D.colonnes.forEach(function (c) {
+            colonnes.push({
+                title: c.libelle, field: c.cle, minWidth: 110, maxInitialWidth: 180,
+                cssClass: "tab-suivi", formatter: formatSuivi, editor: editeurTexte,
+                sorter: trieurCouleur(c.cle), headerSortStartingDir: "asc",
+            });
+        });
+        return colonnes;
+    }
 
     // ------------------------------------------------------------------
     //   Enregistrement
@@ -401,13 +390,6 @@
         enregistrer(row, colonne, texte, couleur, avant);
     }
 
-    table.on("cellEdited", function (cell) {
-        var row = cell.getRow();
-        var colonne = cell.getField();
-        var data = row.getData();
-        enregistrer(row, colonne, data[colonne] || "", data.colors[colonne] || "none",
-            {texte: cell.getOldValue() || "", couleur: data.colors[colonne] || "none"});
-    });
 
     // ------------------------------------------------------------------
     //   Collage d'une plage (Ctrl+V) : seules les cellules de suivi sont
@@ -424,75 +406,158 @@
         return propre.split("\n").map(function (ligne) { return ligne.split("\t"); });
     }
 
-    function collerPlage(cases) {
-        var plage = table.getRanges()[0];
-        if (!plage || !cases || !cases.length) {
-            return [];
-        }
-        var lignesPlage = plage.getRows();
-        var colonnesPlage = plage.getColumns();
-        var lignes = table.getRows("active");
-        var visibles = table.getColumns().filter(function (c) { return c.isVisible(); });
-        var depart = lignes.indexOf(lignesPlage[0]);
-        var gauche = visibles.indexOf(colonnesPlage[0]);
-        if (depart < 0 || gauche < 0) {
-            return [];
-        }
-        // Une seule case sélectionnée : la plage collée prend la taille du
-        // presse-papiers ; sinon, elle remplit la sélection (en répétant).
-        var seule = lignesPlage.length === 1 && colonnesPlage.length === 1;
-        var hauteur = seule ? cases.length : lignesPlage.length;
-        var largeur = seule ? Math.max.apply(null, cases.map(function (l) { return l.length; }))
-            : colonnesPlage.length;
-        var refusees = 0;
-        var ecrites = 0;
-        var cibles = [];
-        for (var i = 0; i < hauteur; i += 1) {
-            var source = cases[i % cases.length];
-            var row = lignes[depart + i];
-            for (var j = 0; j < largeur; j += 1) {
-                if (seule && j >= source.length) {
-                    continue;
-                }
-                var colonne = visibles[gauche + j];
-                var champ = colonne ? colonne.getField() : null;
-                if (!row || !EST_SUIVI[champ]) {
-                    refusees += 1;  // colonne d'identité, ou hors du tableau
-                    continue;
-                }
-                var data = row.getData();
-                var texte = source[j % source.length];
-                if (texte !== (data[champ] || "")) {
-                    modifier(row, champ, texte, data.colors[champ] || "none");
-                    ecrites += 1;
-                }
-            }
-            if (row && cibles.indexOf(row) === -1) {
-                cibles.push(row);
-            }
-        }
-        if (refusees) {
-            var message = refusees + (refusees > 1 ? " cases non collées" : " case non collée") +
-                " : colonnes d'identité ou hors du tableau";
-            if (ecrites) {
-                avertissement = message;  // affiché après l'enregistrement
-            } else {
-                annoncer(message, "warn");
-            }
-        } else if (!ecrites) {
-            annoncer("Rien à coller : valeurs identiques", "neutral");
-        }
-        return cibles;
-    }
-
     // ------------------------------------------------------------------
     //   Palette : couleur appliquée à toutes les cellules de suivi de la
     //   plage sélectionnée.
     // ------------------------------------------------------------------
 
+    // ------------------------------------------------------------------
+    //   Un tableau Tabulator (principal ou clients archivés), même code
+    // ------------------------------------------------------------------
+
+    var tableaux = [];
+    var tableActif = null;
+
+    function creerTableau(cible, lignes) {
+        var instance = {element: cible};
+        var table;
+
+        function collerPlage(cases) {
+            var plage = table.getRanges()[0];
+            if (!plage || !cases || !cases.length) {
+                return [];
+            }
+            var lignesPlage = plage.getRows();
+            var colonnesPlage = plage.getColumns();
+            var lignes = table.getRows("active");
+            var visibles = table.getColumns().filter(function (c) { return c.isVisible(); });
+            var depart = lignes.indexOf(lignesPlage[0]);
+            var gauche = visibles.indexOf(colonnesPlage[0]);
+            if (depart < 0 || gauche < 0) {
+                return [];
+            }
+            // Une seule case sélectionnée : la plage collée prend la taille du
+            // presse-papiers ; sinon, elle remplit la sélection (en répétant).
+            var seule = lignesPlage.length === 1 && colonnesPlage.length === 1;
+            var hauteur = seule ? cases.length : lignesPlage.length;
+            var largeur = seule ? Math.max.apply(null, cases.map(function (l) { return l.length; }))
+                : colonnesPlage.length;
+            var refusees = 0;
+            var ecrites = 0;
+            var cibles = [];
+            for (var i = 0; i < hauteur; i += 1) {
+                var source = cases[i % cases.length];
+                var row = lignes[depart + i];
+                for (var j = 0; j < largeur; j += 1) {
+                    if (seule && j >= source.length) {
+                        continue;
+                    }
+                    var colonne = visibles[gauche + j];
+                    var champ = colonne ? colonne.getField() : null;
+                    if (!row || !EST_SUIVI[champ]) {
+                        refusees += 1;  // colonne d'identité, ou hors du tableau
+                        continue;
+                    }
+                    var data = row.getData();
+                    var texte = source[j % source.length];
+                    if (texte !== (data[champ] || "")) {
+                        modifier(row, champ, texte, data.colors[champ] || "none");
+                        ecrites += 1;
+                    }
+                }
+                if (row && cibles.indexOf(row) === -1) {
+                    cibles.push(row);
+                }
+            }
+            if (refusees) {
+                var message = refusees + (refusees > 1 ? " cases non collées" : " case non collée") +
+                    " : colonnes d'identité ou hors du tableau";
+                if (ecrites) {
+                    avertissement = message;  // affiché après l'enregistrement
+                } else {
+                    annoncer(message, "warn");
+                }
+            } else if (!ecrites) {
+                annoncer("Rien à coller : valeurs identiques", "neutral");
+            }
+            return cibles;
+        }
+
+        table = new Tabulator(cible, {
+            data: lignes,
+            index: "id",
+            columns: construireColonnes(),
+            layout: "fitData",
+            maxHeight: getComputedStyle(cible.parentNode).getPropertyValue("--tab-hauteur-max").trim() || "70vh",
+            rowHeight: 34,
+            headerSortTristate: false,
+            selectableRange: true,
+            selectableRangeColumns: false,
+            selectableRangeRows: false,
+            editTriggerEvent: "dblclick",
+            clipboard: true,
+            clipboardCopyRowRange: "range",
+            clipboardPasteParser: lirePressePapiers,
+            clipboardPasteAction: collerPlage,
+            clipboardCopyConfig: {columnHeaders: false, columnGroups: false, rowHeaders: false},
+            placeholder: "",
+            rowFormatter: function (row) {
+                row.getElement().classList.toggle("is-archived", Boolean(row.getData().archive));
+            },
+        });
+        instance.table = table;
+
+        table.on("cellEdited", function (cell) {
+            var row = cell.getRow();
+            var colonne = cell.getField();
+            var data = row.getData();
+            enregistrer(row, colonne, data[colonne] || "", data.colors[colonne] || "none",
+                {texte: cell.getOldValue() || "", couleur: data.colors[colonne] || "none"});
+        });
+
+        table.on("tableBuilt", function () {
+            instance.construit = true;
+            // Texte complet de l'en-tête au survol : attribut title (pas de
+            // bulle flottante de Tabulator, règle 7 de CLAUDE.md).
+            table.getColumns().forEach(function (colonne) {
+                colonne.getElement().title = SURVOLS[colonne.getField()] || "";
+            });
+            if (instance.apresConstruction) {
+                instance.apresConstruction();
+            }
+        });
+
+        // Le tableau où l'on clique devient le tableau actif : la palette
+        // n'agit que sur lui, et seule sa sélection est montrée (.tab-inactif
+        // sur l'autre ; Tabulator garde toujours une plage, on ne la retire pas).
+        function activer() {
+            if (tableActif === instance) {
+                return;
+            }
+            tableActif = instance;
+            tableaux.forEach(function (autre) {
+                autre.element.parentNode.classList.toggle("tab-inactif", autre !== instance);
+            });
+        }
+        cible.addEventListener("mousedown", activer, true);
+        cible.addEventListener("focusin", activer);
+
+        tableaux.push(instance);
+        cible.parentNode.classList.toggle("tab-inactif", tableActif !== null && tableActif !== instance);
+        return instance;
+    }
+
+    // ------------------------------------------------------------------
+    //   Palette : couleur appliquée à toutes les cellules de suivi de la
+    //   plage sélectionnée du tableau actif.
+    // ------------------------------------------------------------------
+
     function cellulesSelectionnees() {
         var cellules = [];
-        table.getRanges().forEach(function (plage) {
+        if (!tableActif || !tableActif.construit) {
+            return cellules;
+        }
+        tableActif.table.getRanges().forEach(function (plage) {
             plage.getCells().forEach(function (entree) {
                 (Array.isArray(entree) ? entree : [entree]).forEach(function (cellule) {
                     cellules.push(cellule);
@@ -518,26 +583,65 @@
     });
 
     // ------------------------------------------------------------------
-    //   Cartes-filtres et filtre par nom ou n° (combinés, et avec le tri)
+    //   Cartes-filtres (tableau principal seulement) et filtre par nom ou n°
+    //   (les deux tableaux). Filtre figé au moment du clic (carte, champ) :
+    //   une ligne qui change de statut reste visible jusqu'au clic suivant.
     // ------------------------------------------------------------------
 
+    var carteActive = "";
+
+    function cherche() {
+        return simplifier(champFiltre ? champFiltre.value : "");
+    }
+
+    function correspond(data, texte) {
+        return !texte || simplifier(data.client + " " + data.numero).indexOf(texte) !== -1;
+    }
+
+    var principal = creerTableau(element, D.lignes);
+    tableActif = principal;
+    var archives = null;
+
     function filtrer() {
-        var cherche = simplifier(champFiltre ? champFiltre.value : "");
-        gardees = new Set();
-        table.getData().forEach(function (data) {
-            var texte = simplifier(data.client + " " + data.numero);
-            if ((!cherche || texte.indexOf(cherche) !== -1) &&
-                    (!carteActive || data.statut_code === carteActive)) {
+        var texte = cherche();
+        var gardees = new Set();
+        principal.table.getData().forEach(function (data) {
+            if (correspond(data, texte) && (!carteActive || data.statut_code === carteActive)) {
                 gardees.add(data.id);
             }
         });
-        table.setFilter(function (data) { return gardees.has(data.id); });
+        principal.table.setFilter(function (data) { return gardees.has(data.id); });
     }
 
-    table.on("dataFiltered", function (_filtres, lignes) {
+    // Tableau des clients archivés : nombre trouvé dans le titre, même replié.
+    function filtrerArchives() {
+        if (!compteArchives) {
+            return;
+        }
+        var texte = cherche();
+        var gardees = new Set();
+        D.archives.forEach(function (data) {
+            if (correspond(data, texte)) {
+                gardees.add(data.id);
+            }
+        });
+        compteArchives.textContent = texte ? gardees.size + " sur " + D.archives.length : String(D.archives.length);
+        videArchives.hidden = gardees.size > 0;
+        if (archives && archives.construit) {
+            archives.table.setFilter(function (data) { return gardees.has(data.id); });
+        }
+    }
+
+    principal.table.on("dataFiltered", function (_filtres, lignes) {
         compte.textContent = String(lignes.length);
         vide.hidden = lignes.length > 0;
     });
+
+    principal.apresConstruction = function () {
+        if (champFiltre && champFiltre.value) {
+            filtrer();  // valeur gardée par le navigateur après « Précédent »
+        }
+    };
 
     cartes.forEach(function (carte) {
         carte.addEventListener("click", function () {
@@ -550,17 +654,24 @@
     });
 
     if (champFiltre) {
-        champFiltre.addEventListener("input", filtrer);
-    }
-
-    table.on("tableBuilt", function () {
-        // Texte complet de l'en-tête au survol : attribut title (pas de
-        // bulle flottante de Tabulator, règle 7 de CLAUDE.md).
-        table.getColumns().forEach(function (colonne) {
-            colonne.getElement().title = SURVOLS[colonne.getField()] || "";
+        champFiltre.addEventListener("input", function () {
+            filtrer();
+            filtrerArchives();
         });
-        if (champFiltre && champFiltre.value) {
-            filtrer();  // valeur gardée par le navigateur après « Précédent »
-        }
-    });
+    }
+    filtrerArchives();
+
+    if (blocArchives && elementArchives) {
+        blocArchives.addEventListener("toggle", function () {
+            if (!blocArchives.open) {
+                return;
+            }
+            if (!archives) {
+                archives = creerTableau(elementArchives, D.archives);
+                archives.apresConstruction = filtrerArchives;
+            } else if (archives.construit) {
+                archives.table.redraw(true);
+            }
+        });
+    }
 })();

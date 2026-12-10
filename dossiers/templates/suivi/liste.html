@@ -67,7 +67,7 @@
             <tbody>
                 {% for l in lignes %}
                 {% with client=l.client %}
-                <tr data-recherche="{{ l.recherche }}">
+                <tr data-recherche="{{ l.recherche }}"{% if l.client.pk == client_signale %} data-signaler{% endif %}>
                     <td class="col-fixe cell-edit cell-centre" style="--w: 44px; --left: 0px" data-cell data-url="{{ url_cellule }}" data-ligne="{{ client.pk }}" data-colonne="statut">
                         <span class="cell-content">
                             <button type="button" class="status cell-status {{ l.statut_classe }}" data-cell-statut data-cell-nav data-valeur="{{ l.statut }}"
